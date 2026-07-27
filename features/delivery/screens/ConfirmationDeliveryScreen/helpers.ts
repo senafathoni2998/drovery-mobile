@@ -1,6 +1,11 @@
 // ==================== HELPERS ====================
 
 import { geoApi } from "@/features/delivery/services/geoApi";
+import {
+  formatWireTime,
+  parseWireTime,
+  toWireTime,
+} from "@/features/delivery/utils/pickupDateTime";
 
 export interface Coord {
   latitude: number;
@@ -17,34 +22,26 @@ export async function geocodeAddress(address: string): Promise<Coord | null> {
   }
 }
 
+/**
+ * A crude arrival estimate: pickup + 2 hours, flat, regardless of distance, size
+ * or weather. Kept only so the screen has something to show. The real fix is the
+ * backend populating `estimatedDelivery`, which is declared on the model and never
+ * written.
+ *
+ * Takes the wire time ("HH:MM") and returns a human one ("11:30 AM").
+ */
 export function estimateDelivery(_dateStr: string, timeStr: string): string {
-  try {
-    const match = timeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
-    if (!match) return timeStr;
-    let h = parseInt(match[1]);
-    const m = parseInt(match[2]);
-    const period = match[3].toUpperCase();
-    if (period === "PM" && h !== 12) h += 12;
-    if (period === "AM" && h === 12) h = 0;
-    h += 2;
-    const newPeriod = h >= 12 ? "PM" : "AM";
-    const dH = h > 12 ? h - 12 : h === 0 ? 12 : h;
-    return `${String(dH).padStart(2, "0")}:${String(m).padStart(2, "0")} ${newPeriod}`;
-  } catch {
-    return timeStr;
-  }
+  const parsed = parseWireTime(timeStr);
+  if (!parsed) return timeStr;
+  const hours = (parsed.hours + 2) % 24;
+  return formatWireTime(toWireTime(hours, parsed.minutes));
 }
 
-export function calcPrice(size: string, weight: string): number {
-  const base: Record<string, number> = {
-    Small: 5,
-    Medium: 8,
-    Large: 12,
-    XL: 18,
-  };
-  const kg = parseFloat(weight) || 0;
-  return Math.round((base[size] ?? 5) + kg * 3);
-}
+// `calcPrice` used to live here — a client-side guess at the total (base + weight,
+// no distance) that the confirm screen showed while the server charged something
+// else entirely. Deleted deliberately: the price shown before payment must be the
+// price the server quotes, so PricingService is the only source. See
+// ConfirmationDeliveryScreen's estimate effect.
 
 export const PACKAGE_LABELS: Record<string, string> = {
   food: "Food",
