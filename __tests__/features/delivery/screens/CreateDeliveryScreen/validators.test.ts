@@ -103,6 +103,8 @@ describe("validatePickupDate", () => {
 // ── validatePickupTime ────────────────────────────────────────────────────────
 
 describe("validatePickupTime", () => {
+  // Values are the 24-hour wire format now — the same shape the backend's HH_MM
+  // regex accepts. See features/delivery/utils/pickupDateTime.
   beforeEach(() => {
     jest.useFakeTimers();
   });
@@ -111,44 +113,56 @@ describe("validatePickupTime", () => {
     jest.useRealTimers();
   });
 
-  it("returns true when no pickupDate provided", () => {
-    expect(validatePickupTime("10:00 AM", "")).toBe(true);
+  it("returns true when no pickupDate is provided", () => {
+    expect(validatePickupTime("10:00", "")).toBe(true);
   });
 
-  it("returns true when date is in the future (not today)", () => {
+  it("returns true when the date is in the future (not today)", () => {
     jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("08:00 AM", "2024-06-16")).toBe(true);
+    expect(validatePickupTime("08:00", "2024-06-16")).toBe(true);
   });
 
-  it("returns true when time is in the future on today", () => {
+  it("returns true when the time is later today", () => {
     jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("11:00 AM", "2024-06-15")).toBe(true);
+    expect(validatePickupTime("11:00", "2024-06-15")).toBe(true);
   });
 
-  it("returns error when time is in the past on today", () => {
+  it("returns an error when the time has already passed today", () => {
     jest.setSystemTime(new Date("2024-06-15T10:30:00"));
-    expect(validatePickupTime("09:00 AM", "2024-06-15")).toBe(
+    expect(validatePickupTime("09:00", "2024-06-15")).toBe(
       "Pickup time must be later than the current time",
     );
   });
 
-  it("returns error when time equals current time", () => {
+  it("returns an error when the time equals now", () => {
     jest.setSystemTime(new Date("2024-06-15T10:30:00"));
-    expect(validatePickupTime("10:30 AM", "2024-06-15")).toBe(
+    expect(validatePickupTime("10:30", "2024-06-15")).toBe(
       "Pickup time must be later than the current time",
     );
   });
 
-  it("handles PM times correctly", () => {
+  it("handles afternoon times", () => {
     jest.setSystemTime(new Date("2024-06-15T13:00:00"));
-    expect(validatePickupTime("02:00 PM", "2024-06-15")).toBe(true);
-    expect(validatePickupTime("12:30 PM", "2024-06-15")).toBe(
+    expect(validatePickupTime("14:00", "2024-06-15")).toBe(true);
+    expect(validatePickupTime("12:30", "2024-06-15")).toBe(
       "Pickup time must be later than the current time",
     );
   });
 
-  it("returns true when time format does not match", () => {
+  it("REJECTS the legacy 12-hour format instead of waving it through", () => {
+    // The old validator returned true for anything it could not parse, so
+    // "09:30 AM" sailed past the form and reached the backend — which could not
+    // parse it either, and read that as "dispatch a drone now".
     jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("invalid", "2024-06-15")).toBe(true);
+    expect(validatePickupTime("09:30 AM", "2024-06-15")).toBe(
+      "Choose a pickup time",
+    );
+  });
+
+  it("rejects an unparseable value", () => {
+    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
+    expect(validatePickupTime("invalid", "2024-06-15")).toBe(
+      "Choose a pickup time",
+    );
   });
 });
