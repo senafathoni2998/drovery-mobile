@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -68,14 +68,21 @@ export function LoginScreen() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
 
-  // Effects
-  React.useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      BackHandler.exitApp();
-      return true;
-    });
-    return () => subscription.remove();
-  }, []);
+  // Sign-in is the root of the signed-out stack — there is genuinely nothing behind
+  // it — so Back exits. Scoped to focus so it stops applying the moment the user
+  // moves to signup or forgot-password.
+  useFocusEffect(
+    React.useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          BackHandler.exitApp();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, []),
+  );
 
   // Handlers
   const updateField = <K extends keyof FormData>(field: K, value: string) => {
