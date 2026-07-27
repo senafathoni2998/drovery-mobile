@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { borderRadius, colors, spacing } from "@/styles/common";
@@ -70,8 +71,17 @@ export function WorkflowScreen() {
     if (deliveryId && workflowId) {
       try {
         await workflowApi.completeStep(deliveryId, workflowId, step.id);
-      } catch {
-        // Silently continue - step completion is best-effort
+      } catch (err) {
+        // NOT best-effort. This is the record that the handoff steps actually
+        // happened; swallowing it let the user walk the whole flow collecting green
+        // ticks while nothing was written. Stop on the step that failed.
+        Alert.alert(
+          "Couldn't save this step",
+          err instanceof Error
+            ? err.message
+            : "Check your connection and try again.",
+        );
+        return;
       }
     }
 
