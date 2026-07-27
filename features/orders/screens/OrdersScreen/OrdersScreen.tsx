@@ -11,6 +11,7 @@ import { DeliveryCard } from "./components/DeliveryCard";
 import { EmptyState } from "./components/EmptyState";
 import { OrdersHeader } from "./components/OrdersHeader";
 import { Tabs } from "./components/Tabs";
+import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 import {
   TABS,
   type DeliveryItem,
@@ -64,8 +65,8 @@ export function OrdersScreen() {
           : (failureReasonMessage(d.failureReason) ?? meta.label)
         : d.status === "SCHEDULED"
           ? // A scheduled delivery hasn't started — show the pickup window, not an ETA.
-            `Scheduled: ${new Date(d.pickupDate).toLocaleDateString()}${d.pickupTime ? `, ${d.pickupTime}` : ""}`
-          : `ETA: ${d.pickupTime || "Pending"}`,
+            `Scheduled: ${new Date(d.pickupDate).toLocaleDateString()}${d.pickupTime ? `, ${formatWireTime(d.pickupTime)}` : ""}`
+          : `ETA: ${d.pickupTime ? formatWireTime(d.pickupTime) : "Pending"}`,
     };
   });
 
