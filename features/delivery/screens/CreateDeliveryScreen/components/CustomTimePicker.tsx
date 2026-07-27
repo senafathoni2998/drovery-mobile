@@ -12,6 +12,11 @@ import {
 } from "react-native";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 
+import {
+  parseWireTime,
+  toWireTime,
+} from "@/features/delivery/utils/pickupDateTime";
+
 const ITEM_H = 52;
 const VISIBLE = 5;
 const PAD = 2; // items above/below the center
@@ -24,17 +29,22 @@ const MINUTES = Array.from({ length: 12 }, (_, i) =>
 ); // "00","05".."55"
 const PICKER_H = ITEM_H * VISIBLE;
 
+// The WHEEL stays 12-hour + AM/PM — that is the friendlier way to pick a time.
+// Only the value crossing this component's boundary is 24-hour "HH:MM", because
+// that is the only shape the backend's HH_MM regex accepts.
 function parse(value?: string): { h: number; m: number; am: boolean } {
-  if (!value) return { h: 9, m: 0, am: true };
-  const match = value.match(/(\d+):(\d+)\s*(AM|PM)/i);
-  if (!match) return { h: 9, m: 0, am: true };
-  const raw = parseInt(match[1]);
-  const minVal = parseInt(match[2]);
-  const am = match[3].toUpperCase() === "AM";
+  const parsed = parseWireTime(value ?? "");
+  if (!parsed) return { h: 9, m: 0, am: true };
+  const { hours, minutes } = parsed;
+  const h12 = hours % 12 === 0 ? 12 : hours % 12; // 1..12
   return {
-    h: raw === 12 ? 0 : raw - 1, // 0-based into HOURS
-    m: Math.round(minVal / 5) % 12, // 0-based into MINUTES
-    am,
+    // HOURS is ["01".."12"], so index = h12 - 1. Mapping 12 to index 0 would land
+    // the wheel on "01" — reopening the picker at noon or midnight showed 1 o'clock.
+    h: h12 - 1,
+    // Clamp rather than wrap: minute 58 rounds to 12, and `% 12` turned that into
+    // index 0 ("00") instead of the nearest real slot, "55".
+    m: Math.min(Math.round(minutes / 5), MINUTES.length - 1),
+    am: hours < 12,
   };
 }
 
@@ -81,7 +91,10 @@ export function CustomTimePicker({
   };
 
   const handleConfirm = () => {
-    onConfirm(`${HOURS[hIdx]}:${MINUTES[mIdx]} ${isAm ? "AM" : "PM"}`);
+    // 12-hour wheel -> 24-hour wire value.
+    const h12 = Number(HOURS[hIdx]);
+    const hours24 = isAm ? (h12 === 12 ? 0 : h12) : h12 === 12 ? 12 : h12 + 12;
+    onConfirm(toWireTime(hours24, Number(MINUTES[mIdx])));
   };
 
   return (
