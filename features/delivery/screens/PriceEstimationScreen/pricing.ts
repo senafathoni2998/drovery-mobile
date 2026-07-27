@@ -33,14 +33,7 @@ export interface PriceEstimationFormData {
   packageTypes: string[];
 }
 
-export function calcBreakdownLocal(data: PriceEstimationFormData): PriceBreakdown {
-  const sizeFee = SIZE_BASE_FEE[data.packageSize] ?? 0;
-  const kg = parseFloat(data.packageWeight) || 0;
-  const weightFee = Math.round(kg * WEIGHT_RATE * 100) / 100;
-  const typeFee = data.packageTypes.reduce(
-    (sum, id) => sum + (TYPE_SURCHARGE[id] ?? 0),
-    0,
-  );
-  const total = BASE_FEE + sizeFee + weightFee + typeFee;
-  return { baseFee: BASE_FEE, sizeFee, weightFee, typeFee, total };
-}
+// calcBreakdownLocal lived here: a client-side price with NO distance term, used
+// as a fallback on the screen whose whole purpose is showing a price. Deleted for
+// the same reason as ConfirmationDeliveryScreen's calcPrice — PricingService is
+// the only source, and an unavailable quote must read as unavailable, not cheap.
