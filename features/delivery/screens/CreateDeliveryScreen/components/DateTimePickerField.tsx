@@ -2,6 +2,12 @@ import React, { useState } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@/styles/common";
+import {
+  formatWireDate,
+  formatWireTime,
+  parseWireDate,
+  toWireDate,
+} from "@/features/delivery/utils/pickupDateTime";
 import { styles } from "../CreateDeliveryScreen.styles";
 import { CustomCalendar } from "./CustomCalendar";
 import { CustomTimePicker } from "./CustomTimePicker";
@@ -29,6 +35,12 @@ export function DateTimePickerField({
 }: DateTimePickerFieldProps) {
   const [show, setShow] = useState(false);
 
+  // `value` is ALWAYS the wire format the backend parses (YYYY-MM-DD / HH:MM).
+  // Only what the user reads is localized. Sending the display string is exactly
+  // what made every scheduled delivery dispatch immediately — see
+  // features/delivery/utils/pickupDateTime.
+  const display = mode === "date" ? formatWireDate(value) : formatWireTime(value);
+
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -39,7 +51,7 @@ export function DateTimePickerField({
       >
         <MaterialIcons name={icon} size={20} style={styles.inputIcon} />
         <Text style={[styles.input, !value && { color: colors.text.placeholder }]}>
-          {value || placeholder}
+          {display || placeholder}
         </Text>
         <MaterialIcons
           name={mode === "date" ? "calendar-today" : "access-time"}
@@ -52,15 +64,10 @@ export function DateTimePickerField({
       {mode === "date" ? (
         <CustomCalendar
           visible={show}
+          initialDate={parseWireDate(value) ?? undefined}
           onConfirm={(date) => {
             setShow(false);
-            onChange(
-              date.toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              }),
-            );
+            onChange(toWireDate(date));
           }}
           onCancel={() => setShow(false)}
         />
