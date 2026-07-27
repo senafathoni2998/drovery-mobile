@@ -30,7 +30,6 @@ import { MAX_WEIGHT_KG } from "../CreateDeliveryScreen/validators";
 import { pricingApi } from "../../services/pricingApi";
 import type { PriceEstimate } from "@/services/api/types";
 import {
-  calcBreakdownLocal,
   WEIGHT_RATE,
   type PriceEstimationFormData,
 } from "./pricing";
@@ -69,14 +68,13 @@ export function PriceEstimationScreen() {
   const [apiBreakdown, setApiBreakdown] = useState<PriceEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
 
-  // Use API breakdown if available, otherwise local fallback
-  const breakdown = apiBreakdown ?? calcBreakdownLocal({
-    from: watched.from ?? "",
-    to: watched.to ?? "",
-    packageSize: watched.packageSize ?? "",
-    packageWeight: watched.packageWeight ?? "",
-    packageTypes: watched.packageTypes ?? [],
-  });
+  // The server is the ONLY source. There used to be a calcBreakdownLocal fallback
+  // here, and it had no distance term at all — so on every keystroke, and forever
+  // after any failed request, this screen showed a total missing the largest
+  // component of the price. Its twin on the confirm screen (calcPrice) was deleted
+  // for the same reason; a screen whose entire job is showing a price must not
+  // invent one.
+  const breakdown = apiBreakdown;
 
   // Fetch price from API when size/weight/types or the addresses change.
   // Sending the addresses lets the backend price the flight distance too.
@@ -98,6 +96,8 @@ export function PriceEstimationScreen() {
         toAddress: watched.to || undefined,
       })
       .then(setApiBreakdown)
+      // Left null on failure: the UI shows a retry-able empty state rather than a
+      // fabricated number.
       .catch(() => setApiBreakdown(null))
       .finally(() => setEstimating(false));
   }, [
@@ -113,7 +113,11 @@ export function PriceEstimationScreen() {
   const distanceKm =
     apiBreakdown && "distanceKm" in apiBreakdown ? apiBreakdown.distanceKm : 0;
 
-  const hasEstimate = !!watched.packageSize;
+  // A size alone is no longer enough to claim we have an estimate — the number has to
+  // have come back from the server. This was previously true the moment a size was
+  // picked, which is what let the local fallback's distance-free total render as if
+  // it were a real quote.
+  const hasEstimate = !!watched.packageSize && breakdown !== null;
   const [priceBarHeight, setPriceBarHeight] = useState(80);
 
   const handleCreateDelivery = () => {
