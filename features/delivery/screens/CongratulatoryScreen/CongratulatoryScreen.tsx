@@ -21,6 +21,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatWireDate } from "@/features/delivery/utils/pickupDateTime";
+import { formatCurrency } from "@/utils/currency";
 
 export function CongratulatoryScreen() {
   const router = useRouter();
@@ -208,7 +210,9 @@ export function CongratulatoryScreen() {
             <View style={[s.infoCellIcon, { backgroundColor: "#E0F2FE" }]}>
               <MaterialIcons name="calendar-month" size={16} color={colors.primary.DEFAULT} />
             </View>
-            <Text style={s.infoCellValue}>{params.pickupDate ?? "—"}</Text>
+            <Text style={s.infoCellValue}>
+              {params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
+            </Text>
             <Text style={s.infoCellLabel}>Pickup Date</Text>
           </View>
           <View style={s.infoCellSep} />
@@ -224,7 +228,9 @@ export function CongratulatoryScreen() {
             <View style={[s.infoCellIcon, { backgroundColor: "#DCFCE7" }]}>
               <MaterialIcons name="payments" size={16} color={colors.success} />
             </View>
-            <Text style={s.infoCellValue}>${params.price ?? "0"}</Text>
+            <Text style={s.infoCellValue}>
+              {formatCurrency(Number(params.price))}
+            </Text>
             <Text style={s.infoCellLabel}>Total Price</Text>
           </View>
         </View>
