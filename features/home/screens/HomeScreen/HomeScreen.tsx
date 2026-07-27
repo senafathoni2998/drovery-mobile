@@ -1,6 +1,12 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback } from "react";
-import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
+import {
+  BackHandler,
+  ScrollView,
+  StyleSheet,
+  ToastAndroid,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { statusMeta } from "@/services/deliveryStatus";
@@ -13,6 +19,7 @@ import { HeaderSection } from "./components/HeaderSection";
 import { QuickActions } from "./components/QuickActions";
 import { RecentDeliveries } from "./components/RecentDeliveries";
 import type { Delivery, QuickAction, RecentItem } from "./HomeScreen.types";
+import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 
 // ==================== DATA ====================
 const quickActions: QuickAction[] = [
@@ -52,7 +59,7 @@ export function HomeScreen() {
       statusBg: meta.bg,
       exception: meta.exception,
       progress: meta.progressPct,
-      eta: d.pickupTime || "Pending",
+      eta: d.pickupTime ? formatWireTime(d.pickupTime) : "Pending",
     };
   });
 
@@ -63,17 +70,33 @@ export function HomeScreen() {
     sub: `Delivered ${new Date(d.updatedAt).toLocaleDateString()}`,
   }));
 
-  // Handle hardware back button - exit app on home screen (root tab)
-  React.useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        BackHandler.exitApp();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, []);
+  // Hardware back on the root tab: press twice to leave the app.
+  //
+  // Scoped with useFocusEffect, NOT useEffect. Tab screens never unmount in Expo
+  // Router, so a mount-scoped handler stays registered for the whole session and
+  // swallows Back on every other screen too — which is how Back came to quit the
+  // app from anywhere, including mid-form.
+  const backPressedOnce = React.useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          if (backPressedOnce.current) {
+            BackHandler.exitApp();
+            return true;
+          }
+          backPressedOnce.current = true;
+          ToastAndroid.show("Press back again to exit", ToastAndroid.SHORT);
+          setTimeout(() => {
+            backPressedOnce.current = false;
+          }, 2000);
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, []),
+  );
 
   return (
     <View style={[commonStyles.container, { paddingTop: insets.top }]}>
