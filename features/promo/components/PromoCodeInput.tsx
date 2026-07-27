@@ -12,15 +12,13 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { borderRadius, colors, fontSize, spacing } from '@/styles/common';
 import { usePromoValidate } from '@/features/promo/hooks/usePromoValidate';
 import type { PromoPreview } from '@/features/promo/services/promoApi';
+import { formatCurrency } from '@/utils/currency';
 
 interface PromoCodeInputProps {
-  orderTotal: number;
+  /** Null while the server quote is loading — Apply stays disabled until it lands. */
+  orderTotal: number | null;
   onApplied?: (preview: PromoPreview) => void;
   onCleared?: () => void;
-}
-
-function formatRp(amount: number) {
-  return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
 }
 
 // Reusable checkout input: text field + "Apply" button. On a successful preview
@@ -33,7 +31,12 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
   const applied = preview?.valid === true ? preview : null;
   const rejected = preview?.valid === false ? preview : null;
 
+  // A discount can only be previewed against a known total, and the total is the
+  // server's — so Apply waits for the quote rather than validating against a guess.
+  const canApply = orderTotal != null && !!code.trim() && !validating;
+
   const handleApply = async () => {
+    if (orderTotal == null) return;
     const result = await validate(code, orderTotal);
     if (result?.valid) {
       onApplied?.(result);
@@ -55,10 +58,10 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
         </View>
         <View style={s.appliedBody}>
           <Text style={s.appliedCode}>{applied.code}</Text>
-          <Text style={s.appliedSavings}>You save {formatRp(applied.discountAmount ?? 0)}</Text>
+          <Text style={s.appliedSavings}>You save {formatCurrency(applied.discountAmount ?? 0)}</Text>
         </View>
         <View style={s.appliedRight}>
-          <Text style={s.appliedTotal}>{formatRp(applied.finalTotal ?? orderTotal)}</Text>
+          <Text style={s.appliedTotal}>{formatCurrency(applied.finalTotal ?? orderTotal)}</Text>
           <TouchableOpacity onPress={handleClear} hitSlop={8} style={s.removeButton}>
             <Text style={s.removeText}>Remove</Text>
           </TouchableOpacity>
@@ -92,9 +95,9 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
           />
         </View>
         <TouchableOpacity
-          style={[s.applyButton, (!code.trim() || validating) && s.applyButtonDisabled]}
+          style={[s.applyButton, !canApply && s.applyButtonDisabled]}
           onPress={handleApply}
-          disabled={!code.trim() || validating}
+          disabled={!canApply}
           activeOpacity={0.85}
         >
           {validating ? (
