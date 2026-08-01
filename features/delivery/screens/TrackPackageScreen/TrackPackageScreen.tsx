@@ -93,13 +93,20 @@ export function TrackPackageScreen() {
           <MaterialIcons name="search" size={20} color={isFocused ? colors.primary.DEFAULT : "#94A3B8"} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Enter tracking ID (e.g. 124213152)"
+            placeholder="Enter tracking ID (e.g. A3F9C1B2)"
             placeholderTextColor="#94A3B8"
             value={trackingId}
-            onChangeText={setTrackingId}
+            // Tracking IDs are 8 hex characters (backend: uuidv4().slice(0,8)
+            // .toUpperCase()), so ~98% of them contain a letter. A number-pad
+            // cannot type those at all, and the old numeric placeholder taught the
+            // wrong format on top of it.
+            onChangeText={(v) => setTrackingId(v.toUpperCase())}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            keyboardType="number-pad"
+            keyboardType="default"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={8}
             returnKeyType="search"
             onSubmitEditing={handleTrack}
           />

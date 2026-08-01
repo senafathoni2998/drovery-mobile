@@ -5,7 +5,6 @@ import React from "react";
 import {
   ActivityIndicator,
   Alert,
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -75,17 +74,8 @@ export function SignupScreen() {
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [loading, setLoading] = React.useState(false);
 
-  // Effects
-  React.useEffect(() => {
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        BackHandler.exitApp();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, []);
+  // No hardware-back handler: Back from the signup form should return to sign-in,
+  // never quit the app mid-registration.
 
   // Handlers
   const updateField = <K extends keyof FormData>(field: K, value: string) => {

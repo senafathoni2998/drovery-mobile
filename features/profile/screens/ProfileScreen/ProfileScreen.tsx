@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BackHandler } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { spacing, colors, commonStyles } from "../../../../styles/common";
@@ -54,18 +53,14 @@ export function ProfileScreen() {
     },
   ];
 
-  // Handle hardware back button - exit app on profile screen
-  React.useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      BackHandler.exitApp();
-      return true;
-    });
-    return () => subscription.remove();
-  }, []);
+  // No hardware-back handler here on purpose. Back from the Profile tab should go
+  // back, not quit the app — and because tab screens never unmount, the old
+  // mount-scoped exitApp() handler stayed live across every other screen too.
 
   const handleLogout = async () => {
+    // No manual navigation: clearing auth state makes AuthGate (app/_layout.tsx)
+    // redirect. Doing both dispatched two REPLACEs for the same transition.
     await authLogout();
-    router.replace("/login");
   };
 
   const handleEditProfile = () => {

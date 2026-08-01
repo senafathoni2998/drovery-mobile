@@ -1,7 +1,6 @@
 import {
   geocodeAddress,
   estimateDelivery,
-  calcPrice,
   PACKAGE_LABELS,
   PACKAGE_ACCENT,
 } from "@/features/delivery/screens/ConfirmationDeliveryScreen/helpers";
@@ -50,74 +49,45 @@ describe("geocodeAddress", () => {
 // ── estimateDelivery ──────────────────────────────────────────────────────────
 
 describe("estimateDelivery", () => {
-  it("adds 2 hours to AM time", () => {
-    expect(estimateDelivery("2024-01-01", "10:30 AM")).toBe("12:30 PM");
+  // Input is now the wire time ("HH:MM"); output stays human ("12:30 PM").
+  it("adds 2 hours to a morning time", () => {
+    expect(estimateDelivery("2024-01-01", "10:30")).toBe("12:30 PM");
   });
 
-  it("adds 2 hours to PM time", () => {
-    expect(estimateDelivery("2024-01-01", "02:00 PM")).toBe("04:00 PM");
+  it("adds 2 hours to an afternoon time", () => {
+    expect(estimateDelivery("2024-01-01", "14:00")).toBe("04:00 PM");
   });
 
-  it("handles crossing noon (AM to PM)", () => {
-    expect(estimateDelivery("2024-01-01", "11:00 AM")).toBe("01:00 PM");
+  it("handles crossing noon", () => {
+    expect(estimateDelivery("2024-01-01", "11:00")).toBe("01:00 PM");
   });
 
-  it("does not wrap midnight (h >= 24 edge case shows raw overflow)", () => {
-    // 11 PM + 2h = 25h, function does not wrap; result is 13:00 PM (known limitation)
-    expect(estimateDelivery("2024-01-01", "11:00 PM")).toBe("13:00 PM");
+  it("wraps past midnight instead of overflowing", () => {
+    // 23:00 + 2h = 01:00 the next day. The old helper produced "13:00 PM".
+    expect(estimateDelivery("2024-01-01", "23:00")).toBe("01:00 AM");
   });
 
-  it("pads minutes with leading zero", () => {
-    expect(estimateDelivery("2024-01-01", "09:05 AM")).toBe("11:05 AM");
+  it("pads minutes with a leading zero", () => {
+    expect(estimateDelivery("2024-01-01", "09:05")).toBe("11:05 AM");
   });
 
-  it("returns original string when format does not match", () => {
+  it("returns the original string when the format does not match", () => {
     const invalid = "not-a-time";
     expect(estimateDelivery("2024-01-01", invalid)).toBe(invalid);
   });
 
-  it("handles 12:00 PM (noon) correctly", () => {
-    expect(estimateDelivery("2024-01-01", "12:00 PM")).toBe("02:00 PM");
+  it("rejects the legacy 12-hour format outright", () => {
+    // Sending this to the backend is what made scheduled deliveries fly immediately,
+    // so the helper must not quietly accept it either.
+    expect(estimateDelivery("2024-01-01", "10:30 AM")).toBe("10:30 AM");
   });
 
-  it("handles 12:00 AM (midnight) correctly", () => {
-    // 12 AM + 2h = 02 AM
-    expect(estimateDelivery("2024-01-01", "12:00 AM")).toBe("02:00 AM");
-  });
-});
-
-// ── calcPrice ─────────────────────────────────────────────────────────────────
-
-describe("calcPrice", () => {
-  it("calculates price for Small size with no weight", () => {
-    expect(calcPrice("Small", "0")).toBe(5);
+  it("handles noon", () => {
+    expect(estimateDelivery("2024-01-01", "12:00")).toBe("02:00 PM");
   });
 
-  it("calculates price for Medium size with weight", () => {
-    // base 8 + 1.5 * 3 = 12.5 → Math.round = 13
-    expect(calcPrice("Medium", "1.5")).toBe(13);
-  });
-
-  it("calculates price for Large size with weight", () => {
-    // base 12 + 2 * 3 = 18
-    expect(calcPrice("Large", "2")).toBe(18);
-  });
-
-  it("calculates price for XL size", () => {
-    // base 18 + 3 * 3 = 27
-    expect(calcPrice("XL", "3")).toBe(27);
-  });
-
-  it("falls back to base 5 for unknown size", () => {
-    expect(calcPrice("Unknown", "0")).toBe(5);
-  });
-
-  it("handles empty weight string as 0", () => {
-    expect(calcPrice("Small", "")).toBe(5);
-  });
-
-  it("handles non-numeric weight string as 0", () => {
-    expect(calcPrice("Small", "abc")).toBe(5);
+  it("handles midnight", () => {
+    expect(estimateDelivery("2024-01-01", "00:00")).toBe("02:00 AM");
   });
 });
 

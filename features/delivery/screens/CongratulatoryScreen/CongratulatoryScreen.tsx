@@ -4,10 +4,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Animated, {
@@ -21,11 +21,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { formatWireDate } from "@/features/delivery/utils/pickupDateTime";
+import { formatCurrency } from "@/utils/currency";
 
 export function CongratulatoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height: screenHeight } = useWindowDimensions();
 
   const params = useLocalSearchParams<{
     deliveryId: string;
@@ -83,7 +84,11 @@ export function CongratulatoryScreen() {
   };
 
   return (
-    <View style={s.root}>
+    <ScrollView
+      style={s.root}
+      contentContainerStyle={s.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
       {/* ── GRADIENT TOP ── */}
       <LinearGradient
         colors={["#0D9488", "#14B8A6", "#06B6D4"]}
@@ -205,7 +210,9 @@ export function CongratulatoryScreen() {
             <View style={[s.infoCellIcon, { backgroundColor: "#E0F2FE" }]}>
               <MaterialIcons name="calendar-month" size={16} color={colors.primary.DEFAULT} />
             </View>
-            <Text style={s.infoCellValue}>{params.pickupDate ?? "—"}</Text>
+            <Text style={s.infoCellValue}>
+              {params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
+            </Text>
             <Text style={s.infoCellLabel}>Pickup Date</Text>
           </View>
           <View style={s.infoCellSep} />
@@ -221,7 +228,9 @@ export function CongratulatoryScreen() {
             <View style={[s.infoCellIcon, { backgroundColor: "#DCFCE7" }]}>
               <MaterialIcons name="payments" size={16} color={colors.success} />
             </View>
-            <Text style={s.infoCellValue}>${params.price ?? "0"}</Text>
+            <Text style={s.infoCellValue}>
+              {formatCurrency(Number(params.price))}
+            </Text>
             <Text style={s.infoCellLabel}>Total Price</Text>
           </View>
         </View>
@@ -267,7 +276,7 @@ export function CongratulatoryScreen() {
 
       {/* bottom safe area fill */}
       <View style={[s.bottomFill, { height: insets.bottom }]} />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -275,6 +284,12 @@ const s = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.white,
+  },
+  // ScrollView content: flexGrow keeps the card filling the screen when content is
+  // short, while letting it scroll when content (hero + handoff code + summary +
+  // buttons) exceeds the viewport on smaller devices.
+  scrollContent: {
+    flexGrow: 1,
   },
   // Hero gradient
   hero: {
@@ -373,7 +388,7 @@ const s = StyleSheet.create({
   },
   // Card
   card: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.white,
     borderTopLeftRadius: borderRadius.xxl,
     borderTopRightRadius: borderRadius.xxl,

@@ -26,11 +26,15 @@ import type { PromoPreview } from "@/features/promo/services/promoApi";
 import {
   geocodeAddress,
   estimateDelivery,
-  calcPrice,
   PACKAGE_LABELS,
   PACKAGE_ACCENT,
   type Coord,
 } from "./helpers";
+import {
+  formatWireDate,
+  formatWireTime,
+} from "@/features/delivery/utils/pickupDateTime";
+import { formatCurrency } from "@/utils/currency";
 
 // ==================== MAIN SCREEN ====================
 
@@ -65,24 +69,68 @@ export function ConfirmationDeliveryScreen() {
   const toCoordRef = useRef<Coord | null>(null);
   const mapReadyRef = useRef(false);
 
-  const [price, setPrice] = useState(calcPrice(params.packageSize ?? "", params.packageWeight ?? ""));
+  // No client-side seed: the price shown before payment must be the server's, and a
+  // guess rendered while the real quote loads is exactly how the old screen came to
+  // display $16 for an order the backend charged $31 for.
+  const [price, setPrice] = useState<number | null>(null);
+  const [priceError, setPriceError] = useState(false);
+  const [priceLoading, setPriceLoading] = useState(true);
   // An applied promo preview (advisory); the backend re-validates at create().
   const [promo, setPromo] = useState<PromoPreview | null>(null);
 
-  // Fetch price from API
+  // Quote from the server. Re-runs once geocoding resolves, because the DISTANCE
+  // FEE — the largest component of the total — is only included when the estimate
+  // is given coordinates. Sending just size/weight/type (what this used to do)
+  // silently omits it.
   useEffect(() => {
     const types: string[] = JSON.parse(params.packageTypes ?? "[]");
-    if (params.packageSize && types.length) {
-      pricingApi
-        .estimate({
-          packageSize: params.packageSize,
-          packageWeight: parseFloat(params.packageWeight ?? "0") || 0,
-          packageTypes: types,
-        })
-        .then((res) => setPrice(res.total))
-        .catch(() => {});
-    }
-  }, []);
+    if (!params.packageSize || !types.length) return;
+
+    let cancelled = false;
+    setPriceError(false);
+    setPriceLoading(true);
+    pricingApi
+      .estimate({
+        packageSize: params.packageSize,
+        packageWeight: parseFloat(params.packageWeight ?? "0") || 0,
+        packageTypes: types,
+        fromAddress: params.from ?? undefined,
+        toAddress: params.to ?? undefined,
+        fromLat: fromCoord?.latitude,
+        fromLng: fromCoord?.longitude,
+        toLat: toCoord?.latitude,
+        toLng: toCoord?.longitude,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setPriceLoading(false);
+
+        // A quote with no distance is an INCOMPLETE quote, not a cheap one. It means
+        // neither side could resolve the route, and create() will reject it with
+        // UNRESOLVED_LOCATION anyway — so showing it as the final Total would promise
+        // a number that is missing the largest component and cannot be honoured.
+        if (!res.distanceKm) {
+          setPriceError(true);
+          return;
+        }
+
+        // A fresh quote invalidates any promo previewed against the previous total.
+        setPrice((prev) => {
+          if (prev !== null && prev !== res.total) setPromo(null);
+          return res.total;
+        });
+      })
+      .catch(() => {
+        // Surfaced, not swallowed. A stale or absent price on the screen where the
+        // user commits money is worse than telling them it failed.
+        if (cancelled) return;
+        setPriceLoading(false);
+        setPriceError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fromCoord, toCoord]);
   const estTime = estimateDelivery(
     params.pickupDate ?? "",
     params.pickupTime ?? "",
@@ -118,7 +166,13 @@ export function ConfirmationDeliveryScreen() {
     })();
   }, []);
 
+  // Never let the user commit against a price we could not fetch — that is how the
+  // screen used to promise one number and charge another.
+  const canConfirm =
+    !confirming && price != null && !priceError && !priceLoading;
+
   const handleConfirm = async () => {
+    if (!canConfirm) return;
     setConfirming(true);
     try {
       const packageTypes: string[] = JSON.parse(params.packageTypes ?? "[]");
@@ -130,7 +184,7 @@ export function ConfirmationDeliveryScreen() {
         packageSize: params.packageSize ?? "",
         packageWeight: parseFloat(params.packageWeight ?? "0") || 0,
         packageTypes,
-        pickupDate: params.pickupDate ?? new Date().toISOString(),
+        pickupDate: params.pickupDate ?? "",
         pickupTime: params.pickupTime ?? "",
         fromLat: fromCoord?.latitude,
         fromLng: fromCoord?.longitude,
@@ -299,15 +353,15 @@ export function ConfirmationDeliveryScreen() {
             iconColor={colors.success}
             iconBg="#F0FDF4"
             label="Pickup Date"
-            value={`${params.pickupDate ?? "—"}`}
-            sub={params.pickupTime}
+            value={params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
+            sub={formatWireTime(params.pickupTime ?? "")}
           />
           <InfoItem
             icon="schedule"
             iconColor={colors.warning}
             iconBg="#FFFBEB"
             label="Est. Delivery"
-            value={`${params.pickupDate ?? "—"}`}
+            value={params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
             sub={estTime}
           />
         </Animated.View>
@@ -375,16 +429,28 @@ export function ConfirmationDeliveryScreen() {
         style={[s.bottomBar, { paddingBottom: insets.bottom + spacing.md }]}
       >
         <View style={s.priceBlock}>
-          <Text style={s.priceLabel}>Est. Price</Text>
+          <Text style={s.priceLabel}>
+            {priceError
+              ? "Price unavailable"
+              : priceLoading || price == null
+                ? "Getting price…"
+                : "Total"}
+          </Text>
           <Text style={s.priceValue}>
-            ${promo?.valid && promo.finalTotal != null ? promo.finalTotal : price}
+            {priceError
+              ? "—"
+              : formatCurrency(
+                  promo?.valid && promo.finalTotal != null
+                    ? promo.finalTotal
+                    : price,
+                )}
           </Text>
         </View>
 
         <TouchableOpacity
-          style={s.confirmBtn}
+          style={[s.confirmBtn, !canConfirm && { opacity: 0.5 }]}
           onPress={handleConfirm}
-          disabled={confirming}
+          disabled={!canConfirm}
           activeOpacity={0.85}
         >
           <LinearGradient

@@ -35,6 +35,7 @@ import {
 import { FooterActions } from "./components/FooterActions";
 import { InfoItem } from "./components/InfoItem";
 import { StepItem } from "./components/StepItem";
+import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 
 // Mirrors the backend: only these statuses can be canceled.
 const CANCELABLE_STATUSES = ["SCHEDULED", "PENDING", "CONFIRMED"];
@@ -124,10 +125,10 @@ export function DeliveryDetailScreen() {
         to: apiDelivery.toAddress,
         sender: "You",
         receiver: apiDelivery.receiver,
-        pickupAt: `${new Date(apiDelivery.pickupDate).toLocaleDateString()}, ${apiDelivery.pickupTime}`,
+        pickupAt: `${new Date(apiDelivery.pickupDate).toLocaleDateString()}, ${formatWireTime(apiDelivery.pickupTime ?? "")}`,
         eta: apiDelivery.estimatedDelivery
           ? new Date(apiDelivery.estimatedDelivery).toLocaleString()
-          : apiDelivery.pickupTime,
+          : formatWireTime(apiDelivery.pickupTime ?? ""),
         pkg: {
           name: apiDelivery.packages,
           size: apiDelivery.packageSize,
@@ -200,9 +201,14 @@ export function DeliveryDetailScreen() {
     router.push("/help-support");
   };
   const handleAction = (workflowId: string) => {
+    // apiDelivery.id, NOT delivery.id. The view-model above sets
+    // `id: apiDelivery.trackingId` for display, so `delivery.id` is the 8-char
+    // tracking code — while the workflow + QR endpoints key on the delivery UUID
+    // (backend assertOwnedDelivery). Passing the display id made every step
+    // completion 404, and the screen swallowed the error and drew a green tick.
     router.push({
       pathname: "/workflow",
-      params: { workflowId, deliveryId: delivery.id },
+      params: { workflowId, deliveryId: apiDelivery?.id ?? "" },
     });
   };
 
