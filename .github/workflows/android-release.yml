@@ -133,22 +133,55 @@ jobs:
         run: rm -f "$RUNNER_TEMP/upload.jks"
 
       - name: Verify the bundle is signed and points at production
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -f "$AAB"
+
+          # NOTE: none of the checks below use `grep -q` (or any pipe that
+          # ends on the first match) directly inside an `if pipeline; then`.
+          # Under `set -o pipefail`, when a downstream stage exits early on
+          # its first match, upstream stages (unzip/strings/keytool) can be
+          # killed by SIGPIPE (exit 141) before finishing. pipefail then
+          # reports that 141 as the pipeline's status, which `if` reads as
+          # FALSE — so the guard silently fails OPEN instead of firing, and
+          # a bare (non-`if`) pipeline aborts the whole step under `set -e`
+          # even on a clean bundle. Counting matches with `grep -c ... ||
+          # true` lets every byte of output drain normally, so no SIGPIPE
+          # is possible and the exit status is deterministic.
+
           echo "--- signing certificate ---"
           keytool -printcert -jarfile "$AAB" | grep -E 'Owner|SHA256'
-          if keytool -printcert -jarfile "$AAB" | grep -q 'CN=Android Debug'; then
+          DEBUG_HITS="$(keytool -printcert -jarfile "$AAB" | grep -c 'CN=Android Debug' || true)"
+          if [ "$DEBUG_HITS" -gt 0 ]; then
             echo "::error::Bundle is debug-signed. The signing plugin did not take effect."
             exit 1
           fi
+
           echo "--- backend URL baked into the JS bundle ---"
-          unzip -p "$AAB" base/assets/index.android.bundle \
-            | strings | grep -o 'https://droverybackend[^"]*' | head -1
-          if unzip -p "$AAB" base/assets/index.android.bundle | strings | grep -q '192\.168\.'; then
-            echo "::error::A LAN address is compiled into the bundle."
+          URL_MATCHES="$(unzip -p "$AAB" base/assets/index.android.bundle | strings | grep -c 'https://droverybackend' || true)"
+          FIRST_URL="$(unzip -p "$AAB" base/assets/index.android.bundle | strings | grep -o 'https://droverybackend[^"]*' | head -1 || true)"
+          echo "$FIRST_URL"
+          if [ "$URL_MATCHES" -eq 0 ]; then
+            echo "::error::No production backend URL (https://droverybackend...) found compiled into the bundle."
             exit 1
+          fi
+
+          LAN_HITS="$(unzip -p "$AAB" base/assets/index.android.bundle | strings | grep -c '192\.168\.' || true)"
+          if [ "$LAN_HITS" -gt 0 ]; then
+            echo "::error::A LAN address is compiled into the bundle ($LAN_HITS occurrences)."
+            exit 1
+          fi
+
+          echo "--- optional credential presence (non-fatal; Phase 1 ships without these) ---"
+          if [ -z "$GOOGLE_MAPS_API_KEY" ]; then
+            echo "::warning::GOOGLE_MAPS_API_KEY is not set. Map screens will render grey/blank in this build."
+          fi
+          if [ -z "$STRIPE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::STRIPE_PUBLISHABLE_KEY is not set. The app will fall back to the manual card entry form instead of the native Stripe PaymentSheet."
           fi
 
       - name: Upload the bundle
