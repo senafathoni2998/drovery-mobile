@@ -102,7 +102,7 @@ Log in with the seeded demo account **`demo@drovery.com` / `demo123`** (shared a
 | `EXPO_PUBLIC_API_URL` | Backend base URL incl. `/api/v1`. Varies by platform (see Quick start). | `http://localhost:3000/api/v1` |
 | `EXPO_PUBLIC_API_TIMEOUT` | HTTP request timeout in milliseconds. | `10000` |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional `pk_test_...`; enables native PaymentSheet (requires a dev build). Empty → manual card form. | _(empty)_ |
-| _(release builds)_ | `.github/workflows/android-release.yml` sets `EXPO_PUBLIC_API_URL` for you — the local defaults above don't apply to a release `.aab`. | `https://droverybackend.senafathoni.dev/api/v1` |
+| _(release builds)_ | `.github/workflows/android-release.yml` sets `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_API_TIMEOUT` for you — the local defaults above don't apply to a release `.aab`. | `EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1`, `EXPO_PUBLIC_API_TIMEOUT=15000` |
 
 > Only `EXPO_PUBLIC_*`-prefixed variables are visible to React Native at build time. Plain `.env` vars (e.g. `API_URL`) are ignored.
 

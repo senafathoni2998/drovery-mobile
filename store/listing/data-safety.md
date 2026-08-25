@@ -17,6 +17,7 @@ permissions the app actually requests and the data the backend actually stores.
 | Purchase history | Yes | No | Order history, support, disputes | Required |
 | Photos | Yes | No | Proof of delivery | Required for the handoff step |
 | App interactions | Yes | No | Delivery status and app functionality | Required |
+| Device or other IDs | Yes | No | Delivering push notifications | Required for the notifications feature |
 | Crash logs / diagnostics | No | No | — | — |
 | Advertising ID | No | No | — | — |
 
@@ -32,10 +33,11 @@ permissions the app actually requests and the data the backend actually stores.
 
 ## Location specifics
 
-The app declares `ACCESS_FINE_LOCATION` only, requested through
-`expo-location` with a foreground usage string. There is **no**
-`ACCESS_BACKGROUND_LOCATION`, so the prominent-disclosure flow for background
-location does not apply. Do not tick background location on the form.
+The app declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`,
+requested through `expo-location` with a foreground usage string. There is
+**no** `ACCESS_BACKGROUND_LOCATION`, so the prominent-disclosure flow for
+background location does not apply. Do not tick background location on the
+form.
 
 ## Notes to check before submitting
 
@@ -43,3 +45,8 @@ location does not apply. Do not tick background location on the form.
   Drovery backend. Declare payment info as shared with a processor.
 - If the Stripe key ships empty, the app falls back to a manual card form.
   Confirm what that form transmits before declaring anything different.
+- The "Device or other IDs" row is the Expo push token registered in
+  `services/notifications/push.ts` (`notificationApi.registerDevice`) — it
+  identifies the device for delivering push notifications, not for
+  advertising. It is not an advertising identifier; the "Advertising ID: No"
+  row above is unaffected.

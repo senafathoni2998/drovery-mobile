@@ -10,6 +10,8 @@
 # far more brittle than a person tapping through eight screens once.
 set -euo pipefail
 
+command -v identify >/dev/null 2>&1 || { echo "identify (ImageMagick) is required but was not found on PATH. Install ImageMagick." >&2; exit 1; }
+
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -78,7 +80,7 @@ case "${1:-}" in
       echo "adb screencap failed for $N; no file written." >&2
       exit 1
     fi
-    if ! identify -format "captured $N %wx%h\n" "$TMP" 2>/dev/null; then
+    if ! identify -format "captured $N %wx%h\n" "$TMP"; then
       rm -f "$TMP"
       echo "Capture for $N is not a valid image; no file written." >&2
       exit 1

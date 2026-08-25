@@ -84,8 +84,10 @@ Google will not accept an API upload for an app that has never been uploaded man
 5. Store listing: copy from `store/listing/`, upload `store/icon-512.png` and
    `store/feature-graphic.png`. **The eight screenshots have not been captured yet** —
    `store/screenshots/` does not exist in the repo. The capture tooling is committed
-   and tested, but it needs a booted emulator and a person tapping through the app,
-   followed by a compositing step — six steps, in this order:
+   and tested, but it needs a booted emulator, ImageMagick installed locally (its
+   `identify` command verifies each capture and the final composited sizes), and a
+   person tapping through the app, followed by a compositing step — six steps, in
+   this order:
    ```bash
    ./scripts/capture-screenshots.sh boot       # 1. boot an emulator at 1080x1920
    ./scripts/capture-screenshots.sh install    # 2. build + install the release APK
