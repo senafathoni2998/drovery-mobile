@@ -30,6 +30,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # tsconfig.json includes `expo-env.d.ts` and `.expo/types/**`, both of
+      # which are generated and gitignored. A developer's machine has them
+      # because `expo start` writes them; a clean CI checkout does not, and
+      # without `expo-env.d.ts`'s `/// <reference types="expo/types" />` the
+      # React Native globals are undeclared and `tsc` fails on `global`.
+      # `expo customize` regenerates both without starting the dev server,
+      # and leaves tsconfig.json untouched.
+      - name: Generate Expo types
+        run: npx expo customize tsconfig.json
+
       - name: Typecheck
         run: npm run typecheck
 
