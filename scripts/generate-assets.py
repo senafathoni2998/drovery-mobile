@@ -11,6 +11,7 @@ import cairo, math, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGES = os.path.join(ROOT, "assets", "images")
 STORE = os.path.join(ROOT, "store")
+SHOTS = os.path.join(ROOT, "store", "screenshots")
 
 # Brand palette — mirrors styles/common.ts colors.gradient.primary
 TEAL = (0x14 / 255, 0xB8 / 255, 0xA6 / 255)
@@ -161,6 +162,69 @@ def store_assets():
     write(surf, STORE, "feature-graphic.png")
 
 
+def screenshots():
+    """Composite raw captures into captioned 1080x1920 store screenshots.
+
+    Skipped silently when no raw captures exist, so `python3
+    scripts/generate-assets.py` stays runnable before Task 10 has been done.
+    """
+    raw_dir = os.path.join(SHOTS, "raw")
+    caption_file = os.path.join(ROOT, "store", "listing", "screenshot-captions.txt")
+    if not os.path.isdir(raw_dir) or not os.path.isfile(caption_file):
+        print("skipping screenshots — no raw captures yet")
+        return
+
+    captions = {}
+    with open(caption_file, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or "|" not in line:
+                continue
+            key, text = line.split("|", 1)
+            captions[key.strip()] = text.strip()
+
+    W, H, BAND = 1080, 1920, 210
+    for key in sorted(captions):
+        src_path = os.path.join(raw_dir, f"{key}.png")
+        if not os.path.isfile(src_path):
+            print(f"skipping {key} — no raw/{key}.png")
+            continue
+
+        src = cairo.ImageSurface.create_from_png(src_path)
+        out = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+        cr = cairo.Context(out)
+
+        g = cairo.LinearGradient(0, 0, W, H)
+        g.add_color_stop_rgb(0, *TEAL)
+        g.add_color_stop_rgb(1, *CYAN)
+        cr.set_source(g)
+        cr.paint()
+
+        # Caption band across the top.
+        cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(52)
+        cr.set_source_rgb(1, 1, 1)
+        text = captions[key]
+        extents = cr.text_extents(text)
+        cr.move_to((W - extents.width) / 2 - extents.x_bearing, 128)
+        cr.show_text(text)
+
+        # Device capture below it, scaled to fit the remaining height.
+        avail_h = H - BAND - 40
+        scale = min((W - 120) / src.get_width(), avail_h / src.get_height())
+        dw, dh = src.get_width() * scale, src.get_height() * scale
+        x, y = (W - dw) / 2, BAND
+
+        cr.save()
+        cr.translate(x, y)
+        cr.scale(scale, scale)
+        cr.set_source_surface(src, 0, 0)
+        cr.paint()
+        cr.restore()
+
+        write(out, SHOTS, f"{key}.png")
+
+
 def main():
     # icon.png — full-bleed gradient, seam punched in teal. Used by iOS and as
     # the Play listing icon source.
@@ -206,6 +270,7 @@ def main():
     write(s, IMAGES, "favicon.png")
 
     store_assets()
+    screenshots()
 
 
 if __name__ == "__main__":

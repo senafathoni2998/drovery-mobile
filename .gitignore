@@ -55,3 +55,6 @@ app-example
 
 # Playwright MCP scratch
 .playwright-mcp/
+
+# Raw screenshot captures — intermediate; composited files are the deliverable
+store/screenshots/raw/

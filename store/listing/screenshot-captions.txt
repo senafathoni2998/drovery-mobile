@@ -1,0 +1,8 @@
+01|Send a package by drone
+02|Price before you confirm
+03|Watch the flight live
+04|Every status, in real time
+05|Confirm handoff with QR
+06|Photo proof on arrival
+07|All your orders in one place
+08|Wallet, promos, and referrals
