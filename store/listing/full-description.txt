@@ -1,0 +1,41 @@
+Drovery delivers your package by drone and lets you watch the whole flight.
+
+Request a delivery in under a minute: enter pickup and drop-off, get an instant
+price, pay, and hand your package over. From there you follow the drone on a live
+map until it arrives.
+
+WHAT YOU CAN DO
+
+• Request a delivery — enter addresses, see the price before you confirm, and pay
+  in the app.
+• Track the flight live — a real-time map shows exactly where your package is.
+• Confirm handoff with QR — a code proves the package reached the right person.
+• Get proof of delivery — a photo, location, and notes captured on arrival.
+• Review your orders — current, scheduled, completed, and canceled, all filterable.
+• Save addresses and favourites — your regular pickup and drop-off points, one tap away.
+• Schedule recurring deliveries — set it once for a delivery that repeats.
+• Manage payments — saved payment methods and secure card entry.
+• Use wallet credit — apply your balance to any charge.
+• Apply promo codes — discounts validated before you pay.
+• Refer friends — invite people and track your bonuses.
+• Get support — open a ticket with threaded replies, or check the FAQ.
+• Stay notified — push updates as your delivery changes status.
+
+HOW A DELIVERY MOVES
+
+Scheduled → Pending → Confirmed → Drone assigned → Pickup in progress →
+In transit → Awaiting handoff → Delivered.
+
+If something goes wrong the app tells you plainly, with states for returning,
+delivery failed, and returned to base.
+
+PERMISSIONS AND WHY
+
+• Location — to set accurate pickup and delivery points and to show the drone on
+  the map. Foreground only; Drovery never tracks your location in the background.
+• Camera — to scan handoff QR codes and take the proof-of-delivery photo.
+• Notifications — to tell you when your delivery status changes.
+
+Privacy Policy: https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
+Terms of Service: https://senafathoni2998.github.io/drovery-mobile/terms.html
+Support: support@drovery.com

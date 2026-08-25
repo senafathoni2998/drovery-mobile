@@ -10,6 +10,7 @@ import cairo, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGES = os.path.join(ROOT, "assets", "images")
+STORE = os.path.join(ROOT, "store")
 
 # Brand palette — mirrors styles/common.ts colors.gradient.primary
 TEAL = (0x14 / 255, 0xB8 / 255, 0xA6 / 255)
@@ -125,6 +126,41 @@ def write(surf, *parts):
     print("wrote", os.path.relpath(path, ROOT))
 
 
+def store_assets():
+    """Play listing graphics. Dimensions are fixed by Google and not negotiable:
+    icon 512x512, feature graphic 1024x500."""
+    s, cr = surface(512)
+    gradient_fill(cr, 512)
+    draw_mark(cr, 512, extent=0.72, seam_color=TEAL, fit="width")
+    write(s, STORE, "icon-512.png")
+
+    # Feature graphic — 1024x500, so it needs its own surface, not surface().
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1024, 500)
+    cr = cairo.Context(surf)
+    g = cairo.LinearGradient(0, 0, 1024, 500)
+    g.add_color_stop_rgb(0, *TEAL)
+    g.add_color_stop_rgb(1, *CYAN)
+    cr.set_source(g)
+    cr.paint()
+
+    # Mark on the left, wordmark on the right. draw_mark centres itself on
+    # (size/2, size/2) — passing size=500 on a 1024x500 canvas already places
+    # it at x=250, which is where we want it. Do NOT add a translate here.
+    # At extent=0.60 the mark spans x 100..400, clearing the text at x=430.
+    draw_mark(cr, 500, extent=0.60, seam_color=None, fit="width")
+
+    cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_source_rgb(1, 1, 1)
+    cr.set_font_size(92)
+    cr.move_to(430, 240)
+    cr.show_text("Drovery")
+    cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    cr.set_font_size(34)
+    cr.move_to(434, 300)
+    cr.show_text("Drone delivery, tracked live")
+    write(surf, STORE, "feature-graphic.png")
+
+
 def main():
     # icon.png — full-bleed gradient, seam punched in teal. Used by iOS and as
     # the Play listing icon source.
@@ -168,6 +204,8 @@ def main():
     gradient_fill(cr, 48)
     draw_mark(cr, 48, extent=0.78, fit="width")
     write(s, IMAGES, "favicon.png")
+
+    store_assets()
 
 
 if __name__ == "__main__":
