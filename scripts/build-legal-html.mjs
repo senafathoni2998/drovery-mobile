@@ -27,10 +27,10 @@ const CSS = `
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--fg);
        font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-header { background:linear-gradient(135deg,#14B8A6,#06B6D4); color:#fff; padding:48px 24px; }
+header { background:linear-gradient(135deg,#0F766E,#0E7490); color:#fff; padding:48px 24px; }
 header .wrap { max-width:760px; margin:0 auto; }
 h1 { margin:0 0 8px; font-size:32px; letter-spacing:-0.02em; }
-header p { margin:0; opacity:.9; }
+header p { margin:0; opacity:.9; color:#fff; }
 main { max-width:760px; margin:0 auto; padding:32px 24px 72px; }
 section { background:var(--card); border:1px solid var(--border); border-radius:16px;
           padding:20px 24px; margin-bottom:16px; }
@@ -48,6 +48,7 @@ function page({ title, subtitle, sections }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — ${esc(data.meta.appName)}</title>
+<link rel="icon" href="data:,">
 <style>${CSS}</style>
 </head><body>
 <header><div class="wrap">
