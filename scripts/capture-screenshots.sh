@@ -68,7 +68,7 @@ case "${1:-}" in
       # Actually open the terminal rather than testing /dev/tty with -r: the
       # node is readable even with no controlling terminal, and only the open
       # fails. Refuse rather than silently building a blank-map APK.
-      if exec 3</dev/tty 2>/dev/null; then
+      if { exec 3</dev/tty; } 2>/dev/null; then
         printf '         Build anyway? [y/N] ' >&2
         read -r reply <&3
         exec 3<&-
