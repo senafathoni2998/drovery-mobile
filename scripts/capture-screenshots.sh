@@ -81,7 +81,13 @@ case "${1:-}" in
     export EXPO_PUBLIC_AUTH_MODE=api
     export EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1
     export ANDROID_VERSION_NAME=1.0.0 ANDROID_VERSION_CODE=1
+    # Deleting the APK alone is NOT enough. The JS bundle is produced by
+    # createBundleReleaseJsAndAssets, and Gradle does not track environment
+    # variables as task inputs — so changing EXPO_PUBLIC_API_URL leaves that
+    # task UP-TO-DATE and the new APK silently repackages a stale bundle built
+    # with the old values. Removing the bundle output forces it to rerun.
     rm -f "$APK"
+    find android/app/build -name 'index.android.bundle' -delete 2>/dev/null || true
     npx expo prebuild --platform android --no-install
     (cd android && ./gradlew assembleRelease --no-daemon)
     [ -f "$APK" ] || { echo "Build finished but no APK was produced at $APK — check the gradlew output above." >&2; exit 1; }
