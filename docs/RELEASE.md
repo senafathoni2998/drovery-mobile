@@ -84,15 +84,30 @@ Google will not accept an API upload for an app that has never been uploaded man
 5. Store listing: copy from `store/listing/`, upload `store/icon-512.png` and
    `store/feature-graphic.png`. **The eight screenshots have not been captured yet** —
    `store/screenshots/` does not exist in the repo. The capture tooling is committed
-   and tested, but it needs a booted emulator and a person tapping through the app:
+   and tested, but it needs a booted emulator and a person tapping through the app,
+   followed by a compositing step — six steps, in this order:
    ```bash
-   ./scripts/capture-screenshots.sh boot       # boot an emulator at 1080x1920
-   ./scripts/capture-screenshots.sh install    # build + install the release APK
-   ./scripts/capture-screenshots.sh shot 01    # capture the current screen, repeat for 01..08
-   ./scripts/capture-screenshots.sh list       # confirm all eight are captured
+   ./scripts/capture-screenshots.sh boot       # 1. boot an emulator at 1080x1920
+   ./scripts/capture-screenshots.sh install    # 2. build + install the release APK
+
+   # 3. Sign in (demo@drovery.com / demo123), navigate to each of the eight
+   #    screens by hand, and capture it. These are RAW frames — they land in
+   #    store/screenshots/raw/, an intermediate, gitignored directory, NOT the
+   #    files you upload to Play.
+   ./scripts/capture-screenshots.sh shot 01    # repeat for 01..08 -> raw/01.png .. raw/08.png
+
+   ./scripts/capture-screenshots.sh list       # 4. confirm all eight raw frames were captured
+
+   npm run assets                              # 5. composite: reads store/screenshots/raw/NN.png +
+                                                #    store/listing/screenshot-captions.txt, writes the
+                                                #    captioned 1080x1920 files to store/screenshots/NN.png
+                                                #    -- THESE are the files you upload to Play.
+
+   identify -format '%f %wx%h\n' store/screenshots/0*.png   # 6. verify all eight are exactly 1080x1920
    ```
    Captions for each are in `store/listing/screenshot-captions.txt`. Upload the
-   resulting `store/screenshots/01.png` … `08.png` to the store listing.
+   composited `store/screenshots/01.png` … `08.png` — not the `raw/` frames — to
+   the store listing.
 6. **Release → Testing → Internal testing → Create new release.** Upload the `.aab`.
 7. When prompted, **accept Play App Signing.** This is what makes the upload key
    recoverable.
