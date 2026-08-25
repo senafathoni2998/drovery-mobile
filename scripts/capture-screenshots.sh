@@ -65,13 +65,15 @@ case "${1:-}" in
       echo "WARNING: GOOGLE_MAPS_API_KEY is not set." >&2
       echo "         Map screens will be blank in this build, including shot 03." >&2
       echo "         Abort, then:  export GOOGLE_MAPS_API_KEY=<your key>" >&2
-      if [ -r /dev/tty ]; then
+      # Actually open the terminal rather than testing /dev/tty with -r: the
+      # node is readable even with no controlling terminal, and only the open
+      # fails. Refuse rather than silently building a blank-map APK.
+      if exec 3</dev/tty 2>/dev/null; then
         printf '         Build anyway? [y/N] ' >&2
-        read -r reply </dev/tty
+        read -r reply <&3
+        exec 3<&-
         [ "$reply" = "y" ] || { echo "Aborted." >&2; exit 1; }
       else
-        # No terminal to ask on. Refuse rather than silently build a blank-map
-        # APK; set the variable (even to a dummy) if that is really intended.
         echo "         No terminal available to confirm — aborting." >&2
         exit 1
       fi
