@@ -1930,7 +1930,7 @@ Drovery — Drone Delivery
 `store/listing/short-description.txt` — capped at 80:
 
 ```
-Send packages by drone. Live map tracking, QR handoff, and photo proof on arrival.
+Send packages by drone. Track the flight live and confirm handoff with QR.
 ```
 
 `store/listing/full-description.txt` — capped at 4000:
@@ -1997,7 +1997,7 @@ First release.
 cd store/listing
 for f in title.txt:30 short-description.txt:80 full-description.txt:4000 whatsnew/whatsnew-en-US:500; do
   name="${f%%:*}"; max="${f##*:}"
-  n=$(wc -m < "$name" | tr -d ' ')
+  n=$(tr -d '\n' < "$name" | wc -m | tr -d ' ')
   [ "$n" -le "$max" ] && echo "ok   $name $n/$max" || echo "FAIL $name $n/$max — OVER LIMIT"
 done
 cd ../..

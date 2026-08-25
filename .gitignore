@@ -44,3 +44,6 @@ app-example
 
 # Claude Code
 .claude/
+
+# Superpowers SDD scratch (ledger, briefs, review packages)
+.superpowers/
