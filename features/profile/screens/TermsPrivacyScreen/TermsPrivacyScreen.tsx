@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PRIVACY_SECTIONS, TERMS_SECTIONS } from "./content";
+import { formatEffectiveDate, LEGAL_META, PRIVACY_SECTIONS, TERMS_SECTIONS } from "./content";
 
 type Tab = "terms" | "privacy";
 
@@ -45,7 +45,9 @@ export function TermsPrivacyScreen() {
         </TouchableOpacity>
         <View style={s.headerText}>
           <Text style={s.headerTitle}>Terms & Privacy</Text>
-          <Text style={s.headerSubtitle}>Last updated March 2026</Text>
+          <Text style={s.headerSubtitle}>
+            Last updated {formatEffectiveDate(LEGAL_META.effectiveDate)}
+          </Text>
         </View>
         <View style={s.headerDecor} />
       </LinearGradient>
@@ -109,7 +111,7 @@ export function TermsPrivacyScreen() {
 
         <Text style={s.footer}>
           Questions? Contact us at{" "}
-          <Text style={s.footerLink}>legal@drovery.com</Text>
+          <Text style={s.footerLink}>{LEGAL_META.contactEmail}</Text>
         </Text>
       </ScrollView>
     </View>
