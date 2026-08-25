@@ -57,6 +57,25 @@ case "${1:-}" in
 
   install)
     cd "$ROOT"
+    # app.config.ts reads GOOGLE_MAPS_API_KEY from the environment. CI passes it
+    # from a secret; a local build only gets it if you export it first. Without
+    # it the map screens render grey — including shot 03, "Watch the flight
+    # live" — and you would not find out until the screenshots were composited.
+    if [ -z "${GOOGLE_MAPS_API_KEY:-}" ]; then
+      echo "WARNING: GOOGLE_MAPS_API_KEY is not set." >&2
+      echo "         Map screens will be blank in this build, including shot 03." >&2
+      echo "         Abort, then:  export GOOGLE_MAPS_API_KEY=<your key>" >&2
+      if [ -r /dev/tty ]; then
+        printf '         Build anyway? [y/N] ' >&2
+        read -r reply </dev/tty
+        [ "$reply" = "y" ] || { echo "Aborted." >&2; exit 1; }
+      else
+        # No terminal to ask on. Refuse rather than silently build a blank-map
+        # APK; set the variable (even to a dummy) if that is really intended.
+        echo "         No terminal available to confirm — aborting." >&2
+        exit 1
+      fi
+    fi
     export EXPO_PUBLIC_AUTH_MODE=api
     export EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1
     export ANDROID_VERSION_NAME=1.0.0 ANDROID_VERSION_CODE=1
