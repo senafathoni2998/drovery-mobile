@@ -60,7 +60,8 @@
           "merchantIdentifier": "merchant.com.drovery.mobile",
           "enableGooglePay": true
         }
-      ]
+      ],
+      "./plugins/withAndroidSigning"
     ],
     "experiments": {
       "typedRoutes": true,
