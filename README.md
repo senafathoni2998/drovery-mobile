@@ -102,6 +102,7 @@ Log in with the seeded demo account **`demo@drovery.com` / `demo123`** (shared a
 | `EXPO_PUBLIC_API_URL` | Backend base URL incl. `/api/v1`. Varies by platform (see Quick start). | `http://localhost:3000/api/v1` |
 | `EXPO_PUBLIC_API_TIMEOUT` | HTTP request timeout in milliseconds. | `10000` |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional `pk_test_...`; enables native PaymentSheet (requires a dev build). Empty → manual card form. | _(empty)_ |
+| _(release builds)_ | `.github/workflows/android-release.yml` sets `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_API_TIMEOUT` for you — the local defaults above don't apply to a release `.aab`. | `EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1`, `EXPO_PUBLIC_API_TIMEOUT=15000` |
 
 > Only `EXPO_PUBLIC_*`-prefixed variables are visible to React Native at build time. Plain `.env` vars (e.g. `API_URL`) are ignored.
 
@@ -127,8 +128,10 @@ styles/      common.ts — design tokens (colors, spacing, typography)
 __tests__/   Jest tests (mirrors features/services/contexts/config)
 __mocks__/   Mock implementations for testing
 assets/      App icons, splash screen, favicon
-.github/     workflows/android-build.yml — EAS CI/CD for Play Store builds
-eas.json     EAS build profiles: development / preview (APK) / production (AAB)
+.github/     workflows/ci.yml — lint + typecheck + test on every push/PR
+             workflows/android-release.yml — builds the signed .aab, optionally
+             submits to Play (see docs/RELEASE.md)
+             workflows/pages.yml — publishes the legal pages to GitHub Pages
 ```
 
 ## Testing
@@ -143,22 +146,24 @@ npm run test:coverage
 
 ## Deployment
 
-Production Android App Bundles (`.aab`) are built on **EAS** (Expo's cloud builder) via GitHub Actions: **Actions → Android AAB (EAS) → Run workflow → `production`** (`.github/workflows/android-build.yml`). The workflow produces a Play-ready, signed bundle as a downloadable artifact; the version code auto-increments per production build (tracked server-side by EAS). App ID: `com.drovery.mobile`.
+Signed Android App Bundles are built by GitHub Actions — `expo prebuild` plus Gradle on
+the runner, signed with our own upload key. There is no EAS dependency.
 
-One-time setup:
+**Actions → Android Release → Run workflow**, or push a `v*` tag.
 
-1. Create an Expo account, then `npm i -g eas-cli`, `eas login`, `eas init` (writes `extra.eas.projectId` to `app.json` — commit it).
-2. Create an Expo access token (Account Settings → Access tokens) and add it as the GitHub secret `EXPO_TOKEN`.
-3. EAS generates and stores the Android upload keystore — no signing secrets live in the repo.
+The `.aab` is always uploaded as a workflow artifact. Submission to Google Play happens
+only when `PLAY_SERVICE_ACCOUNT_JSON` is configured. App ID: `com.drovery.mobile`.
 
-Auto-submission to a Play track (`eas submit`) is deferred — see [`PLAY-AUTO-SUBMIT-TODO.md`](./PLAY-AUTO-SUBMIT-TODO.md) for the turnkey plan (needs a Google Cloud service account + Play Developer API access).
+Full setup, credentials, and the Play rollout procedure: **[`docs/RELEASE.md`](./docs/RELEASE.md)**.
 
-> **Before any device/release build:** replace the `YOUR_GOOGLE_MAPS_API_KEY` placeholder in `app.json`, or the map screens won't render.
+> **Before any device/release build:** there is no placeholder to edit in `app.json`
+> anymore. Follow the Google Maps setup in [`docs/RELEASE.md`](./docs/RELEASE.md) if
+> you want live map rendering — otherwise the app runs fine with maps rendering grey.
 
 ## Caveats
 
-- **Google Maps key** in `app.json` is a placeholder — must be set before device builds or maps stay blank.
-- **Stripe PaymentSheet** (native card entry) needs a dev build (`eas build -p <platform> --profile development|production`), not Expo Go. The manual card form works in Expo Go when `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` is empty.
+- **Google Maps** requires the `GOOGLE_MAPS_API_KEY` environment variable — see [`docs/RELEASE.md`](./docs/RELEASE.md). Absent, map screens render grey; the rest of the app is unaffected.
+- **Stripe PaymentSheet** (native card entry) needs a native build (`npx expo run:android`/`run:ios` locally, or the `.aab` from a release build — see [`docs/RELEASE.md`](./docs/RELEASE.md)), not Expo Go. The manual card form works in Expo Go when `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` is empty.
 - **`api` auth mode** requires a running backend; `mock` mode uses the hardcoded demo credentials above.
 - Remember: changing `EXPO_PUBLIC_*` values requires restarting the Expo dev server (they are inlined at bundle time).
 
@@ -174,4 +179,7 @@ Auto-submission to a Play track (`eas submit`) is deferred — see [`PLAY-AUTO-S
 | `npm run test:watch` | Run Jest in watch mode |
 | `npm run test:coverage` | Generate a coverage report |
 | `npm run lint` | Run Expo lint (ESLint) |
+| `npm run typecheck` | Run `tsc --noEmit` |
+| `npm run assets` | Regenerate every Drovery brand asset from `scripts/generate-assets.py` |
+| `npm run legal:build` | Render the Terms/Privacy pages to `site/` via `scripts/build-legal-html.mjs` |
 | `npm run reset-project` | Reset the project to a clean state (`./scripts/reset-project.js`) |

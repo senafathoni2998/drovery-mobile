@@ -13,12 +13,19 @@
 //   - Physical device (Expo Go): your dev machine's LAN IP, e.g. 192.168.1.7
 //   - Android emulator:          10.0.2.2  (host loopback alias)
 //   - iOS simulator / web:       localhost
+//   - Release build:             https://droverybackend.senafathoni.dev/api/v1 (automatic)
 // ---------------------------------------------------------------------------
 
-// Your dev machine's LAN IP — used as the fallback when EXPO_PUBLIC_API_URL is unset.
+// Your dev machine's LAN IP — the development fallback when EXPO_PUBLIC_API_URL is unset.
 const LAN_IP = '192.168.1.7';
+const DEV_API_URL = `http://${LAN_IP}:3000/api/v1`;
 
-const DEFAULT_API_URL = `http://${LAN_IP}:3000/api/v1`;
+// The hosted backend. This is the fallback in a release build: a bundle that
+// shipped with the LAN address would fail on every device, and failing at
+// build time is not an option because EXPO_PUBLIC_* vars are optional.
+const PRODUCTION_API_URL = 'https://droverybackend.senafathoni.dev/api/v1';
+
+const DEFAULT_API_URL = __DEV__ ? DEV_API_URL : PRODUCTION_API_URL;
 
 export const ENV = {
   // Set to 'mock' for local/demo mode, 'api' for backend integration

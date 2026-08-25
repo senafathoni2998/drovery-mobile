@@ -9,9 +9,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "assets": "python3 scripts/generate-assets.py",
+    "legal:build": "node scripts/build-legal-html.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

@@ -6,6 +6,7 @@ node_modules/
 # Expo
 .expo/
 dist/
+site/
 web-build/
 expo-env.d.ts
 
@@ -17,6 +18,10 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.keystore
+google-services.json
+google-play-service-account*.json
+play-service-account*.json
 
 # Metro
 .metro-health-check*
@@ -44,3 +49,12 @@ app-example
 
 # Claude Code
 .claude/
+
+# Superpowers SDD scratch (ledger, briefs, review packages)
+.superpowers/
+
+# Playwright MCP scratch
+.playwright-mcp/
+
+# Raw screenshot captures — intermediate; composited files are the deliverable
+store/screenshots/raw/

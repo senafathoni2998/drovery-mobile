@@ -1,0 +1,46 @@
+name: Legal pages
+
+# Publishes the privacy policy and terms to GitHub Pages. Play requires a
+# publicly reachable privacy policy URL:
+#   https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
+#
+# The HTML is generated from the same JSON the in-app screen renders, so the
+# published policy and the app can never disagree.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'features/profile/screens/TermsPrivacyScreen/legal-content.json'
+      - 'scripts/build-legal-html.mjs'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate the pages
+        run: node scripts/build-legal-html.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
