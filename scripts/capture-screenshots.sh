@@ -23,10 +23,23 @@ case "${1:-}" in
     AVD="${2:-$(emulator -list-avds | head -1)}"
     [ -n "$AVD" ] || { echo "No AVD found. Create one in Android Studio." >&2; exit 1; }
     echo "Booting $AVD…"
+    : >/tmp/emulator.log
     nohup emulator -avd "$AVD" -no-snapshot-save -no-boot-anim >/tmp/emulator.log 2>&1 &
+    EMULATOR_PID=$!
     adb wait-for-device
+    BOOT_TIMEOUT=180
+    ELAPSED=0
     until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+      if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+        echo "Emulator process (PID $EMULATOR_PID) is no longer running — it likely crashed on boot. See /tmp/emulator.log for details." >&2
+        exit 1
+      fi
+      if [ "$ELAPSED" -ge "$BOOT_TIMEOUT" ]; then
+        echo "Timed out after ${BOOT_TIMEOUT}s waiting for $AVD to finish booting. It may be hung; check /tmp/emulator.log." >&2
+        exit 1
+      fi
       sleep 2
+      ELAPSED=$((ELAPSED + 2))
     done
     # Play's recommended phone screenshot geometry.
     adb shell wm size 1080x1920
@@ -45,9 +58,11 @@ case "${1:-}" in
     export EXPO_PUBLIC_AUTH_MODE=api
     export EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1
     export ANDROID_VERSION_NAME=1.0.0 ANDROID_VERSION_CODE=1
+    rm -f "$APK"
     npx expo prebuild --platform android --no-install
     (cd android && ./gradlew assembleRelease --no-daemon)
-    [ -f "$APK" ] || { echo "No APK at $APK" >&2; exit 1; }
+    [ -f "$APK" ] || { echo "Build finished but no APK was produced at $APK — check the gradlew output above." >&2; exit 1; }
+    echo "Built app-release.apk: $(du -h "$APK" | cut -f1), modified $(date -r "$APK" '+%Y-%m-%d %H:%M:%S'), version code $ANDROID_VERSION_CODE"
     adb install -r "$APK"
     adb shell monkey -p com.drovery.mobile -c android.intent.category.LAUNCHER 1 >/dev/null
     echo "Installed and launched. Sign in as demo@drovery.com / demo123."
@@ -56,8 +71,19 @@ case "${1:-}" in
   shot)
     N="${2:?usage: shot NN}"
     mkdir -p "$RAW"
-    adb exec-out screencap -p > "$RAW/$N.png"
-    identify -format "captured $N %wx%h\n" "$RAW/$N.png"
+    TMP="$RAW/.$N.png.tmp"
+    rm -f "$TMP"
+    if ! adb exec-out screencap -p > "$TMP"; then
+      rm -f "$TMP"
+      echo "adb screencap failed for $N; no file written." >&2
+      exit 1
+    fi
+    if ! identify -format "captured $N %wx%h\n" "$TMP" 2>/dev/null; then
+      rm -f "$TMP"
+      echo "Capture for $N is not a valid image; no file written." >&2
+      exit 1
+    fi
+    mv "$TMP" "$RAW/$N.png"
     ;;
 
   list)
