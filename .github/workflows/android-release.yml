@@ -1,0 +1,210 @@
+name: Android Release
+
+# Builds a signed .aab and optionally publishes it to Google Play.
+#
+# Phase 1 (no Play app yet): run with submit=false, download the artifact, and
+# upload it by hand in Play Console. Google requires one manual upload before
+# the Play Developer API will accept anything for a new app.
+#
+# Phase 2: add the PLAY_SERVICE_ACCOUNT_JSON secret and run with submit=true.
+# Nothing in this file changes between the two phases.
+#
+# See docs/RELEASE.md for the full runbook.
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play track'
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      release_status:
+        description: 'Play release status'
+        type: choice
+        options: [draft, completed]
+        default: draft
+      submit:
+        description: 'Submit to Google Play (needs PLAY_SERVICE_ACCOUNT_JSON)'
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  # EXPO_PUBLIC_* values are inlined into the JS bundle by Metro, which runs
+  # inside `gradlew bundleRelease`. They are public by definition, so they live
+  # here rather than in secrets.
+  EXPO_PUBLIC_AUTH_MODE: api
+  EXPO_PUBLIC_API_URL: https://droverybackend.senafathoni.dev/api/v1
+  EXPO_PUBLIC_API_TIMEOUT: '15000'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  build:
+    name: Build signed AAB
+    runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.version.outputs.name }}
+      version_code: ${{ steps.version.outputs.code }}
+      artifact: ${{ steps.version.outputs.artifact }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Resolve version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          else
+            NAME="$(node -p "require('./app.json').expo.version")"
+          fi
+          CODE="$GITHUB_RUN_NUMBER"
+          echo "name=$NAME"                        >> "$GITHUB_OUTPUT"
+          echo "code=$CODE"                        >> "$GITHUB_OUTPUT"
+          echo "artifact=drovery-$NAME-$CODE"      >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$NAME versionCode=$CODE"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test before releasing
+        run: npm test -- --ci
+
+      - name: Prebuild the Android project
+        env:
+          ANDROID_VERSION_NAME: ${{ steps.version.outputs.name }}
+          ANDROID_VERSION_CODE: ${{ steps.version.outputs.code }}
+          # Absent secrets arrive as empty strings; app.config.ts treats those
+          # as unset and omits the fields entirely.
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Decode the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. Refusing to produce an unsigned bundle. See docs/RELEASE.md."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          test -s "$RUNNER_TEMP/upload.jks"
+
+      - name: Build the release bundle
+        working-directory: android
+        env:
+          ORG_GRADLE_PROJECT_DROVERY_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          ORG_GRADLE_PROJECT_DROVERY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_DROVERY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_DROVERY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+        run: ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Shred the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - name: Verify the bundle is signed and points at production
+        run: |
+          set -euo pipefail
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          echo "--- signing certificate ---"
+          keytool -printcert -jarfile "$AAB" | grep -E 'Owner|SHA256'
+          if keytool -printcert -jarfile "$AAB" | grep -q 'CN=Android Debug'; then
+            echo "::error::Bundle is debug-signed. The signing plugin did not take effect."
+            exit 1
+          fi
+          echo "--- backend URL baked into the JS bundle ---"
+          unzip -p "$AAB" base/assets/index.android.bundle \
+            | strings | grep -o 'https://droverybackend[^"]*' | head -1
+          if unzip -p "$AAB" base/assets/index.android.bundle | strings | grep -q '192\.168\.'; then
+            echo "::error::A LAN address is compiled into the bundle."
+            exit 1
+          fi
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.artifact }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
+
+  submit:
+    name: Submit to Google Play
+    needs: build
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.submit) ||
+      github.event_name == 'push'
+    env:
+      # A tag push always goes to the internal track as a draft. Only an
+      # explicit dispatch can target a wider track.
+      TRACK: ${{ github.event_name == 'push' && 'internal' || inputs.track }}
+      STATUS: ${{ github.event_name == 'push' && 'draft' || inputs.release_status }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Play credentials
+        id: guard
+        env:
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SA" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::error::submit was requested but PLAY_SERVICE_ACCOUNT_JSON is not set. Complete Phase 1 in docs/RELEASE.md first."
+            exit 1
+          else
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON is not set — the bundle was built but not submitted. Download it from this run's artifacts. See docs/RELEASE.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the bundle
+        if: steps.guard.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: dist
+
+      - name: Upload to Google Play
+        if: steps.guard.outputs.ready == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5  # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.drovery.mobile
+          releaseFiles: dist/app-release.aab
+          track: ${{ env.TRACK }}
+          status: ${{ env.STATUS }}
+          whatsNewDirectory: store/listing/whatsnew
