@@ -22,10 +22,11 @@ to Google Play. No EAS, no build credits, no queue.
 
 ### 1. GitHub secrets — required
 
-**Nothing in this runbook works until this is done.** The keystore has not been
-generated yet — no key exists, and none of the four secrets below are set.
+**Done.** The keystore exists at `~/.drovery-keys/drovery-upload.jks` and all four
+secrets are set. Keep an offline backup of that file — it is not in the repository
+and cannot be regenerated.
 
-Generate it once, locally:
+To recreate it from scratch on a new machine:
 
 ```bash
 ./scripts/generate-keystore.sh
@@ -66,7 +67,7 @@ https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
 | Secret | Unlocks | Consequence if absent |
 | --- | --- | --- |
 | `GOOGLE_MAPS_API_KEY` | Map rendering | **Map screens render grey.** Tracking still works; you just cannot see it. |
-| `EAS_PROJECT_ID` | Expo push token | `getExpoPushTokenAsync` is skipped; no remote push. |
+| `GOOGLE_SERVICES_JSON` | Remote push | No FCM token; remote push inert. Local notifications still work. |
 | `STRIPE_PUBLISHABLE_KEY` | Native card sheet | Falls back to the manual card form. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Automated Play upload | Build-only; download the artifact and upload by hand. |
 
@@ -81,11 +82,11 @@ Google will not accept an API upload for an app that has never been uploaded man
 3. **Play Console → Create app.** Name `Drovery`, app not game, free.
 4. Complete the required declarations: app access, ads, content rating, target audience,
    data safety (use `store/listing/data-safety.md`), and the privacy policy URL above.
-5. Store listing: copy from `store/listing/`, upload `store/icon-512.png` and
-   `store/feature-graphic.png`. **The eight screenshots have not been captured yet** —
-   `store/screenshots/` does not exist in the repo. The capture tooling is committed
-   and tested, but it needs a booted emulator, ImageMagick installed locally (its
-   `identify` command verifies each capture and the final composited sizes), and a
+5. Store listing: copy from `store/listing/`, upload `store/icon-512.png`,
+   `store/feature-graphic.png`, and the six screenshots in `store/screenshots/`.
+
+   The screenshots are committed and ready. To re-capture them after a UI change you
+   need a booted emulator, ImageMagick (its `identify` verifies each capture), and a
    person tapping through the app, followed by a compositing step — six steps, in
    this order:
    ```bash
@@ -96,20 +97,24 @@ Google will not accept an API upload for an app that has never been uploaded man
    #    screens by hand, and capture it. These are RAW frames — they land in
    #    store/screenshots/raw/, an intermediate, gitignored directory, NOT the
    #    files you upload to Play.
-   ./scripts/capture-screenshots.sh shot 01    # repeat for 01..08 -> raw/01.png .. raw/08.png
+   ./scripts/capture-screenshots.sh shot 01    # repeat for 01..06 -> raw/01.png .. raw/06.png
 
-   ./scripts/capture-screenshots.sh list       # 4. confirm all eight raw frames were captured
+   ./scripts/capture-screenshots.sh list       # 4. confirm all six raw frames were captured
 
    npm run assets                              # 5. composite: reads store/screenshots/raw/NN.png +
                                                 #    store/listing/screenshot-captions.txt, writes the
                                                 #    captioned 1080x1920 files to store/screenshots/NN.png
                                                 #    -- THESE are the files you upload to Play.
 
-   identify -format '%f %wx%h\n' store/screenshots/0*.png   # 6. verify all eight are exactly 1080x1920
+   identify -format '%f %wx%h\n' store/screenshots/0*.png   # 6. verify all six are exactly 1080x1920
    ```
-   Captions for each are in `store/listing/screenshot-captions.txt`. Upload the
-   composited `store/screenshots/01.png` … `08.png` — not the `raw/` frames — to
-   the store listing.
+   Captions live in `store/listing/screenshot-captions.txt` and are read at
+   compositing time, so wording can be changed without re-shooting. Upload the
+   composited `store/screenshots/01.png` … `06.png` — not the `raw/` frames.
+
+   Six rather than eight: the QR handoff and proof-of-delivery screens only exist
+   while a delivery sits in `AWAITING_HANDOFF` or `DELIVERED`. Play requires a
+   minimum of two.
 6. **Release → Testing → Internal testing → Create new release.** Upload the `.aab`.
 7. When prompted, **accept Play App Signing.** This is what makes the upload key
    recoverable.
@@ -198,26 +203,25 @@ app  --FCM token-->  Expo push service  --FCM v1-->  Firebase  -->  device
 
 **1. Expo project id**
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest init      # note the project id it prints
+**Already done.** `app.json` carries it:
+
+```json
+"extra": { "eas": { "projectId": "bf5da723-0e06-4bd7-9dcf-1cc16abd98b8" } },
+"owner": "senafathonis-team"
 ```
 
-The package is `eas-cli`, not `eas` — `npx eas init` fails with "could not
-determine executable to run". If you install it globally (`npm i -g eas-cli`) the
-command is then plain `eas init`, without `npx`.
+It lives in `app.json` rather than a secret because it is not one — the project id
+ships inside every APK, and Expo's own docs keep it in the config. One source of
+truth means a local build and a CI build register against the same project without
+any extra wiring. `app.config.ts` still honours an `EAS_PROJECT_ID` environment
+variable as an override, so the workflow's line is a harmless escape hatch, not a
+requirement.
 
-`eas init` normally writes `extra.eas.projectId` into `app.json`. This project uses
-a dynamic config (`app.config.ts`), so it cannot, and will say so. That is fine —
-all you need is the id it prints.
-
-Add the id as the GitHub secret `EAS_PROJECT_ID`. `app.config.ts` injects it at
-build time. Do **not** also hand-add it to `app.json`: the environment value wins in
-CI while `app.json` wins locally, and if the two ever differ your push tokens
-register against different Expo projects with no visible symptom.
-
-Without the id, `getExpoPushTokenAsync` cannot identify the project and returns
-nothing.
+If you ever need to redo this: the package is `eas-cli`, not `eas` — `npx eas init`
+fails with "could not determine executable to run". Use `npx eas-cli@latest init`,
+or install globally and run plain `eas init`. Note that `eas init` will offer to
+overwrite `slug` with whatever the Expo project is called; the correct value here is
+`drovery-mobile`.
 
 **2. Firebase project and `google-services.json`**
 
@@ -239,8 +243,13 @@ export GOOGLE_SERVICES_JSON_PATH=./google-services.json
 **3. FCM v1 service account key uploaded to Expo**
 
 Firebase Console → Project settings → **Service accounts** → Generate new private key.
-Then upload that JSON to your Expo project's Android push credentials
-(`eas credentials`, or the Expo dashboard).
+Then upload that JSON to your Expo project's Android push credentials.
+
+Use the **Expo dashboard** for this: expo.dev → your project → Credentials → Android
+→ FCM V1 service account key → Upload. The `eas credentials` CLI needs an `eas.json`,
+which this repo deliberately does not have — it was removed so that no second,
+divergent signing path can exist alongside the Gradle build. Do not add one back just
+to upload a credential.
 
 This is the step people skip. Without it the app gets an FCM token and the backend
 sends to Expo happily, but Expo has no credential to hand Firebase, so nothing is

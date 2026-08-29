@@ -66,6 +66,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "bf5da723-0e06-4bd7-9dcf-1cc16abd98b8"
+      }
+    },
+    "owner": "senafathonis-team"
   }
 }
