@@ -199,12 +199,25 @@ app  --FCM token-->  Expo push service  --FCM v1-->  Firebase  -->  device
 **1. Expo project id**
 
 ```bash
-npm i -g eas-cli && eas login
-npx eas init          # writes extra.eas.projectId; note the id it prints
+npx eas-cli@latest login
+npx eas-cli@latest init      # note the project id it prints
 ```
 
-Add the id as the GitHub secret `EAS_PROJECT_ID`. Without it,
-`getExpoPushTokenAsync` cannot identify the project and returns nothing.
+The package is `eas-cli`, not `eas` — `npx eas init` fails with "could not
+determine executable to run". If you install it globally (`npm i -g eas-cli`) the
+command is then plain `eas init`, without `npx`.
+
+`eas init` normally writes `extra.eas.projectId` into `app.json`. This project uses
+a dynamic config (`app.config.ts`), so it cannot, and will say so. That is fine —
+all you need is the id it prints.
+
+Add the id as the GitHub secret `EAS_PROJECT_ID`. `app.config.ts` injects it at
+build time. Do **not** also hand-add it to `app.json`: the environment value wins in
+CI while `app.json` wins locally, and if the two ever differ your push tokens
+register against different Expo projects with no visible symptom.
+
+Without the id, `getExpoPushTokenAsync` cannot identify the project and returns
+nothing.
 
 **2. Firebase project and `google-services.json`**
 
