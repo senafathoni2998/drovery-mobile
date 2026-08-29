@@ -18,6 +18,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
 import { geoApi } from "@/features/delivery/services/geoApi";
+import { getCurrentCoordsSafely } from "@/features/delivery/utils/currentLocation";
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 const HEADERS = {
@@ -66,12 +67,12 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
     setSearchText("");
     setResults([]);
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      // getCurrentCoordsSafely never rejects. That matters here: this IIFE is
+      // not awaited and has no catch, so a rejection would escape unhandled.
+      const coords = await getCurrentCoordsSafely(Location.Accuracy.Balanced);
+      if (!coords) return; // no permission, no fix, or location services off
       const region: Region = {
-        latitude: loc.coords.latitude,
-        longitude: loc.coords.longitude,
+        ...coords,
         latitudeDelta: 0.02,
         longitudeDelta: 0.02,
       };
@@ -132,10 +133,9 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
   const handleUseCurrentLocation = async () => {
     setLocatingCurrent(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const { latitude, longitude } = loc.coords;
+      const coords = await getCurrentCoordsSafely(Location.Accuracy.High);
+      if (!coords) return;
+      const { latitude, longitude } = coords;
       setMarker({ lat: latitude, lng: longitude });
       setResults([]);
       Keyboard.dismiss();
@@ -144,8 +144,6 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
         400,
       );
       reverseGeocode(latitude, longitude);
-    } catch {
-      // silently fail
     } finally {
       setLocatingCurrent(false);
     }
