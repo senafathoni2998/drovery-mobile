@@ -1,8 +1,6 @@
-01|Send a package by drone
-02|Price before you confirm
-03|Watch the flight live
+01|Watch your drone fly, live
+02|Know the price before you confirm
+03|Pick pickup and drop-off on a map
 04|Every status, in real time
-05|Confirm handoff with QR
-06|Photo proof on arrival
-07|All your orders in one place
-08|Wallet, promos, and referrals
+05|All your deliveries in one place
+06|Your account and order history
