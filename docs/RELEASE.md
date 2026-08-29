@@ -183,13 +183,67 @@ cannot shorten it. Internal-track releases are unaffected.
 
 ### Push notifications
 
-1. Create an Expo account, run `npx eas init` locally once to obtain a project id,
-   and add it as the `EAS_PROJECT_ID` secret.
-2. Create a Firebase project, add an Android app with package `com.drovery.mobile`,
-   and upload the **FCM v1 service account key** to your Expo project's Android
-   credentials.
-3. Re-run the release workflow. `registerForPushNotifications()` already handles the
-   absent case, so nothing in the app changes.
+Nothing in the app or the backend needs changing. `PushRegistrar` (mounted in
+`app/_layout.tsx`) already registers a token after sign-in, and the backend already
+delivers through Expo's push API — `notifications.service.ts` posts to
+`https://exp.host/--/api/v2/push/send`. What is missing is credentials.
+
+Delivery runs through three parties, and it stays silent until all three line up:
+
+```
+app  --FCM token-->  Expo push service  --FCM v1-->  Firebase  -->  device
+      needs                needs                     needs
+ google-services.json   EAS project id        FCM service account key
+```
+
+**1. Expo project id**
+
+```bash
+npm i -g eas-cli && eas login
+npx eas init          # writes extra.eas.projectId; note the id it prints
+```
+
+Add the id as the GitHub secret `EAS_PROJECT_ID`. Without it,
+`getExpoPushTokenAsync` cannot identify the project and returns nothing.
+
+**2. Firebase project and `google-services.json`**
+
+Firebase Console → Add project → Add app → **Android**, package name exactly
+`com.drovery.mobile`. Download `google-services.json`.
+
+Add its **entire contents, verbatim** as the GitHub secret `GOOGLE_SERVICES_JSON` —
+plain JSON, not base64. The release workflow writes it to a temp file, parses it to
+catch a malformed paste, passes the path to `expo prebuild`, and deletes it in an
+`if: always()` step.
+
+`google-services.json` is gitignored on purpose. For a local build, export the path
+instead:
+
+```bash
+export GOOGLE_SERVICES_JSON_PATH=./google-services.json
+```
+
+**3. FCM v1 service account key uploaded to Expo**
+
+Firebase Console → Project settings → **Service accounts** → Generate new private key.
+Then upload that JSON to your Expo project's Android push credentials
+(`eas credentials`, or the Expo dashboard).
+
+This is the step people skip. Without it the app gets an FCM token and the backend
+sends to Expo happily, but Expo has no credential to hand Firebase, so nothing is
+delivered — and no error surfaces anywhere in your logs.
+
+**4. Re-run the release workflow**
+
+The verify step now asserts the Firebase config actually reached the bundle: it fails
+the build if `GOOGLE_SERVICES_JSON` was supplied but no `google_app_id` resource is
+present. If the secret is absent it emits a warning instead, and the build proceeds
+with remote push inert.
+
+**Verifying it works.** Install from the internal testing track on a real device, sign
+in, and change a delivery's status from the admin console or the backend. The
+notification should arrive within seconds. Testing on an emulator is unreliable —
+Google Play services push delivery to emulators is inconsistent.
 
 ---
 

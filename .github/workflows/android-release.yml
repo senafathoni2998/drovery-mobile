@@ -96,6 +96,26 @@ jobs:
       - name: Test before releasing
         run: npm test -- --ci
 
+      # Firebase config for remote push. expo-notifications needs it to obtain an
+      # FCM token; without it the app still runs and local notifications still
+      # work, but Expo's push service has nothing to deliver to.
+      - name: Write the Firebase config
+        id: firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::GOOGLE_SERVICES_JSON is not set. Remote push notifications will be inert in this build."
+            echo "path=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
+          # Parse it. A malformed secret would otherwise produce a build that
+          # looks fine and whose push silently never works.
+          python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$RUNNER_TEMP/google-services.json"
+          echo "path=$RUNNER_TEMP/google-services.json" >> "$GITHUB_OUTPUT"
+
       - name: Prebuild the Android project
         env:
           ANDROID_VERSION_NAME: ${{ steps.version.outputs.name }}
@@ -104,6 +124,10 @@ jobs:
           # as unset and omits the fields entirely.
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+          # Absolute path: @expo/config-plugins .../GoogleServices.js:94 runs it
+          # through path.resolve(projectRoot, …), which passes an absolute path
+          # through unchanged. Empty string is falsy, so the field is omitted.
+          GOOGLE_SERVICES_JSON_PATH: ${{ steps.firebase.outputs.path }}
         run: npx expo prebuild --platform android --no-install --clean
 
       - name: Decode the upload keystore
@@ -128,14 +152,15 @@ jobs:
           EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
         run: ./gradlew bundleRelease --no-daemon --stacktrace
 
-      - name: Shred the keystore
+      - name: Shred the keystore and Firebase config
         if: always()
-        run: rm -f "$RUNNER_TEMP/upload.jks"
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/google-services.json"
 
       - name: Verify the bundle is signed and points at production
         env:
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          FIREBASE_CONFIG_PATH: ${{ steps.firebase.outputs.path }}
         run: |
           set -euo pipefail
           AAB=android/app/build/outputs/bundle/release/app-release.aab
@@ -189,6 +214,24 @@ jobs:
           fi
           if [ -z "$STRIPE_PUBLISHABLE_KEY" ]; then
             echo "::warning::STRIPE_PUBLISHABLE_KEY is not set. The app will fall back to the manual card entry form instead of the native Stripe PaymentSheet."
+          fi
+
+          # If a Firebase config was supplied, prove it actually reached the
+          # bundle. google-services.json is compiled into Android resources as
+          # google_app_id, so its absence means the plugin never ran and push
+          # would silently never work in a build that otherwise looks fine.
+          # Count-based, not `grep -q`: under pipefail an early match makes the
+          # upstream stages die of SIGPIPE and the guard fails open.
+          if [ -n "$FIREBASE_CONFIG_PATH" ]; then
+            FCM_HITS="$(unzip -p "$AAB" base/resources.pb | strings | grep -c 'google_app_id' || true)"
+            if [ "$FCM_HITS" -gt 0 ]; then
+              echo "Firebase config is compiled into the bundle — devices can obtain an FCM token."
+            else
+              echo "::error::GOOGLE_SERVICES_JSON was provided but no google_app_id resource is in the bundle. Remote push would never work in this build."
+              exit 1
+            fi
+          else
+            echo "::warning::No Firebase config in this build. Remote push notifications will be inert; local notifications still work."
           fi
 
       - name: Upload the bundle
