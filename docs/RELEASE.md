@@ -4,6 +4,10 @@ Android releases are built by `.github/workflows/android-release.yml`: `expo pre
 plus Gradle on a GitHub runner, signed with our own upload key, optionally published
 to Google Play. No EAS, no build credits, no queue.
 
+**Where the credentials live:** [`docs/CREDENTIALS.md`](./CREDENTIALS.md) — an index of
+every key, which cloud project owns it, what breaks without it, and how to replace it.
+Read that first if you are picking this project back up.
+
 ---
 
 ## ⚠️ Two permanent constraints
@@ -93,7 +97,7 @@ Google will not accept an API upload for an app that has never been uploaded man
    ./scripts/capture-screenshots.sh boot       # 1. boot an emulator at 1080x1920
    ./scripts/capture-screenshots.sh install    # 2. build + install the release APK
 
-   # 3. Sign in (demo@drovery.com / demo123), navigate to each of the eight
+   # 3. Sign in (demo@drovery.com / demo123), navigate to each of the six
    #    screens by hand, and capture it. These are RAW frames — they land in
    #    store/screenshots/raw/, an intermediate, gitignored directory, NOT the
    #    files you upload to Play.

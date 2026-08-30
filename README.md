@@ -154,7 +154,8 @@ the runner, signed with our own upload key. There is no EAS dependency.
 The `.aab` is always uploaded as a workflow artifact. Submission to Google Play happens
 only when `PLAY_SERVICE_ACCOUNT_JSON` is configured. App ID: `com.drovery.mobile`.
 
-Full setup, credentials, and the Play rollout procedure: **[`docs/RELEASE.md`](./docs/RELEASE.md)**.
+Full setup and the Play rollout procedure: **[`docs/RELEASE.md`](./docs/RELEASE.md)**.
+Where every credential lives and how to replace it: **[`docs/CREDENTIALS.md`](./docs/CREDENTIALS.md)**.
 
 > **Before any device/release build:** there is no placeholder to edit in `app.json`
 > anymore. Follow the Google Maps setup in [`docs/RELEASE.md`](./docs/RELEASE.md) if
