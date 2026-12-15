@@ -48,12 +48,23 @@ describe('useDelivery', () => {
   });
 
   it('fetches delivery data when a valid id is provided', async () => {
-    mockedDeliveryApi.getById.mockResolvedValueOnce(MOCK_DELIVERY);
+    // RNTL 14's async renderHook flushes effects and already-resolved
+    // promises before returning; hold the response to observe loading.
+    let respond!: (value: typeof MOCK_DELIVERY) => void;
+    mockedDeliveryApi.getById.mockReturnValueOnce(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
 
-    const { result } = renderHook(() => useDelivery('del-1'));
+    const { result } = await renderHook(() => useDelivery('del-1'));
 
     // initially loading
     expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      respond(MOCK_DELIVERY);
+    });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -65,7 +76,7 @@ describe('useDelivery', () => {
   });
 
   it('does not fetch and sets loading to false when id is undefined', async () => {
-    const { result } = renderHook(() => useDelivery(undefined));
+    const { result } = await renderHook(() => useDelivery(undefined));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -79,7 +90,7 @@ describe('useDelivery', () => {
   it('sets error message from Error instance on API failure', async () => {
     mockedDeliveryApi.getById.mockRejectedValueOnce(new Error('Network failure'));
 
-    const { result } = renderHook(() => useDelivery('del-1'));
+    const { result } = await renderHook(() => useDelivery('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -92,7 +103,7 @@ describe('useDelivery', () => {
   it('sets fallback error message on non-Error throw', async () => {
     mockedDeliveryApi.getById.mockRejectedValueOnce('some string error');
 
-    const { result } = renderHook(() => useDelivery('del-1'));
+    const { result } = await renderHook(() => useDelivery('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -107,7 +118,7 @@ describe('useDelivery', () => {
       .mockResolvedValueOnce(MOCK_DELIVERY)
       .mockResolvedValueOnce({ ...MOCK_DELIVERY, status: 'DELIVERED' });
 
-    const { result } = renderHook(() => useDelivery('del-1'));
+    const { result } = await renderHook(() => useDelivery('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -133,7 +144,7 @@ describe('useDelivery', () => {
       .mockResolvedValueOnce(MOCK_DELIVERY)
       .mockResolvedValueOnce(secondDelivery);
 
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ id }: { id: string | undefined }) => useDelivery(id),
       { initialProps: { id: 'del-1' as string | undefined } },
     );
@@ -144,7 +155,7 @@ describe('useDelivery', () => {
 
     expect(result.current.data?.id).toBe('del-1');
 
-    rerender({ id: 'del-2' });
+    await rerender({ id: 'del-2' });
 
     await waitFor(() => {
       expect(result.current.data?.id).toBe('del-2');

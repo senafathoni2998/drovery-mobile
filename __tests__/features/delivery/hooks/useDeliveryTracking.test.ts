@@ -63,11 +63,22 @@ describe('useDeliveryTracking', () => {
   });
 
   it('fetches delivery data when a valid id is provided', async () => {
-    mockedDeliveryApi.getById.mockResolvedValueOnce(MOCK_DELIVERY);
+    // RNTL 14's async renderHook flushes effects and already-resolved
+    // promises before returning; hold the response to observe loading.
+    let respond!: (value: typeof MOCK_DELIVERY) => void;
+    mockedDeliveryApi.getById.mockReturnValueOnce(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
 
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
 
     expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      respond(MOCK_DELIVERY);
+    });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -79,7 +90,7 @@ describe('useDeliveryTracking', () => {
   });
 
   it('does not fetch when id is undefined', async () => {
-    const { result } = renderHook(() => useDeliveryTracking(undefined));
+    const { result } = await renderHook(() => useDeliveryTracking(undefined));
 
     // loading stays true since the guard returns early without touching setLoading
     // but data remains null and no API call is made
@@ -90,7 +101,7 @@ describe('useDeliveryTracking', () => {
   it('sets error message from Error instance on API failure', async () => {
     mockedDeliveryApi.getById.mockRejectedValueOnce(new Error('Server error'));
 
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -103,7 +114,7 @@ describe('useDeliveryTracking', () => {
   it('sets fallback error message on non-Error throw', async () => {
     mockedDeliveryApi.getById.mockRejectedValueOnce('some string error');
 
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -120,7 +131,7 @@ describe('useDeliveryTracking', () => {
       .mockResolvedValueOnce(MOCK_DELIVERY)
       .mockResolvedValueOnce(updatedDelivery);
 
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

@@ -25,7 +25,7 @@ describe('useFAQ', () => {
   it('calls supportApi.getFAQ() on mount and sets data', async () => {
     mockedSupportApi.getFAQ.mockResolvedValueOnce(MOCK_FAQ);
 
-    const { result } = renderHook(() => useFAQ());
+    const { result } = await renderHook(() => useFAQ());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -36,10 +36,10 @@ describe('useFAQ', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', () => {
+  it('data defaults to empty array', async () => {
     mockedSupportApi.getFAQ.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useFAQ());
+    const { result } = await renderHook(() => useFAQ());
 
     expect(result.current.data).toEqual([]);
   });
@@ -47,7 +47,7 @@ describe('useFAQ', () => {
   it('sets fallback error message on non-Error throw', async () => {
     mockedSupportApi.getFAQ.mockRejectedValueOnce('string error');
 
-    const { result } = renderHook(() => useFAQ());
+    const { result } = await renderHook(() => useFAQ());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

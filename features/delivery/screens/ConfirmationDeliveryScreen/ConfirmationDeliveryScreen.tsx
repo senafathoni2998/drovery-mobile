@@ -231,7 +231,7 @@ export function ConfirmationDeliveryScreen() {
       <View style={[s.mapContainer, { height: mapHeight }]}>
         <MapView
           ref={mapRef}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           initialRegion={{
             latitude: 3.139,
             longitude: 101.6869,

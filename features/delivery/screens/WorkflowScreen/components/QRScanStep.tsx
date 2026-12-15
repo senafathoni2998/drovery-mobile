@@ -31,7 +31,7 @@ export function QRScanStep({ step, onScanned }: Props) {
     return (
       <View style={styles.cameraContainer}>
         <CameraView
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           facing="back"
           onBarcodeScanned={handleBarcodeScanned}
           barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   cameraOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     gap: spacing.xl,

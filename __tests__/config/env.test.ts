@@ -10,7 +10,7 @@ const PRODUCTION_API_URL = 'https://droverybackend.senafathoni.dev/api/v1';
 
 // jest-expo sets __DEV__ = true. Tests that need the production branch flip it
 // and put it back, so ordering between test files cannot matter.
-const ORIGINAL_DEV = (global as any).__DEV__;
+const ORIGINAL_DEV = (globalThis as any).__DEV__;
 
 beforeEach(() => {
   jest.resetModules();
@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  (global as any).__DEV__ = ORIGINAL_DEV;
+  (globalThis as any).__DEV__ = ORIGINAL_DEV;
 });
 
 function loadEnv() {
@@ -44,26 +44,26 @@ describe('ENV.API_URL', () => {
 
 describe('ENV.API_URL production default', () => {
   it('falls back to the hosted backend in a release build', () => {
-    (global as any).__DEV__ = false;
+    (globalThis as any).__DEV__ = false;
     const ENV = loadEnv();
     expect(ENV.API_URL).toBe(PRODUCTION_API_URL);
   });
 
   it('never falls back to a LAN address in a release build', () => {
-    (global as any).__DEV__ = false;
+    (globalThis as any).__DEV__ = false;
     const ENV = loadEnv();
     expect(ENV.API_URL).not.toContain(DEFAULT_LAN_IP);
   });
 
   it('lets an explicit EXPO_PUBLIC_API_URL win in a release build', () => {
-    (global as any).__DEV__ = false;
+    (globalThis as any).__DEV__ = false;
     process.env.EXPO_PUBLIC_API_URL = 'https://staging.example.com/api/v1';
     const ENV = loadEnv();
     expect(ENV.API_URL).toBe('https://staging.example.com/api/v1');
   });
 
   it('still uses the LAN default in development', () => {
-    (global as any).__DEV__ = true;
+    (globalThis as any).__DEV__ = true;
     const ENV = loadEnv();
     expect(ENV.API_URL).toBe(DEFAULT_API_URL);
   });

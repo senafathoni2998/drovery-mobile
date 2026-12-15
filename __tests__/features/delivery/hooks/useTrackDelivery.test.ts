@@ -42,8 +42,8 @@ describe('useTrackDelivery', () => {
     jest.resetAllMocks();
   });
 
-  it('loading starts at false (imperative hook, not auto-fetch)', () => {
-    const { result } = renderHook(() => useTrackDelivery());
+  it('loading starts at false (imperative hook, not auto-fetch)', async () => {
+    const { result } = await renderHook(() => useTrackDelivery());
 
     expect(result.current.loading).toBe(false);
     expect(result.current.data).toBeNull();
@@ -54,7 +54,7 @@ describe('useTrackDelivery', () => {
   it('track(trackingId) calls deliveryApi.track, sets data, and returns result', async () => {
     mockedDeliveryApi.track.mockResolvedValueOnce(MOCK_DELIVERY);
 
-    const { result } = renderHook(() => useTrackDelivery());
+    const { result } = await renderHook(() => useTrackDelivery());
 
     let returnValue: ApiDelivery | null = null;
 
@@ -72,7 +72,7 @@ describe('useTrackDelivery', () => {
   it('track() on error sets error, sets data to null, and returns null', async () => {
     mockedDeliveryApi.track.mockRejectedValueOnce(new Error('Not found'));
 
-    const { result } = renderHook(() => useTrackDelivery());
+    const { result } = await renderHook(() => useTrackDelivery());
 
     let returnValue: ApiDelivery | null = MOCK_DELIVERY; // start non-null to verify it becomes null
 
@@ -89,7 +89,7 @@ describe('useTrackDelivery', () => {
   it('uses fallback error message for non-Error throws', async () => {
     mockedDeliveryApi.track.mockRejectedValueOnce('string error');
 
-    const { result } = renderHook(() => useTrackDelivery());
+    const { result } = await renderHook(() => useTrackDelivery());
 
     await act(async () => {
       await result.current.track('TRK-BAD');
@@ -106,13 +106,13 @@ describe('useTrackDelivery', () => {
     });
     mockedDeliveryApi.track.mockReturnValueOnce(pendingPromise);
 
-    const { result } = renderHook(() => useTrackDelivery());
+    const { result } = await renderHook(() => useTrackDelivery());
 
     expect(result.current.loading).toBe(false);
 
     // Start the track call but don't resolve yet
     let trackPromise: Promise<ApiDelivery | null>;
-    act(() => {
+    await act(() => {
       trackPromise = result.current.track('TRK-001');
     });
 

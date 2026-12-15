@@ -85,7 +85,7 @@ export function ProofCaptureScreen() {
     <View style={styles.container}>
       <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         facing="back"
       />
       <View style={styles.overlay}>

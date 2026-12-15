@@ -35,7 +35,7 @@ describe('useDeliveryTracking — status-change notifications', () => {
       .mockResolvedValueOnce(mk('IN_TRANSIT'))
       .mockResolvedValueOnce(mk('DELIVERED'));
 
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(mockedPresent).not.toHaveBeenCalled();

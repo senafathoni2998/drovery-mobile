@@ -45,11 +45,22 @@ describe('useActiveDeliveries', () => {
 
   it('calls deliveryApi.getActive() on mount and sets data', async () => {
     const mockList = [makeMockDelivery(), makeMockDelivery({ id: 'del-2', trackingId: 'TRK-002' })];
-    mockedDeliveryApi.getActive.mockResolvedValueOnce(mockList);
+    // RNTL 14's async renderHook flushes effects and already-resolved
+    // promises before returning; hold the response to observe loading.
+    let respond!: (value: typeof mockList) => void;
+    mockedDeliveryApi.getActive.mockReturnValueOnce(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
 
-    const { result } = renderHook(() => useActiveDeliveries());
+    const { result } = await renderHook(() => useActiveDeliveries());
 
     expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      respond(mockList);
+    });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -60,11 +71,11 @@ describe('useActiveDeliveries', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', () => {
+  it('data defaults to empty array', async () => {
     // Don't resolve the mock so we can inspect the initial state
     mockedDeliveryApi.getActive.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useActiveDeliveries());
+    const { result } = await renderHook(() => useActiveDeliveries());
 
     expect(result.current.data).toEqual([]);
   });
@@ -72,7 +83,7 @@ describe('useActiveDeliveries', () => {
   it('sets error on API failure and data stays at previous value', async () => {
     mockedDeliveryApi.getActive.mockRejectedValueOnce(new Error('Network error'));
 
-    const { result } = renderHook(() => useActiveDeliveries());
+    const { result } = await renderHook(() => useActiveDeliveries());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -91,7 +102,7 @@ describe('useActiveDeliveries', () => {
       .mockResolvedValueOnce(firstBatch)
       .mockResolvedValueOnce(secondBatch);
 
-    const { result } = renderHook(() => useActiveDeliveries());
+    const { result } = await renderHook(() => useActiveDeliveries());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
