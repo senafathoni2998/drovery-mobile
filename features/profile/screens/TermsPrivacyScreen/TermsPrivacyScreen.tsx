@@ -1,26 +1,23 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, spacing } from "@/styles/common";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Card, PillTabs, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatEffectiveDate, LEGAL_META, PRIVACY_SECTIONS, TERMS_SECTIONS } from "./content";
 
 type Tab = "terms" | "privacy";
+
+const TABS = [
+  { key: "terms", label: "Terms of service" },
+  { key: "privacy", label: "Privacy policy" },
+] as const;
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function TermsPrivacyScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<Tab>("terms");
   const [expanded, setExpanded] = useState<number | null>(0);
 
@@ -32,88 +29,48 @@ export function TermsPrivacyScreen() {
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#475569", "#334155"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <View style={s.headerText}>
-          <Text style={s.headerTitle}>Terms & Privacy</Text>
-          <Text style={s.headerSubtitle}>
-            Last updated {formatEffectiveDate(LEGAL_META.effectiveDate)}
-          </Text>
-        </View>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Terms and privacy" onBack={() => router.back()} />
 
-      {/* ── Tab switcher ── */}
-      <View style={s.tabs}>
-        <TouchableOpacity
-          style={[s.tab, activeTab === "terms" && s.tabActive]}
-          onPress={() => handleTabChange("terms")}
-        >
-          <MaterialIcons
-            name="gavel"
-            size={16}
-            color={activeTab === "terms" ? colors.primary.DEFAULT : colors.text.light}
-          />
-          <Text style={[s.tabText, activeTab === "terms" && s.tabTextActive]}>
-            Terms of Service
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.tab, activeTab === "privacy" && s.tabActive]}
-          onPress={() => handleTabChange("privacy")}
-        >
-          <MaterialIcons
-            name="shield"
-            size={16}
-            color={activeTab === "privacy" ? colors.primary.DEFAULT : colors.text.light}
-          />
-          <Text style={[s.tabText, activeTab === "privacy" && s.tabTextActive]}>
-            Privacy Policy
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenScroll testID="terms-privacy-scroll">
+        <Text style={s.updated}>
+          Last updated {formatEffectiveDate(LEGAL_META.effectiveDate)}
+        </Text>
 
-      <ScrollView
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View key={activeTab} entering={FadeInDown.duration(300)} style={s.sectionsCard}>
-          {sections.map((section, i) => (
-            <View key={i}>
-              <TouchableOpacity
-                style={s.sectionRow}
-                onPress={() => setExpanded(expanded === i ? null : i)}
-                activeOpacity={0.7}
-              >
-                <Text style={s.sectionTitle}>{section.title}</Text>
-                <MaterialIcons
-                  name={expanded === i ? "expand-less" : "expand-more"}
-                  size={22}
-                  color={colors.text.light}
-                />
-              </TouchableOpacity>
-              {expanded === i && (
-                <Text style={s.sectionBody}>{section.body}</Text>
-              )}
-              {i < sections.length - 1 && <View style={s.divider} />}
-            </View>
-          ))}
+        <PillTabs options={TABS} value={activeTab} onChange={handleTabChange} style={s.tabs} />
+
+        <Animated.View key={activeTab} entering={FadeInDown.duration(300)}>
+          <Card style={s.card}>
+            {sections.map((section, i) => {
+              const open = expanded === i;
+              return (
+                <View key={i} style={i > 0 ? s.divider : null}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={section.title}
+                    accessibilityState={{ expanded: open }}
+                    style={s.sectionRow}
+                    onPress={() => setExpanded(open ? null : i)}
+                  >
+                    <Text style={s.sectionTitle}>{section.title}</Text>
+                    <Ionicons
+                      name={open ? "chevron-up" : "chevron-down"}
+                      size={20}
+                      color={colors.text.muted}
+                    />
+                  </Pressable>
+                  {open && <Text style={s.sectionBody}>{section.body}</Text>}
+                </View>
+              );
+            })}
+          </Card>
         </Animated.View>
 
         <Text style={s.footer}>
           Questions? Contact us at{" "}
           <Text style={s.footerLink}>{LEGAL_META.contactEmail}</Text>
         </Text>
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
@@ -125,124 +82,57 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-    gap: spacing.md,
+  updated: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: palette.inkMuted,
+    marginTop: spacing.md,
+    marginHorizontal: 20,
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerText: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-  },
-  headerSubtitle: {
-    fontSize: fontSize.sm,
-    color: "rgba(255,255,255,0.7)",
-    marginTop: 2,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-  // Tabs
   tabs: {
-    flexDirection: "row",
-    backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.DEFAULT,
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
   },
-  tab: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabActive: {
-    borderBottomColor: colors.primary.DEFAULT,
-  },
-  tabText: {
-    fontSize: fontSize.sm,
-    fontWeight: "500",
-    color: colors.text.light,
-  },
-  tabTextActive: {
-    color: colors.primary.DEFAULT,
-    fontWeight: "600",
-  },
-  // Content
-  content: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  sectionsCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+  card: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
+    paddingVertical: 6,
   },
   sectionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 14,
-    gap: spacing.sm,
+    gap: spacing.md,
+    minHeight: 56,
+    paddingVertical: 10,
   },
   sectionTitle: {
     flex: 1,
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.text.primary,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "700",
+    color: palette.ink,
   },
   sectionBody: {
-    fontSize: fontSize.sm,
-    color: colors.text.secondary,
-    lineHeight: 22,
-    paddingHorizontal: 14,
+    fontSize: 14,
+    lineHeight: 21,
+    color: palette.inkMuted,
     paddingBottom: 14,
   },
   divider: {
-    height: 1,
-    backgroundColor: colors.border.light,
-    marginHorizontal: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.DEFAULT,
   },
   footer: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
+    fontSize: 14,
+    lineHeight: 20,
+    color: palette.inkMuted,
     textAlign: "center",
+    marginTop: spacing.lg,
+    marginHorizontal: 20,
   },
   footerLink: {
-    color: colors.primary.DEFAULT,
-    fontWeight: "500",
+    color: palette.greenDark,
+    fontWeight: "700",
   },
 });

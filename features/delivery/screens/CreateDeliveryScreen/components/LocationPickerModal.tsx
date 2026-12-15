@@ -4,19 +4,16 @@ import {
   FlatList,
   Keyboard,
   Modal,
-  Platform,
-  SafeAreaView,
+  Pressable,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { Button, HeaderIconButton, IconBubble, Text, TextInput } from "@/components/ui";
 import MapView, { Marker, Region } from "react-native-maps";
 import * as Location from "expo-location";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, commonStyles, floatingShadow, radius, textStyles } from "@/styles/common";
 import { geoApi } from "@/features/delivery/services/geoApi";
 import { getCurrentCoordsSafely } from "@/features/delivery/utils/currentLocation";
 
@@ -43,11 +40,14 @@ interface SearchResult {
 interface Props {
   visible: boolean;
   title: string;
+  /** Names what is being picked ("Pickup"), shown above the chosen address. */
+  label?: string;
   onConfirm: (address: string) => void;
   onCancel: () => void;
 }
 
-export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Props) {
+export function LocationPickerModal({ visible, title, label, onConfirm, onCancel }: Props) {
+  const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -165,21 +165,41 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
 
   return (
     <Modal visible={visible} animationType="slide" statusBarTranslucent>
-      <SafeAreaView style={s.container}>
-        {/* Header */}
-        <View style={s.header}>
-          <TouchableOpacity style={s.closeBtn} onPress={onCancel}>
-            <Ionicons name="close" size={20} color={colors.text.primary} />
-          </TouchableOpacity>
-          <Text style={s.title}>{title}</Text>
-          <View style={{ width: 36 }} />
-        </View>
+      <View style={s.container}>
+        {/* Map */}
+        <MapView
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          initialRegion={DEFAULT_REGION}
+          onPress={handleMapPress}
+          showsUserLocation
+          showsMyLocationButton={false}
+        >
+          {marker && (
+            <Marker
+              coordinate={{ latitude: marker.lat, longitude: marker.lng }}
+              pinColor={colors.primary.DEFAULT}
+            />
+          )}
+        </MapView>
 
-        {/* Search + dropdown container */}
-        <View style={s.searchContainer}>
+        {/* Floating header, search and results */}
+        <View style={[s.top, { paddingTop: insets.top + 16 }]} pointerEvents="box-none">
+          <View style={s.titleRow} pointerEvents="box-none">
+            <View style={s.closeBtn}>
+              <HeaderIconButton icon="close" label="Close" onPress={onCancel} />
+            </View>
+            <View style={s.titlePill}>
+              <Text accessibilityRole="header" numberOfLines={1} style={s.title}>
+                {title}
+              </Text>
+            </View>
+          </View>
+
           <View style={s.searchBar}>
-            <MaterialIcons name="search" size={20} color={colors.primary.DEFAULT} />
+            <MaterialIcons name="search" size={22} color={colors.primary.DEFAULT} />
             <TextInput
+              accessibilityLabel="Search an address"
               style={s.searchInput}
               placeholder="Search an address..."
               placeholderTextColor={colors.text.placeholder}
@@ -190,28 +210,16 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
             />
             {searching && <ActivityIndicator size="small" color={colors.primary.DEFAULT} />}
             {searchText.length > 0 && !searching && (
-              <TouchableOpacity onPress={() => { setSearchText(""); setResults([]); }}>
-                <MaterialIcons name="close" size={18} color={colors.text.placeholder} />
-              </TouchableOpacity>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                style={s.clearBtn}
+                onPress={() => { setSearchText(""); setResults([]); }}
+              >
+                <MaterialIcons name="close" size={20} color={colors.text.muted} />
+              </Pressable>
             )}
           </View>
-
-          {/* Use current location */}
-          <TouchableOpacity
-            style={s.currentLocationBtn}
-            onPress={handleUseCurrentLocation}
-            disabled={locatingCurrent}
-            activeOpacity={0.7}
-          >
-            {locatingCurrent ? (
-              <ActivityIndicator size={14} color={colors.primary.DEFAULT} />
-            ) : (
-              <MaterialIcons name="my-location" size={15} color={colors.primary.DEFAULT} />
-            )}
-            <Text style={s.currentLocationText}>
-              {locatingCurrent ? "Getting location…" : "Use my current location"}
-            </Text>
-          </TouchableOpacity>
 
           {/* Dropdown results */}
           {results.length > 0 && (
@@ -221,15 +229,17 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
                 keyExtractor={(item) => item.place_id}
                 keyboardShouldPersistTaps="handled"
                 renderItem={({ item }) => (
-                  <TouchableOpacity
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={item.display_name}
                     style={s.resultItem}
                     onPress={() => handleSelectResult(item)}
                   >
-                    <MaterialIcons name="location-on" size={16} color={colors.primary.DEFAULT} />
+                    <MaterialIcons name="location-on" size={18} color={colors.primary.DEFAULT} />
                     <Text style={s.resultText} numberOfLines={2}>
                       {item.display_name}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 )}
                 ItemSeparatorComponent={() => <View style={s.divider} />}
               />
@@ -237,57 +247,40 @@ export function LocationPickerModal({ visible, title, onConfirm, onCancel }: Pro
           )}
         </View>
 
-        {/* Map */}
-        <MapView
-          ref={mapRef}
-          style={s.map}
-          initialRegion={DEFAULT_REGION}
-          onPress={handleMapPress}
-          showsUserLocation
-          showsMyLocationButton
-        >
-          {marker && (
-            <Marker
-              coordinate={{ latitude: marker.lat, longitude: marker.lng }}
-              pinColor={colors.primary.DEFAULT}
-            />
-          )}
-        </MapView>
-
-        {/* Bottom bar */}
-        <View style={s.bottomBar}>
+        {/* Bottom sheet */}
+        <View style={[commonStyles.sheet, s.sheet, { paddingBottom: 20 + insets.bottom }]}>
+          <View style={commonStyles.sheetHandle} />
           <View style={s.addressRow}>
-            {reversing ? (
-              <ActivityIndicator color={colors.primary.DEFAULT} />
-            ) : (
-              <>
-                <View style={s.addressIcon}>
-                  <MaterialIcons name="location-on" size={18} color={colors.primary.DEFAULT} />
-                </View>
-                <Text style={s.addressText} numberOfLines={2}>
+            <IconBubble icon="location-outline" tone="mint" />
+            <View style={s.addressBody}>
+              {label ? <Text style={textStyles.small}>{label}</Text> : null}
+              {reversing ? (
+                <ActivityIndicator style={s.spinner} color={colors.primary.DEFAULT} />
+              ) : (
+                <Text style={[s.addressText, !address && s.addressEmpty]} numberOfLines={2}>
                   {address || "Tap on the map to select a location"}
                 </Text>
-              </>
-            )}
+              )}
+            </View>
           </View>
 
-          <TouchableOpacity
-            onPress={() => address && onConfirm(address)}
+          <Button
+            label={locatingCurrent ? "Getting location…" : "Use my current location"}
+            variant="secondary"
+            size="md"
+            icon="locate-outline"
+            disabled={locatingCurrent}
+            onPress={handleUseCurrentLocation}
+            style={s.currentBtn}
+          />
+          <Button
+            label="Pick location"
             disabled={!address}
+            onPress={() => address && onConfirm(address)}
             style={s.pickBtn}
-          >
-            <LinearGradient
-              colors={address ? ["#14B8A6", "#06B6D4"] : [colors.border.DEFAULT, colors.border.DEFAULT]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={s.pickBtnGradient}
-            >
-              <MaterialIcons name="my-location" size={18} color="#fff" />
-              <Text style={s.pickBtnText}>Pick Location</Text>
-            </LinearGradient>
-          </TouchableOpacity>
+          />
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -297,148 +290,121 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
+  top: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
+    gap: 10,
   },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.border.light,
-    alignItems: "center",
+    ...floatingShadow,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  titlePill: {
+    ...floatingShadow,
+    flexShrink: 1,
     justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
   },
   title: {
-    fontSize: fontSize["2xl"],
-    fontWeight: "600",
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
     color: colors.text.primary,
   },
-  searchContainer: {
-    zIndex: 20,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-  },
   searchBar: {
+    ...floatingShadow,
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
+    minHeight: 52,
+    paddingLeft: 16,
+    paddingRight: 4,
+    borderRadius: radius.pill,
     backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    paddingHorizontal: spacing.md,
-    paddingVertical: Platform.OS === "ios" ? 12 : 8,
-    gap: spacing.sm,
   },
   searchInput: {
     flex: 1,
-    fontSize: fontSize.base,
+    minWidth: 0,
+    paddingVertical: 12,
+    fontSize: 16,
     color: colors.text.primary,
   },
-  currentLocationBtn: {
-    flexDirection: "row",
+  clearBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
     alignItems: "center",
-    gap: spacing.xs,
-    alignSelf: "flex-start",
-    marginTop: spacing.sm,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-  },
-  currentLocationText: {
-    fontSize: fontSize.base,
-    color: colors.primary.DEFAULT,
-    fontWeight: "500",
+    justifyContent: "center",
   },
   dropdown: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    marginTop: spacing.xs,
+    ...floatingShadow,
     maxHeight: 220,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 8,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
     overflow: "hidden",
   },
   resultItem: {
     flexDirection: "row",
     alignItems: "flex-start",
-    padding: spacing.md,
-    gap: spacing.sm,
+    minHeight: 44,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 8,
   },
   resultText: {
+    ...textStyles.body,
     flex: 1,
-    fontSize: fontSize.base,
     color: colors.text.primary,
-    lineHeight: 20,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border.light,
+    backgroundColor: colors.border.DEFAULT,
   },
-  map: {
-    flex: 1,
-    marginTop: spacing.md,
-  },
-  bottomBar: {
-    backgroundColor: colors.white,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.light,
-    gap: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 4,
+  sheet: {
+    ...floatingShadow,
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   addressRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
-    minHeight: 36,
+    gap: 12,
   },
-  addressIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.full,
-    backgroundColor: "#F0FDFA",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
-    alignItems: "center",
-    justifyContent: "center",
+  addressBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  spinner: {
+    alignSelf: "flex-start",
   },
   addressText: {
-    flex: 1,
-    fontSize: fontSize.base,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "700",
     color: colors.text.primary,
-    lineHeight: 20,
+  },
+  addressEmpty: {
+    fontWeight: "400",
+    color: colors.text.muted,
+  },
+  currentBtn: {
+    marginTop: 14,
   },
   pickBtn: {
-    height: 52,
-    borderRadius: borderRadius.lg,
-    overflow: "hidden",
-  },
-  pickBtnGradient: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-  },
-  pickBtnText: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.white,
+    marginTop: 10,
   },
 });

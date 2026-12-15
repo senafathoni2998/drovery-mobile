@@ -1,6 +1,6 @@
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View } from "react-native";
+import { Button } from "@/components/ui";
 import { styles } from "../CreateDeliveryScreen.styles";
 
 interface SwapButtonProps {
@@ -10,9 +10,7 @@ interface SwapButtonProps {
 export function SwapButton({ onPress }: SwapButtonProps) {
   return (
     <View style={styles.swapButtonContainer}>
-      <TouchableOpacity style={styles.swapButton} onPress={onPress}>
-        <Ionicons name="swap-vertical" size={20} color="#0D9488" />
-      </TouchableOpacity>
+      <Button label="Swap" variant="secondary" size="sm" icon="swap-vertical" onPress={onPress} />
     </View>
   );
 }

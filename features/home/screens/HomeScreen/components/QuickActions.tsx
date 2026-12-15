@@ -1,19 +1,12 @@
 import React, { useState } from "react";
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { MaterialIcons } from "@expo/vector-icons";
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { spacing, borderRadius, colors } from "@/styles/common";
-import type { QuickAction } from "../HomeScreen.types";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, MenuRow, Text, renderIcon } from "@/components/ui";
+import { colors, commonStyles, radius, textStyles } from "@/styles/common";
+import type { QuickAction, QuickActionKey } from "../HomeScreen.types";
+import { SectionHeader } from "./SectionHeader";
 
 interface QuickActionsProps {
   actions: QuickAction[];
@@ -21,20 +14,21 @@ interface QuickActionsProps {
 
 export function QuickActions({ actions }: QuickActionsProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [packageModalVisible, setPackageModalVisible] = useState(false);
 
-  const handleActionPress = (label: string) => {
-    switch (label) {
-      case "New Delivery":
+  const handleActionPress = (key: QuickActionKey) => {
+    switch (key) {
+      case "new":
         router.push("/create-delivery");
         break;
-      case "Load/Unload":
+      case "workflow":
         setPackageModalVisible(true);
         break;
-      case "Track Package":
+      case "track":
         router.push("/track-package");
         break;
-      case "Price Estimate":
+      case "price":
         router.push("/price-estimation");
         break;
     }
@@ -45,35 +39,33 @@ export function QuickActions({ actions }: QuickActionsProps) {
     router.push({ pathname: "/workflow", params: { workflowId } });
   };
 
-  const QuickActionButton = ({ label, icon, tone }: QuickAction) => (
-    <TouchableOpacity
-      style={styles.quickButton}
-      onPress={() => handleActionPress(label)}
-    >
-      <LinearGradient
-        colors={tone}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.quickButtonGradient}
-      >
-        <View style={styles.quickIconContainer}>
-          <MaterialIcons name={icon} size={20} color="#fff" />
-        </View>
-        <Text style={styles.quickButtonText}>{label}</Text>
-      </LinearGradient>
-    </TouchableOpacity>
-  );
-
   return (
     <>
-      <Animated.View
-        entering={FadeInDown.delay(100).duration(500).springify()}
-        style={styles.quickSection}
-      >
-        <View style={styles.quickGrid}>
-          {actions.map((action) => (
-            <QuickActionButton key={action.label} {...action} />
-          ))}
+      <Animated.View entering={FadeInDown.delay(100).duration(500).springify()}>
+        <SectionHeader title="Quick actions" />
+        <View style={styles.grid}>
+          {actions.map((action, index) => {
+            // The first action is the main one: a green tile; the rest sit on mint.
+            const primary = index === 0;
+            return (
+              <Pressable
+                key={action.key}
+                accessibilityRole="button"
+                accessibilityLabel={action.label}
+                style={styles.tile}
+                onPress={() => handleActionPress(action.key)}
+              >
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.tileIcon, { backgroundColor: primary ? colors.primary.DEFAULT : colors.mint }]}
+                >
+                  {renderIcon(action.icon, primary ? colors.white : colors.primary.dark, 26)}
+                </View>
+                <Text style={styles.tileLabel}>{action.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </Animated.View>
 
@@ -84,81 +76,40 @@ export function QuickActions({ actions }: QuickActionsProps) {
         animationType="fade"
         onRequestClose={() => setPackageModalVisible(false)}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setPackageModalVisible(false)}
-        >
-          <Pressable style={styles.modalSheet} onPress={() => {}}>
-            {/* Handle bar */}
-            <View style={styles.handleBar} />
+        <Pressable style={commonStyles.scrim} onPress={() => setPackageModalVisible(false)}>
+          <Pressable
+            style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
+            onPress={() => {}}
+          >
+            <View style={commonStyles.sheetHandle} />
 
-            <Text style={styles.modalTitle}>Package Workflow</Text>
-            <Text style={styles.modalSubtitle}>
-              Choose the workflow for your package
+            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
+              Package workflow
             </Text>
+            <Text style={styles.sheetSubtitle}>Choose the workflow for your package</Text>
 
-            <View style={styles.modalOptions}>
-              {/* Load Package */}
-              <TouchableOpacity
-                style={styles.optionCard}
+            <View style={styles.options}>
+              <MenuRow
+                first
+                icon="arrow-up-circle-outline"
+                title="Load package"
+                subtitle="Load your package into the drone"
                 onPress={() => handleWorkflow("load_package")}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={["#14B8A6", "#06B6D4"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.optionIconWrapper}
-                >
-                  <Ionicons name="arrow-up-circle-outline" size={28} color="#fff" />
-                </LinearGradient>
-                <View style={styles.optionText}>
-                  <Text style={styles.optionTitle}>Load Package</Text>
-                  <Text style={styles.optionDesc}>
-                    Load your package into the drone
-                  </Text>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.text.placeholder}
-                />
-              </TouchableOpacity>
-
-              {/* Unload Package */}
-              <TouchableOpacity
-                style={styles.optionCard}
+              />
+              <MenuRow
+                icon="arrow-down-circle-outline"
+                title="Unload package"
+                subtitle="Collect your package from the drone"
                 onPress={() => handleWorkflow("unload_package")}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={["#6366F1", "#0EA5E9"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.optionIconWrapper}
-                >
-                  <Ionicons name="arrow-down-circle-outline" size={28} color="#fff" />
-                </LinearGradient>
-                <View style={styles.optionText}>
-                  <Text style={styles.optionTitle}>Unload Package</Text>
-                  <Text style={styles.optionDesc}>
-                    Collect your package from the drone
-                  </Text>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.text.placeholder}
-                />
-              </TouchableOpacity>
+              />
             </View>
 
-            <TouchableOpacity
-              style={styles.cancelButton}
+            <Button
+              label="Cancel"
+              variant="secondary"
+              size="md"
               onPress={() => setPackageModalVisible(false)}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
+            />
           </Pressable>
         </Pressable>
       </Modal>
@@ -167,127 +118,39 @@ export function QuickActions({ actions }: QuickActionsProps) {
 }
 
 const styles = StyleSheet.create({
-  quickSection: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginHorizontal: 16,
   },
-  quickGrid: {
-    flexDirection: "row" as const,
-    gap: spacing.sm,
-  },
-  quickButton: {
-    flex: 1,
-    aspectRatio: 1,
-  },
-  quickButtonGradient: {
-    flex: 1,
-    borderRadius: borderRadius.md,
-    padding: spacing.sm,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  quickIconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.md,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-    marginBottom: spacing.xs,
-  },
-  quickButtonText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.white,
-    textAlign: "center",
-  },
-  // Modal
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
+  tile: {
+    flexGrow: 1,
+    flexBasis: "45%",
+    gap: 10,
+    padding: 14,
+    borderRadius: radius.card,
     backgroundColor: colors.white,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
   },
-  handleBar: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border.focus,
-    alignSelf: "center",
-    marginBottom: spacing.sm,
+  tileIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.tile,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  modalTitle: {
-    fontSize: 18,
+  tileLabel: {
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: "700",
     color: colors.text.primary,
-    textAlign: "center",
   },
-  modalSubtitle: {
-    fontSize: 13,
-    color: colors.text.light,
-    textAlign: "center",
-    marginTop: -spacing.sm,
+  sheetSubtitle: {
+    ...textStyles.small,
+    marginTop: 2,
   },
-  modalOptions: {
-    gap: spacing.md,
-  },
-  optionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  optionIconWrapper: {
-    width: 52,
-    height: 52,
-    borderRadius: borderRadius.lg,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  optionText: {
-    flex: 1,
-    gap: 2,
-  },
-  optionTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  optionDesc: {
-    fontSize: 12,
-    color: colors.text.light,
-  },
-  cancelButton: {
-    alignItems: "center",
-    paddingVertical: spacing.md,
-  },
-  cancelText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.text.light,
+  options: {
+    marginTop: 8,
+    marginBottom: 12,
   },
 });

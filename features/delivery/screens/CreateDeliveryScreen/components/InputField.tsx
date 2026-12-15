@@ -1,11 +1,13 @@
 import React from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-import { styles } from "../CreateDeliveryScreen.styles";
+import { Text, TextField } from "@/components/ui";
+import { colors, textStyles } from "@/styles/common";
 
 export interface InputFieldProps {
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
+  /** Kept for callers that still pass one; the redesign draws plain labelled inputs. */
+  icon?: keyof typeof MaterialIcons.glyphMap;
   placeholder: string;
   value: string;
   error?: string;
@@ -13,11 +15,12 @@ export interface InputFieldProps {
   onBlur?: () => void;
   editable?: boolean;
   keyboardType?: "default" | "email-address" | "decimal-pad";
+  /** A unit shown at the right end of the box, such as "kg". */
+  suffix?: string;
 }
 
 export function InputField({
   label,
-  icon,
   placeholder,
   value,
   error,
@@ -25,24 +28,28 @@ export function InputField({
   onBlur,
   editable = true,
   keyboardType = "default",
+  suffix,
 }: InputFieldProps) {
   return (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
-        <MaterialIcons name={icon} size={20} style={styles.inputIcon} />
-        <TextInput
-          style={styles.input}
-          placeholder={placeholder}
-          placeholderTextColor="#94A3B8"
-          value={value}
-          onChangeText={onChangeText}
-          onBlur={onBlur}
-          editable={editable}
-          keyboardType={keyboardType}
-        />
-      </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
-    </View>
+    <TextField
+      label={label}
+      placeholder={placeholder}
+      placeholderTextColor={colors.text.placeholder}
+      value={value}
+      error={error}
+      onChangeText={onChangeText}
+      onBlur={onBlur}
+      editable={editable}
+      keyboardType={keyboardType}
+      right={suffix ? <Text style={s.suffix}>{suffix}</Text> : undefined}
+    />
   );
 }
+
+const s = StyleSheet.create({
+  suffix: {
+    ...textStyles.body,
+    color: colors.text.muted,
+    paddingRight: 12,
+  },
+});

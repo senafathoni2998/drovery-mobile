@@ -1,3 +1,4 @@
+import { palette } from '../styles/palette';
 import type { DeliveryFailureReason, DeliveryStatus } from './api/types';
 
 /**
@@ -33,35 +34,35 @@ export interface DeliveryStatusMeta {
   exception: boolean;
 }
 
-// Palette matches the existing chips: sky=waiting, teal=in-flight, green=success,
-// red=failed/canceled, amber=returning/returned.
-const SKY = { color: '#0369A1', bg: '#E0F2FE' };
-const TEAL = { color: '#0D9488', bg: '#F0FDFA' };
-const GREEN = { color: '#047857', bg: '#ECFDF5' };
-const RED = { color: '#B91C1C', bg: '#FEF2F2' };
-const AMBER = { color: '#B45309', bg: '#FFFBEB' };
-const INDIGO = { color: '#4F46E5', bg: '#EEF2FF' };
+// Chip tones of the Hijau akrab design. The names say what the tone means, not
+// what colour it is: waiting is a quiet neutral chip, anything moving is green on
+// mint, and only the two bad outcomes get their own colour.
+const WAITING = { color: palette.ink, bg: palette.neutral };
+const MOVING = { color: palette.greenDark, bg: palette.mint };
+const DONE = { color: palette.greenDark, bg: palette.mint };
+const STOPPED = { color: palette.red, bg: palette.redSoft };
+const RETURNED = { color: palette.amberInk, bg: palette.amberSoft };
 
 export const STATUS_META: Record<DeliveryStatus, DeliveryStatusMeta> = {
-  SCHEDULED: { label: 'Scheduled', kind: 'pending', ...INDIGO, progressPct: 5, step: 0, terminal: false, exception: false },
-  PENDING: { label: 'Pending', kind: 'pending', ...SKY, progressPct: 10, step: 0, terminal: false, exception: false },
-  CONFIRMED: { label: 'Confirmed', kind: 'active', ...SKY, progressPct: 20, step: 1, terminal: false, exception: false },
-  DRONE_ASSIGNED: { label: 'Drone Assigned', kind: 'active', ...TEAL, progressPct: 35, step: 1, terminal: false, exception: false },
-  PICKUP_IN_PROGRESS: { label: 'Pickup in Progress', kind: 'active', ...TEAL, progressPct: 50, step: 2, terminal: false, exception: false },
-  IN_TRANSIT: { label: 'In Transit', kind: 'active', ...TEAL, progressPct: 75, step: 3, terminal: false, exception: false },
-  AWAITING_HANDOFF: { label: 'Awaiting Handoff', kind: 'awaiting', ...TEAL, progressPct: 90, step: 4, terminal: false, exception: false },
-  DELIVERED: { label: 'Delivered', kind: 'success', ...GREEN, progressPct: 100, step: 5, terminal: true, exception: false },
-  CANCELED: { label: 'Canceled', kind: 'canceled', ...RED, progressPct: 0, step: 0, terminal: true, exception: false },
-  RETURNING: { label: 'Returning to Base', kind: 'returning', ...AMBER, progressPct: 60, step: 3, terminal: false, exception: true },
-  DELIVERY_FAILED: { label: 'Delivery Failed', kind: 'failed', ...RED, progressPct: 100, step: 4, terminal: true, exception: true },
-  RETURNED_TO_BASE: { label: 'Returned to Base', kind: 'returned', ...AMBER, progressPct: 100, step: 3, terminal: true, exception: true },
+  SCHEDULED: { label: 'Scheduled', kind: 'pending', ...WAITING, progressPct: 5, step: 0, terminal: false, exception: false },
+  PENDING: { label: 'Pending', kind: 'pending', ...WAITING, progressPct: 10, step: 0, terminal: false, exception: false },
+  CONFIRMED: { label: 'Confirmed', kind: 'active', ...MOVING, progressPct: 20, step: 1, terminal: false, exception: false },
+  DRONE_ASSIGNED: { label: 'Drone Assigned', kind: 'active', ...MOVING, progressPct: 35, step: 1, terminal: false, exception: false },
+  PICKUP_IN_PROGRESS: { label: 'Pickup in Progress', kind: 'active', ...MOVING, progressPct: 50, step: 2, terminal: false, exception: false },
+  IN_TRANSIT: { label: 'In Transit', kind: 'active', ...MOVING, progressPct: 75, step: 3, terminal: false, exception: false },
+  AWAITING_HANDOFF: { label: 'Awaiting Handoff', kind: 'awaiting', ...MOVING, progressPct: 90, step: 4, terminal: false, exception: false },
+  DELIVERED: { label: 'Delivered', kind: 'success', ...DONE, progressPct: 100, step: 5, terminal: true, exception: false },
+  CANCELED: { label: 'Canceled', kind: 'canceled', ...STOPPED, progressPct: 0, step: 0, terminal: true, exception: false },
+  RETURNING: { label: 'Returning to Base', kind: 'returning', ...RETURNED, progressPct: 60, step: 3, terminal: false, exception: true },
+  DELIVERY_FAILED: { label: 'Delivery Failed', kind: 'failed', ...STOPPED, progressPct: 100, step: 4, terminal: true, exception: true },
+  RETURNED_TO_BASE: { label: 'Returned to Base', kind: 'returned', ...RETURNED, progressPct: 100, step: 3, terminal: true, exception: true },
 };
 
 const FALLBACK: DeliveryStatusMeta = {
   label: 'Unknown',
   kind: 'pending',
-  color: '#64748B',
-  bg: '#F1F5F9',
+  color: palette.inkMuted,
+  bg: palette.neutral,
   progressPct: 0,
   step: 0,
   terminal: false,

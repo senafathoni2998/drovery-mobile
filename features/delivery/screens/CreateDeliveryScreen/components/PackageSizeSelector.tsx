@@ -1,14 +1,20 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { Pressable, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Text } from "@/components/ui";
+import { selectionColors, textStyles } from "@/styles/common";
 import { styles } from "../CreateDeliveryScreen.styles";
+import { MAX_WEIGHT_KG } from "../validators";
 
-const SIZE_INFO: Record<string, { dims: string; weight: string }> = {
-  Small:  { dims: "20×15×10 cm", weight: "≤ 0.5 kg" },
-  Medium: { dims: "30×20×15 cm", weight: "≤ 1.5 kg" },
-  Large:  { dims: "40×30×20 cm", weight: "≤ 3 kg"   },
-  XL:     { dims: "50×40×25 cm", weight: "≤ 5 kg"   },
+const SIZE_DIMS: Record<string, string> = {
+  Small: "20 × 15 × 10 cm",
+  Medium: "30 × 20 × 15 cm",
+  Large: "40 × 30 × 20 cm",
+  XL: "50 × 40 × 25 cm",
 };
+
+// The cube grows with the size, so the choice reads at a glance.
+const ICON_SIZE: Record<string, number> = { Small: 18, Medium: 22, Large: 26, XL: 30 };
 
 interface PackageSizeSelectorProps {
   sizes: readonly string[];
@@ -23,42 +29,40 @@ export function PackageSizeSelector({
   onSelect,
   error,
 }: PackageSizeSelectorProps) {
+  const dims = SIZE_DIMS[selected];
+  const max = MAX_WEIGHT_KG[selected];
+
   return (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>Package Size</Text>
-      <View style={styles.sizeSelector}>
+    <View style={styles.inputGroup} accessibilityRole="radiogroup" accessibilityLabel="Package size">
+      <Text style={styles.label}>Package size</Text>
+      <View style={styles.tileGrid}>
         {sizes.map((size) => {
           const isSelected = selected === size;
-          const info = SIZE_INFO[size];
+          const paint = selectionColors(isSelected);
           return (
-            <TouchableOpacity
+            <Pressable
               key={size}
-              style={[styles.sizeOption, isSelected && styles.sizeOptionActive]}
+              accessibilityRole="radio"
+              accessibilityLabel={size}
+              accessibilityState={{ checked: isSelected }}
               onPress={() => onSelect(size)}
-              activeOpacity={0.7}
+              style={[
+                styles.tile,
+                styles.sizeTile,
+                { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor },
+              ]}
             >
-              {isSelected && (
-                <View style={styles.sizeCheckBadge}>
-                  <MaterialIcons name="check" size={10} color="#fff" />
-                </View>
-              )}
-              <Text style={[styles.sizeOptionText, isSelected && styles.sizeOptionTextActive]}>
-                {size}
-              </Text>
-              {info && (
-                <>
-                  <Text style={[styles.sizeDims, isSelected && styles.sizeDimsActive]}>
-                    {info.dims}
-                  </Text>
-                  <Text style={[styles.sizeWeight, isSelected && styles.sizeWeightActive]}>
-                    {info.weight}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
+              <View style={styles.sizeIconBox}>
+                <Ionicons name="cube-outline" size={ICON_SIZE[size] ?? 22} color={paint.color} />
+              </View>
+              <Text style={[styles.sizeLabel, { color: paint.color }]}>{size}</Text>
+            </Pressable>
           );
         })}
       </View>
+      {dims && max !== undefined ? (
+        <Text style={textStyles.small}>{`Fits ${dims} and carries up to ${max} kg.`}</Text>
+      ) : null}
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );

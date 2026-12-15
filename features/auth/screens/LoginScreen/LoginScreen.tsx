@@ -1,35 +1,11 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  BackHandler,
-} from "react-native";
-import Animated, {
-  FadeIn,
-  FadeInDown,
-} from "react-native-reanimated";
-import { MaterialIcons, Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import { AuthHero, ScreenScroll, Button, Text } from "@/components/ui";
+import { colors } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
-import { styles, colors } from "./LoginScreen.styles";
-import { HeroCard } from "./components/HeroCard";
+import { authStyles } from "./LoginScreen.styles";
 import { FormCard } from "./components/FormCard";
-
-// Animation Configuration
-const animations = {
-  hero: FadeIn.duration(500).springify(),
-  formCard: FadeInDown.delay(100).duration(500).springify(),
-  link: FadeInDown.delay(200).duration(500).springify(),
-};
 
 // Types
 type FormErrors = {
@@ -58,7 +34,6 @@ const validationRules = {
 
 export function LoginScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { login } = useAuth();
 
   // State
@@ -127,37 +102,52 @@ export function LoginScreen() {
   // Render
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={authStyles.page}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Hero Card */}
-        <HeroCard
-          title="Welcome back"
-          subtitle="Log in to continue"
-          icon="shield-checkmark"
-          entering={animations.hero}
-        />
+      <ScreenScroll testID="auth-scroll" bottom={20}>
+        <AuthHero scene="login" brand />
 
-        {/* Form Card */}
-        <FormCard
-          formData={formData}
-          errors={errors}
-          loading={loading}
-          showPassword={showPassword}
-          remember={remember}
-          onUpdateField={updateField}
-          onTogglePassword={() => setShowPassword(!showPassword)}
-          onToggleRemember={() => setRemember(!remember)}
-          onSubmit={handleSubmit}
-          onSignup={goToSignup}
-          onForgotPassword={() => router.push("/forgot-password")}
-        />
-      </ScrollView>
+        <View style={authStyles.body}>
+          <Text accessibilityRole="header" style={authStyles.heading}>
+            Welcome back
+          </Text>
+          <Text style={authStyles.subline}>Log in to continue</Text>
+
+          <FormCard
+            formData={formData}
+            errors={errors}
+            loading={loading}
+            showPassword={showPassword}
+            remember={remember}
+            onUpdateField={updateField}
+            onTogglePassword={() => setShowPassword(!showPassword)}
+            onToggleRemember={() => setRemember(!remember)}
+            onSubmit={handleSubmit}
+            onForgotPassword={() => router.push("/forgot-password")}
+          />
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>New to Drovery?</Text>
+            <Button variant="text" size="sm" label="Create an account" onPress={goToSignup} />
+          </View>
+        </View>
+      </ScreenScroll>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: "auto",
+    paddingTop: 10,
+  },
+  footerText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.text.muted,
+  },
+});

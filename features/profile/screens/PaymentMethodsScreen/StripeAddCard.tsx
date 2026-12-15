@@ -1,14 +1,8 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { StripeProvider, useStripe } from "@stripe/stripe-react-native";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-} from "react-native";
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { Alert } from "react-native";
+import { Button } from "@/components/ui";
 import { ENV } from "@/config/env";
 import { paymentApi } from "@/features/profile/services/paymentApi";
 
@@ -56,21 +50,13 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
   };
 
   return (
-    <TouchableOpacity
-      style={styles.button}
+    <Button
+      label="Add card with Stripe"
+      variant="secondary"
+      icon={({ color, size }) => <MaterialIcons name="lock" size={size} color={color} />}
       onPress={handleAddCard}
-      disabled={loading}
-      activeOpacity={0.85}
-    >
-      {loading ? (
-        <ActivityIndicator color="#fff" />
-      ) : (
-        <>
-          <MaterialIcons name="lock" size={18} color="#fff" />
-          <Text style={styles.buttonText}>Add card with Stripe</Text>
-        </>
-      )}
-    </TouchableOpacity>
+      loading={loading}
+    />
   );
 }
 
@@ -87,20 +73,3 @@ export function StripeAddCard({ onAdded }: { onAdded: () => void }) {
     </StripeProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.primary.DEFAULT,
-  },
-  buttonText: {
-    fontSize: fontSize.base,
-    fontWeight: "700",
-    color: "#fff",
-  },
-});

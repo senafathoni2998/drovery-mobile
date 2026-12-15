@@ -1,260 +1,156 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { colors, palette, radius, textStyles } from "@/styles/common";
 import { StyleSheet } from "react-native";
 
+// Styles shared by the form's components. PriceEstimationScreen reads
+// `scrollContent` and `formCard` from here as well.
 export const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xl,
-  },
-  // Header
-  headerContainer: {
-    marginBottom: -24,
-  },
-  header: {
-    paddingTop: spacing.lg,
-    paddingBottom: 80,
-    paddingHorizontal: spacing.lg,
-    borderBottomLeftRadius: borderRadius.xxl,
-    borderBottomRightRadius: borderRadius.xxl,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    overflow: "hidden",
-  },
-  headerTop: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-    marginBottom: spacing.xs,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.white,
-  },
-  headerPlaceholder: {
-    width: 36,
-  },
-  headerSubtitle: {
-    fontSize: fontSize.base,
-    color: "rgba(255, 255, 255, 0.75)",
-    textAlign: "center" as const,
-  },
-  headerBlur: {
-    position: "absolute",
-    right: -48,
-    top: -48,
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-  },
-  headerBlurSecondary: {
-    position: "absolute",
-    left: -32,
-    bottom: -32,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-  },
-  // Form Card
-  formCard: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    paddingTop: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    marginTop: -48,
+  screen: {
     flex: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 6,
+    backgroundColor: colors.background,
   },
-  // Section
-  section: {
-    marginBottom: spacing.xxxl,
+  scrollContent: {
+    paddingBottom: 16,
   },
+  // The stack of section cards: 16 dp side margin, cards 12 dp apart.
+  formCard: {
+    paddingTop: 12,
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  // The main action shares the bottom bar row
+  submit: {
+    flex: 1,
+  },
+  // Section card
   sectionHeader: {
     flexDirection: "row" as const,
     alignItems: "center" as const,
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
+    justifyContent: "space-between" as const,
+    gap: 12,
+  },
+  sectionHeaderWithAction: {
+    minHeight: 44,
+  },
+  sectionCardWithAction: {
+    paddingTop: 10,
   },
   sectionTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: "600",
-    color: colors.text.primary,
+    ...textStyles.h2,
+    flexShrink: 1,
   },
-  sectionIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.sm,
-    backgroundColor: "#F0FDFA",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
+  sectionBody: {
+    gap: 16,
+    marginTop: 12,
   },
-  // Input Field
+  // A labelled field: label, control, error
   inputGroup: {
-    marginBottom: spacing.md,
+    gap: 6,
   },
-  label: {
-    fontSize: fontSize.base,
-    fontWeight: "500",
-    color: colors.text.secondary,
-    marginBottom: spacing.sm,
-    marginLeft: spacing.xs,
+  label: textStyles.label,
+  hint: textStyles.small,
+  errorText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600" as const,
+    color: colors.error,
   },
-  inputWrapper: {
+  // Picker box (location in the plain layout, date, time)
+  pickerBox: {
     flexDirection: "row" as const,
     alignItems: "center" as const,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    gap: spacing.sm,
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    borderRadius: radius.input,
+    backgroundColor: colors.white,
   },
-  inputWrapperError: {
+  pickerBoxError: {
     borderColor: colors.border.error,
   },
-  input: {
+  pickerText: {
+    ...textStyles.bodyStrong,
     flex: 1,
-    fontSize: fontSize.base,
+    minWidth: 0,
     color: colors.text.primary,
   },
-  inputIcon: {
-    color: colors.primary.DEFAULT,
+  pickerTextPlaceholder: {
+    fontWeight: "400" as const,
+    color: colors.text.placeholder,
   },
-  errorText: {
-    fontSize: fontSize.md,
-    color: colors.error,
-    marginTop: spacing.xs,
-    marginLeft: spacing.xs,
-  },
-  // Swap Button
+  // Swap
   swapButtonContainer: {
     alignItems: "center" as const,
-    marginVertical: spacing.xs,
   },
-  swapButton: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.full,
-    backgroundColor: "#F0FDFA",
-    borderWidth: 1.5,
-    borderColor: "#99F6E4",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-    shadowColor: colors.primary.DEFAULT,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  // Package Size Selector
-  sizeSelector: {
+  // One-of-many tiles (size, package type)
+  tileGrid: {
     flexDirection: "row" as const,
     flexWrap: "wrap" as const,
-    gap: spacing.sm,
+    gap: 8,
   },
-  sizeOption: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border.DEFAULT,
-    backgroundColor: colors.white,
-    flexDirection: "column" as const,
+  tile: {
     alignItems: "center" as const,
     justifyContent: "center" as const,
-    position: "relative" as const,
-    gap: 2,
+    borderWidth: 1.5,
+    borderRadius: radius.tile,
   },
-  sizeOptionActive: {
-    backgroundColor: colors.primary.DEFAULT,
-    borderColor: colors.primary.DEFAULT,
+  sizeTile: {
+    flex: 1,
+    minHeight: 76,
+    gap: 4,
   },
-  sizeCheckBadge: {
+  sizeIconBox: {
+    height: 30,
+    alignItems: "center" as const,
+    justifyContent: "flex-end" as const,
+  },
+  sizeLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "700" as const,
+  },
+  typeTile: {
+    minHeight: 86,
+    gap: 6,
+    paddingHorizontal: 2,
+  },
+  typeBubble: {
+    width: 36,
+    height: 36,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    borderRadius: radius.pill,
+  },
+  typeLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600" as const,
+    textAlign: "center" as const,
+  },
+  tick: {
     position: "absolute" as const,
-    top: spacing.xs,
-    right: spacing.xs,
+    top: 5,
+    right: 5,
     width: 16,
     height: 16,
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.35)",
     alignItems: "center" as const,
     justifyContent: "center" as const,
+    borderRadius: radius.pill,
+    backgroundColor: palette.green,
   },
-  sizeOptionText: {
-    fontSize: fontSize.base,
-    fontWeight: "700",
-    color: colors.text.primary,
+  labelRow: {
+    flexDirection: "row" as const,
+    alignItems: "baseline" as const,
+    justifyContent: "space-between" as const,
+    gap: 12,
   },
-  sizeOptionTextActive: {
-    color: colors.white,
-  },
-  sizeDims: {
-    fontSize: fontSize.xs,
-    color: colors.text.placeholder,
-    textAlign: "center" as const,
-  },
-  sizeDimsActive: {
-    color: "rgba(255,255,255,0.8)",
-  },
-  sizeWeight: {
-    fontSize: fontSize.xs,
-    fontWeight: "600",
-    color: colors.text.muted,
-    textAlign: "center" as const,
-  },
-  sizeWeightActive: {
-    color: "rgba(255,255,255,0.9)",
-  },
-  // Date Time Row
+  // Date / time row
   row: {
     flexDirection: "row" as const,
-    gap: spacing.md,
+    gap: 12,
   },
   halfWidth: {
     flex: 1,
-  },
-  // Submit Button
-  submitButton: {
-    height: 56,
-    borderRadius: borderRadius.lg,
-    overflow: "hidden",
-    marginTop: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-  submitGradient: {
-    flex: 1,
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    gap: spacing.sm,
-  },
-  submitText: {
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
   },
 });

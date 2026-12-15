@@ -1,8 +1,9 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { StyleSheet, View } from "react-native";
+import { Button, Notice, Text } from "@/components/ui";
+import { colors, spacing, textStyles } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
 import { verificationApi } from "@/features/auth/services/verificationApi";
 
@@ -31,56 +32,60 @@ export function EmailVerificationBanner() {
   };
 
   return (
-    <View style={styles.banner}>
-      <MaterialIcons name="mark-email-unread" size={20} color="#B45309" />
-      <View style={styles.body}>
-        <Text style={styles.title}>Verify your email</Text>
-        <Text style={styles.subtitle}>
-          {resent
-            ? "Verification email sent — check your inbox."
-            : `Confirm ${user.email} to secure your account.`}
-        </Text>
-        <View style={styles.actions}>
-          <Pressable onPress={() => router.push("/verify-email")} hitSlop={6}>
-            <Text style={styles.actionPrimary}>Verify now</Text>
-          </Pressable>
-          {!resent && (
-            <Pressable onPress={handleResend} disabled={resending} hitSlop={6}>
-              <Text style={styles.actionSecondary}>
-                {resending ? "Sending…" : "Resend email"}
-              </Text>
-            </Pressable>
-          )}
-        </View>
+    <Notice
+      tone="warning"
+      icon={({ color, size }) => <MaterialIcons name="mark-email-unread" size={size} color={color} />}
+      style={styles.banner}
+    >
+      <Text style={styles.title}>Verify your email</Text>
+      <Text style={styles.subtitle}>
+        {resent
+          ? "Verification email sent — check your inbox."
+          : `Confirm ${user.email} to secure your account.`}
+      </Text>
+      <View style={styles.actions}>
+        <Button
+          variant="text"
+          size="sm"
+          flush
+          color={colors.warning}
+          label="Verify now"
+          onPress={() => router.push("/verify-email")}
+        />
+        {!resent && (
+          <Button
+            variant="text"
+            size="sm"
+            flush
+            color={colors.warning}
+            label={resending ? "Sending…" : "Resend email"}
+            accessibilityLabel="Resend email"
+            onPress={handleResend}
+            disabled={resending}
+          />
+        )}
       </View>
-    </View>
+    </Notice>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
-    flexDirection: "row",
-    gap: spacing.sm,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
-    padding: spacing.md,
-    borderRadius: borderRadius.lg,
-    backgroundColor: "#FFFBEB",
-    borderWidth: 1,
-    borderColor: "#FDE68A",
   },
-  body: { flex: 1, gap: 2 },
-  title: { fontSize: fontSize.base, fontWeight: "700", color: "#92400E" },
-  subtitle: { fontSize: fontSize.md, color: "#B45309" },
-  actions: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.xs },
-  actionPrimary: {
-    fontSize: fontSize.base,
+  title: {
+    ...textStyles.label,
     fontWeight: "700",
-    color: colors.primary.DEFAULT,
+    color: colors.warning,
   },
-  actionSecondary: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.text.light,
+  subtitle: {
+    ...textStyles.small,
+    color: colors.warning,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: spacing.lg,
+    marginTop: 2,
   },
 });

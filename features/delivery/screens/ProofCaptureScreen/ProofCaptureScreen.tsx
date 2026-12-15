@@ -1,18 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import React, { useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { borderRadius, colors, spacing } from "../../../../styles/common";
+import { Button, HeaderIconButton, IconBubble, Text } from "@/components/ui";
+import { colors, floatingShadow, radius, spacing, textStyles } from "@/styles/common";
 import { proofApi } from "../../services/proofApi";
 
 export function ProofCaptureScreen() {
@@ -66,59 +60,62 @@ export function ProofCaptureScreen() {
   if (!permission.granted) {
     return (
       <View style={[styles.center, { paddingTop: insets.top }]}>
-        <Ionicons name="camera-outline" size={64} color={colors.text.light} />
-        <Text style={styles.permissionTitle}>Camera Access Required</Text>
+        <IconBubble icon="camera-outline" size={64} iconSize={30} tone="neutral" />
+        <Text style={styles.permissionTitle}>Camera access required</Text>
         <Text style={styles.permissionDesc}>
           Allow camera access to photograph the delivered package as proof.
         </Text>
-        <TouchableOpacity
-          style={styles.permissionButton}
-          onPress={requestPermission}
-        >
-          <Text style={styles.permissionButtonText}>Allow Camera</Text>
-        </TouchableOpacity>
+        <Button label="Allow camera" onPress={requestPermission} style={styles.permissionButton} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
+      {/* The root bar is dark for white screens; over the camera its icons need to be light. */}
+      <StatusBar style="light" />
       <CameraView
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         facing="back"
       />
       <View style={styles.overlay}>
-        <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={24} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.title}>Delivery Photo</Text>
-          <View style={styles.backButton} />
+        <View style={[styles.topBar, { paddingTop: insets.top + spacing.lg }]}>
+          <View style={styles.backWrap}>
+            <HeaderIconButton icon="arrow-back" label="Go back" onPress={() => router.back()} />
+          </View>
+          <View style={styles.titlePill}>
+            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+              Delivery photo
+            </Text>
+          </View>
         </View>
 
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.xl }]}>
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 32 }]}>
           <Text style={styles.hint}>
             Photograph the delivered package as proof of delivery
           </Text>
-          <TouchableOpacity
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Take photo"
+            accessibilityState={{ disabled: uploading, busy: uploading }}
             style={styles.shutter}
             onPress={handleCapture}
             disabled={uploading}
-            activeOpacity={0.8}
           >
             {uploading ? (
-              <ActivityIndicator color={colors.primary.DEFAULT} />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <View style={styles.shutterInner} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </View>
     </View>
   );
 }
 
+// Literal colours are allowed here: they sit over the camera picture.
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000" },
   center: {
@@ -133,62 +130,72 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 10,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(0,0,0,0.4)",
+  backWrap: {
+    ...floatingShadow,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  // A view, not a clipped Text: overflow hidden would cut the shadow off on iOS.
+  titlePill: {
+    flexShrink: 1,
+    minHeight: 44,
     justifyContent: "center",
-    alignItems: "center",
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    ...floatingShadow,
   },
-  title: { fontSize: 17, fontWeight: "600", color: "#fff" },
-  bottomBar: { alignItems: "center", gap: spacing.lg },
+  title: {
+    ...textStyles.bodyStrong,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
+  },
+  bottomBar: {
+    alignItems: "center",
+    gap: 18,
+    paddingTop: 56,
+    paddingHorizontal: 24,
+    backgroundColor: "rgba(10,18,13,0.55)",
+  },
   hint: {
-    fontSize: 13,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "700",
     color: "#fff",
     textAlign: "center",
-    paddingHorizontal: spacing.xl,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    overflow: "hidden",
   },
   shutter: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.3)",
+    width: 76,
+    height: 76,
+    borderRadius: radius.pill,
     borderWidth: 4,
     borderColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
   },
   shutterInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: radius.pill,
     backgroundColor: "#fff",
   },
   permissionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.text.primary,
+    ...textStyles.h2,
+    marginTop: spacing.sm,
+    textAlign: "center",
   },
   permissionDesc: {
+    ...textStyles.small,
     fontSize: 14,
-    color: colors.text.secondary,
+    lineHeight: 20,
     textAlign: "center",
   },
   permissionButton: {
-    backgroundColor: colors.primary.DEFAULT,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    marginTop: spacing.sm,
+    alignSelf: "center",
+    marginTop: spacing.md,
   },
-  permissionButtonText: { color: "#fff", fontWeight: "700", fontSize: 14 },
 });

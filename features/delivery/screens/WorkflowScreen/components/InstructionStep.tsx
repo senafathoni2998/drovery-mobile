@@ -1,7 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { borderRadius, colors, spacing } from "@/styles/common";
+import { StyleSheet, View } from "react-native";
+import { DroneArt } from "@/components/ui";
+import { Text } from "@/components/ui/Text";
+import { colors, radius, textStyles } from "@/styles/common";
 import type { InstructionStepData } from "../../../workflow/types";
 
 interface Props {
@@ -10,31 +11,27 @@ interface Props {
 
 export function InstructionStep({ step }: Props) {
   return (
-    <View style={styles.container}>
-      <View style={[styles.iconWrapper, { backgroundColor: `${step.icon_color}18` }]}>
-        <Ionicons name={step.icon as any} size={48} color={step.icon_color} />
-      </View>
+    <View>
       <Text style={styles.instruction}>{step.instruction}</Text>
+      <View style={styles.art}>
+        <DroneArt width={220} payload="parcel" />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    gap: spacing.xxl,
-  },
-  iconWrapper: {
-    width: 96,
-    height: 96,
-    borderRadius: borderRadius.xxl,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   instruction: {
-    fontSize: 14,
-    color: colors.text.light,
-    lineHeight: 24,
-    textAlign: "center",
+    ...textStyles.body,
+    lineHeight: 22,
+    marginTop: 12,
+    color: colors.text.muted,
+  },
+  art: {
+    marginTop: 18,
+    paddingVertical: 14,
+    alignItems: "center",
+    borderRadius: radius.tile,
+    backgroundColor: colors.mint,
   },
 });

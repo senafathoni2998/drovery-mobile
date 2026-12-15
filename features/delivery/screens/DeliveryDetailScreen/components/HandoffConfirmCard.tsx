@@ -1,16 +1,8 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { borderRadius, colors, spacing } from "@/styles/common";
+import { Alert, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Button, Card, Text, TextField } from "@/components/ui";
+import { palette, textStyles } from "@/styles/common";
 import { ApiError } from "@/services/api/apiClient";
 import { deliveryApi } from "../../../services/deliveryApi";
 import {
@@ -102,21 +94,19 @@ export function HandoffConfirmCard({
     );
   };
 
-  const canSubmit = code.length === 6 && !submitting;
-
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <MaterialIcons name="lock-open" size={20} color={colors.primary.DEFAULT} />
-        <Text style={styles.title}>Confirm handoff</Text>
-      </View>
+    <Card>
+      <Text accessibilityRole="header" style={styles.title}>
+        Confirm handoff
+      </Text>
       <Text style={styles.helper}>
         Enter the 6-digit code to release your package. The drone is waiting at{" "}
         {toAddress}.
       </Text>
 
-      <TextInput
-        style={styles.input}
+      <TextField
+        containerStyle={styles.field}
+        style={styles.codeInput}
         value={code}
         onChangeText={handleChange}
         keyboardType="number-pad"
@@ -124,134 +114,76 @@ export function HandoffConfirmCard({
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
         placeholder="••••••"
-        placeholderTextColor={colors.text.placeholder}
         editable={!submitting}
+        error={error}
         accessibilityLabel="6-digit handoff code"
         accessibilityHint="Enter the code shared with your recipient to release the package"
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <View style={styles.caution}>
+        <Ionicons name="information-circle-outline" size={18} color={palette.inkMuted} />
+        <Text style={styles.cautionText}>
+          After several incorrect tries this delivery is locked and marked failed.
+        </Text>
+      </View>
 
-      <Text style={styles.caution}>
-        After several incorrect tries this delivery is locked and marked failed.
-      </Text>
-
-      <TouchableOpacity
-        style={[styles.button, !canSubmit && styles.buttonDisabled]}
+      <Button
+        label="Confirm handoff"
         onPress={handleConfirm}
-        disabled={!canSubmit}
-        accessibilityRole="button"
-        accessibilityLabel="Confirm handoff"
-        accessibilityState={{ disabled: !canSubmit, busy: submitting }}
-      >
-        <LinearGradient
-          colors={["#14B8A6", "#06B6D4"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.buttonGradient}
-        >
-          {submitting ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Confirm handoff</Text>
-          )}
-        </LinearGradient>
-      </TouchableOpacity>
+        disabled={code.length !== 6}
+        loading={submitting}
+        style={styles.confirm}
+      />
 
-      <TouchableOpacity
+      <Button
+        label="Forgot the code? Show mine"
+        variant="text"
+        size="sm"
         onPress={handleReveal}
-        accessibilityRole="button"
-        accessibilityLabel="Forgot the code? Show mine"
-      >
-        <Text style={styles.reveal}>Forgot the code? Show mine</Text>
-      </TouchableOpacity>
+        style={styles.reveal}
+      />
       {revealed ? <Text style={styles.revealed}>{revealed}</Text> : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.xxl,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
+  title: textStyles.h2,
   helper: {
-    fontSize: 13,
-    color: colors.text.light,
-    lineHeight: 18,
-    marginBottom: spacing.md,
+    ...textStyles.body,
+    marginTop: 8,
+    fontSize: 14,
+    lineHeight: 21,
+    color: palette.inkMuted,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    borderRadius: borderRadius.lg,
-    paddingVertical: 14,
-    fontSize: 22,
-    fontWeight: "700",
+  field: {
+    marginTop: 14,
+  },
+  codeInput: {
+    fontSize: 24,
+    fontWeight: "800",
     letterSpacing: 8,
     textAlign: "center",
-    color: colors.text.primary,
-  },
-  error: {
-    fontSize: 13,
-    color: "#E11D48",
-    marginTop: spacing.sm,
   },
   caution: {
-    fontSize: 12,
-    color: colors.text.placeholder,
-    marginTop: spacing.sm,
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
   },
-  button: {
-    borderRadius: borderRadius.lg,
-    overflow: "hidden",
-    marginTop: spacing.lg,
+  cautionText: {
+    ...textStyles.small,
+    flex: 1,
   },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonGradient: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-  },
-  buttonText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#fff",
+  confirm: {
+    marginTop: 16,
   },
   reveal: {
-    fontSize: 13,
-    color: colors.primary.DEFAULT,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: spacing.md,
+    alignSelf: "center",
+    marginTop: 4,
   },
   revealed: {
-    fontSize: 13,
-    color: colors.text.light,
+    ...textStyles.small,
     textAlign: "center",
-    marginTop: spacing.xs,
+    marginTop: 4,
   },
 });

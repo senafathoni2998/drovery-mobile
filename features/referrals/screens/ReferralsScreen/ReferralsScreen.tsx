@@ -1,43 +1,23 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
+import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
+import { ActivityIndicator, Share, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  ScrollView,
-  Share,
-  StyleSheet,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  IconBubble,
+  ScreenHeader,
+  ScreenScroll,
   Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+} from "@/components/ui";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReferrals } from "@/features/referrals/hooks/useReferrals";
-import type { ReferralItem, ReferralStatus } from "@/features/referrals/services/referralApi";
+import type { ReferralItem } from "@/features/referrals/services/referralApi";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const STATUS_META: Record<
-  ReferralStatus,
-  { label: string; bg: string; color: string; border: string; icon: keyof typeof Ionicons.glyphMap }
-> = {
-  PENDING: {
-    label: "Pending",
-    bg: "#FFFBEB",
-    color: "#B45309",
-    border: "#FDE68A",
-    icon: "time-outline",
-  },
-  REWARDED: {
-    label: "Rewarded",
-    bg: "#ECFDF5",
-    color: "#047857",
-    border: "#A7F3D0",
-    icon: "checkmark-circle-outline",
-  },
-};
 
 function formatMoney(amount: number, currency: string) {
   try {
@@ -54,9 +34,9 @@ function formatMoney(amount: number, currency: string) {
 function formatDate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US", {
-    month: "short",
+  return d.toLocaleDateString("en-GB", {
     day: "numeric",
+    month: "short",
     year: "numeric",
   });
 }
@@ -65,7 +45,6 @@ function formatDate(iso: string) {
 
 export function ReferralsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { data, loading, error, refetch } = useReferrals();
 
   const handleShare = async () => {
@@ -94,20 +73,8 @@ export function ReferralsScreen() {
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Refer & Earn</Text>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Refer and earn" onBack={() => router.back()} />
 
       {loading ? (
         <View style={s.center}>
@@ -115,93 +82,105 @@ export function ReferralsScreen() {
         </View>
       ) : error || !data ? (
         <View style={s.center}>
-          <MaterialIcons name="error-outline" size={48} color={colors.text.placeholder} />
-          <Text style={s.emptyTitle}>Couldn&apos;t load referrals</Text>
-          <Text style={s.emptySubtitle}>{error ?? "Something went wrong"}</Text>
-          <TouchableOpacity style={s.retryButton} onPress={refetch} activeOpacity={0.85}>
-            <MaterialIcons name="refresh" size={18} color={colors.primary.DEFAULT} />
-            <Text style={s.retryButtonText}>Try again</Text>
-          </TouchableOpacity>
+          <EmptyState
+            icon="alert-circle-outline"
+            title="Couldn't load referrals"
+            message={error ?? "Something went wrong"}
+            actionLabel="Try again"
+            onAction={refetch}
+            style={s.errorState}
+          />
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={[
-            s.scrollContent,
-            { paddingBottom: insets.bottom + spacing.xxxl },
-          ]}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ── Referral code card ── */}
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <LinearGradient
-              colors={["#0F766E", "#14B8A6"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={s.codeCard}
-            >
-              <View style={s.codeCardDecor} />
-              <Text style={s.codeLabel}>YOUR REFERRAL CODE</Text>
-              <TouchableOpacity
-                style={s.codeRow}
+        <ScreenScroll testID="referrals-scroll">
+          {/* ── Referral code panel ── */}
+          <Animated.View entering={FadeInDown.duration(400)} style={s.codeCard}>
+            <View pointerEvents="none" style={s.circleTop} />
+            <View pointerEvents="none" style={s.circleBottom} />
+            <Text accessibilityRole="header" style={s.codeLabel}>
+              Your referral code
+            </Text>
+            <Text style={s.codeValue}>{data.referralCode}</Text>
+            <View style={s.codeActions}>
+              <Button
+                label="Copy code"
+                variant="onPrimary"
+                size="md"
+                icon="copy-outline"
                 onPress={handleCopy}
-                activeOpacity={0.8}
-              >
-                <Text style={s.codeValue}>{data.referralCode}</Text>
-                <Ionicons name="copy-outline" size={20} color={colors.white} />
-              </TouchableOpacity>
-              <TouchableOpacity style={s.shareButton} onPress={handleShare} activeOpacity={0.85}>
-                <Ionicons name="share-social-outline" size={18} color={colors.primary.DEFAULT} />
-                <Text style={s.shareButtonText}>Share</Text>
-              </TouchableOpacity>
-            </LinearGradient>
+                style={s.codeButton}
+              />
+              <Button
+                label="Share"
+                variant="secondary"
+                size="md"
+                icon="share-social-outline"
+                color={colors.white}
+                onPress={handleShare}
+                style={[s.codeButton, s.shareButton]}
+              />
+            </View>
           </Animated.View>
 
           {/* ── Reward explainer ── */}
-          <Animated.View entering={FadeInDown.delay(80).duration(400)} style={s.rewardCard}>
-            <View style={s.rewardIcon}>
-              <MaterialIcons name="card-giftcard" size={22} color={colors.primary.DEFAULT} />
-            </View>
-            <View style={s.rewardTextWrap}>
-              <Text style={s.rewardTitle}>
-                Give{" "}
-                {formatMoney(data.rewardPerReferral.referee, data.rewardPerReferral.currency)}, get{" "}
-                {formatMoney(data.rewardPerReferral.referrer, data.rewardPerReferral.currency)}
-              </Text>
-              <Text style={s.rewardSubtitle}>
-                Your friend gets credit on their first delivery, and you&apos;re rewarded once they
-                complete it.
-              </Text>
-            </View>
+          <Animated.View entering={FadeInDown.delay(80).duration(400)}>
+            <Card style={s.rewardCard}>
+              <IconBubble
+                icon={({ color, size }) => (
+                  <MaterialIcons name="card-giftcard" size={size} color={color} />
+                )}
+                size={44}
+                iconSize={22}
+              />
+              <View style={s.rewardTextWrap}>
+                <Text style={s.rewardTitle}>
+                  Give{" "}
+                  {formatMoney(data.rewardPerReferral.referee, data.rewardPerReferral.currency)}, get{" "}
+                  {formatMoney(data.rewardPerReferral.referrer, data.rewardPerReferral.currency)}
+                </Text>
+                <Text style={s.rewardSubtitle}>
+                  Your friend gets credit on their first delivery, and you&apos;re rewarded once they
+                  complete it.
+                </Text>
+              </View>
+            </Card>
           </Animated.View>
 
           {/* ── Stats ── */}
           <Animated.View entering={FadeInDown.delay(160).duration(400)} style={s.statsRow}>
             <StatTile label="Total" value={data.stats.total} color={colors.text.primary} />
             <StatTile label="Pending" value={data.stats.pending} color={colors.warning} />
-            <StatTile label="Rewarded" value={data.stats.rewarded} color={colors.success} />
+            <StatTile label="Rewarded" value={data.stats.rewarded} color={colors.primary.dark} />
           </Animated.View>
 
           {/* ── Referral list ── */}
-          <Text style={s.sectionTitle}>Your invites</Text>
-          {data.referrals.length === 0 ? (
-            <Animated.View entering={FadeInDown.delay(240).duration(400)} style={s.emptyState}>
-              <MaterialIcons name="people-outline" size={48} color={colors.text.placeholder} />
-              <Text style={s.emptyTitle}>No referrals yet</Text>
-              <Text style={s.emptySubtitle}>
-                Share your code to start earning credit for every friend who joins.
-              </Text>
-            </Animated.View>
-          ) : (
-            data.referrals.map((item, index) => (
-              <Animated.View
-                key={item.id}
-                entering={FadeInRight.delay(240 + index * 60).duration(400)}
-              >
-                <ReferralRow item={item} />
+          <Card style={s.listCard}>
+            <Text accessibilityRole="header" style={s.sectionTitle}>
+              Your invites
+            </Text>
+            {data.referrals.length === 0 ? (
+              <Animated.View entering={FadeInDown.delay(240).duration(400)}>
+                <EmptyState
+                  icon={({ color, size }) => (
+                    <MaterialIcons name="people-outline" color={color} size={size} />
+                  )}
+                  title="No referrals yet"
+                  message="Share your code to start earning credit for every friend who joins."
+                  style={s.emptyState}
+                />
               </Animated.View>
-            ))
-          )}
-        </ScrollView>
+            ) : (
+              data.referrals.map((item, index) => (
+                <Animated.View
+                  key={item.id}
+                  entering={FadeInRight.delay(240 + index * 60).duration(400)}
+                >
+                  <ReferralRow item={item} first={index === 0} />
+                </Animated.View>
+              ))
+            )}
+          </Card>
+        </ScreenScroll>
       )}
     </View>
   );
@@ -220,18 +199,18 @@ function StatTile({ label, value, color }: { label: string; value: number; color
 
 // ── ReferralRow ───────────────────────────────────────────────────────────────
 
-function ReferralRow({ item }: { item: ReferralItem }) {
-  const meta = STATUS_META[item.status] ?? STATUS_META.PENDING;
+function ReferralRow({ item, first }: { item: ReferralItem; first: boolean }) {
+  const rewarded = item.status === "REWARDED";
   const name = item.refereeName?.trim() || "Invited friend";
   const initial = name.charAt(0).toUpperCase();
-  const dateIso = item.status === "REWARDED" && item.rewardedAt ? item.rewardedAt : item.createdAt;
-  const datePrefix = item.status === "REWARDED" && item.rewardedAt ? "Rewarded" : "Joined";
+  const dateIso = rewarded && item.rewardedAt ? item.rewardedAt : item.createdAt;
+  const datePrefix = rewarded && item.rewardedAt ? "Rewarded" : "Invited";
 
   return (
-    <View style={s.row}>
-      <View style={s.avatar}>
+    <View style={[s.row, !first && s.rowDivider]}>
+      <IconBubble size={40} tone="neutral">
         <Text style={s.avatarText}>{initial}</Text>
-      </View>
+      </IconBubble>
       <View style={s.rowBody}>
         <Text style={s.rowName} numberOfLines={1}>
           {name}
@@ -240,10 +219,11 @@ function ReferralRow({ item }: { item: ReferralItem }) {
           {datePrefix} {formatDate(dateIso)}
         </Text>
       </View>
-      <View style={[s.badge, { backgroundColor: meta.bg, borderColor: meta.border }]}>
-        <Ionicons name={meta.icon} size={13} color={meta.color} />
-        <Text style={[s.badgeText, { color: meta.color }]}>{meta.label}</Text>
-      </View>
+      {rewarded ? (
+        <Chip label="Rewarded" tone="success" icon="checkmark" style={s.rowChip} />
+      ) : (
+        <Chip label="Pending" tone="warning" style={s.rowChip} />
+      )}
     </View>
   );
 }
@@ -255,252 +235,149 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.lg,
-    gap: spacing.sm,
   },
-  scrollContent: {
-    padding: spacing.lg,
-    gap: spacing.md,
+  errorState: {
+    paddingTop: 0,
   },
-  // Code card
+  // Code panel
   codeCard: {
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    gap: spacing.md,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radius.sheet,
+    backgroundColor: palette.greenDark,
     overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
   },
-  codeCardDecor: {
+  circleTop: {
     position: "absolute",
-    right: -30,
-    bottom: -30,
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    right: -40,
+    top: -56,
+    width: 170,
+    height: 170,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    opacity: 0.09,
+  },
+  circleBottom: {
+    position: "absolute",
+    right: 60,
+    bottom: -84,
+    width: 150,
+    height: 150,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    opacity: 0.07,
   },
   codeLabel: {
-    fontSize: fontSize.xs,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: "600",
-    color: "rgba(255,255,255,0.7)",
-    letterSpacing: 1,
-  },
-  codeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
+    color: colors.text.onPrimaryMuted,
   },
   codeValue: {
-    fontSize: fontSize["3xl"],
+    marginTop: spacing.sm,
+    fontSize: 32,
+    lineHeight: 40,
     fontWeight: "800",
+    letterSpacing: 1.9,
     color: colors.white,
-    letterSpacing: 3,
+  },
+  codeActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: spacing.lg,
+  },
+  codeButton: {
+    flex: 1,
   },
   shareButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
+    backgroundColor: "transparent",
+    borderColor: colors.white,
   },
-  shareButtonText: {
-    fontSize: fontSize.base,
-    fontWeight: "700",
-    color: colors.primary.DEFAULT,
-  },
-  // Reward explainer
+  // Reward
   rewardCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.lg,
-  },
-  rewardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "#F0FDFA",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
   },
   rewardTextWrap: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
   },
-  rewardTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text.primary,
-  },
+  rewardTitle: textStyles.h2,
   rewardSubtitle: {
-    fontSize: fontSize.md,
-    color: colors.text.light,
-    lineHeight: 17,
+    ...textStyles.small,
+    marginTop: 4,
+    fontSize: 14,
+    lineHeight: 20,
   },
   // Stats
   statsRow: {
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: 10,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
   },
   statTile: {
     flex: 1,
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
     paddingVertical: spacing.md,
-    gap: spacing.xs,
+    paddingHorizontal: 14,
+    borderRadius: radius.tile,
+    backgroundColor: colors.white,
   },
   statValue: {
-    fontSize: fontSize["3xl"],
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "800",
   },
-  statLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: "600",
-    color: colors.text.light,
+  statLabel: textStyles.small,
+  // List
+  listCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    paddingBottom: 6,
   },
-  // Section
   sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text.primary,
-    marginTop: spacing.xs,
+    ...textStyles.h2,
+    marginBottom: 4,
   },
-  // Empty state
   emptyState: {
-    alignItems: "center",
-    paddingVertical: spacing.xxxl,
-    gap: spacing.sm,
+    paddingTop: 24,
   },
-  emptyTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    textAlign: "center",
-  },
-  retryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.primary.DEFAULT,
-    backgroundColor: "#F0FDFA",
-  },
-  retryButtonText: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
-  },
-  // Referral row
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.full,
-    backgroundColor: "#F0FDFA",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
   },
   avatarText: {
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.primary.DEFAULT,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
+    color: colors.text.primary,
+  },
+  rowChip: {
+    alignSelf: "center",
   },
   rowBody: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
   },
   rowName: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "700",
     color: colors.text.primary,
   },
-  rowDate: {
-    fontSize: fontSize.sm,
-    color: colors.text.light,
-  },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-  },
-  badgeText: {
-    fontSize: fontSize.xs,
-    fontWeight: "700",
-  },
+  rowDate: textStyles.small,
 });

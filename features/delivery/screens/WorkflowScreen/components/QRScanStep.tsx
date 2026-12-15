@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import React, { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { borderRadius, colors, spacing } from "@/styles/common";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Button, IconBubble, Text } from "@/components/ui";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import type { QRScanStepData } from "../../../workflow/types";
 
 interface Props {
@@ -44,50 +45,56 @@ export function QRScanStep({ step, onScanned }: Props) {
             <View style={[styles.corner, styles.cornerBL]} />
             <View style={[styles.corner, styles.cornerBR]} />
           </View>
-          <Text style={styles.cameraHint}>Point at the drone's QR code</Text>
+          <Text style={styles.cameraHint}>Point at the drone&apos;s QR code</Text>
         </View>
-        <TouchableOpacity
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
           style={styles.cancelScan}
           onPress={() => setScanning(false)}
         >
           <Ionicons name="close" size={20} color="#fff" />
           <Text style={styles.cancelScanText}>Cancel</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View>
       <Text style={styles.instruction}>{step.instruction}</Text>
 
       {scanned ? (
         // Success state
         <View style={styles.successBox}>
           <View style={styles.successIcon}>
-            <Ionicons name="checkmark-circle" size={40} color={colors.success} />
+            <Ionicons name="checkmark" size={28} color={palette.white} />
           </View>
-          <Text style={styles.successTitle}>QR Code Scanned!</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.successTitle}>
+            QR code scanned
+          </Text>
           <Text style={styles.successDesc}>
             Drone identity verified. Press the button below to continue.
           </Text>
-          <TouchableOpacity
-            style={styles.rescanButton}
+          <Button
+            label="Scan again"
+            variant="text"
+            size="sm"
             onPress={() => {
               setScanned(false);
               setScanning(true);
             }}
-          >
-            <Text style={styles.rescanText}>Scan Again</Text>
-          </TouchableOpacity>
+          />
         </View>
       ) : (
         // Idle state — prompt to scan
         <View style={styles.scanPrompt}>
-          <View style={styles.scanIconWrapper}>
-            <Ionicons name="qr-code-outline" size={52} color={colors.primary.DEFAULT} />
-          </View>
-          <TouchableOpacity
+          <IconBubble icon="qr-code-outline" size={88} iconSize={44} tone="mint" />
+          <Text style={styles.hint}>{step.hint}</Text>
+          <Button
+            label="Open scanner"
+            size="md"
+            icon="camera-outline"
             style={styles.scanButton}
             onPress={async () => {
               if (!permission?.granted) {
@@ -96,19 +103,7 @@ export function QRScanStep({ step, onScanned }: Props) {
               }
               setScanning(true);
             }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="camera-outline" size={18} color="#fff" />
-            <Text style={styles.scanButtonText}>Open Scanner</Text>
-          </TouchableOpacity>
-          <View style={styles.hintRow}>
-            <Ionicons
-              name="information-circle-outline"
-              size={14}
-              color={colors.text.placeholder}
-            />
-            <Text style={styles.hint}>{step.hint}</Text>
-          </View>
+          />
         </View>
       )}
     </View>
@@ -120,19 +115,17 @@ const CW = 18;
 const CB = 3;
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xl,
-  },
   instruction: {
-    fontSize: 14,
-    color: colors.text.light,
+    ...textStyles.body,
     lineHeight: 22,
-    textAlign: "center",
+    marginTop: 12,
+    color: colors.text.muted,
   },
-  // Camera view
+  // Camera view: literal colours are allowed over the camera picture.
   cameraContainer: {
     height: 300,
-    borderRadius: borderRadius.lg,
+    marginTop: 18,
+    borderRadius: radius.tile,
     overflow: "hidden",
     position: "relative",
   },
@@ -159,111 +152,76 @@ const styles = StyleSheet.create({
   cornerBR: { bottom: 0, right: 0, borderBottomWidth: CB, borderRightWidth: CB, borderBottomRightRadius: 4 },
   cameraHint: {
     color: "#fff",
-    fontSize: 13,
+    fontSize: 14,
+    fontWeight: "600",
     textAlign: "center",
     backgroundColor: "rgba(0,0,0,0.4)",
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
+    borderRadius: radius.pill,
     overflow: "hidden",
   },
   cancelScan: {
     position: "absolute",
-    top: spacing.md,
-    right: spacing.md,
+    top: spacing.sm,
+    right: spacing.sm,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
     backgroundColor: "rgba(0,0,0,0.5)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
   },
   cancelScanText: {
     color: "#fff",
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 14,
+    fontWeight: "600",
   },
   // Idle state
   scanPrompt: {
     alignItems: "center",
-    gap: spacing.xl,
-  },
-  scanIconWrapper: {
-    width: 96,
-    height: 96,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: colors.primary[50],
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  scanButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.primary.DEFAULT,
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    shadowColor: colors.primary.DEFAULT,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  scanButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#fff",
-  },
-  hintRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
+    marginTop: 18,
   },
   hint: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.text.placeholder,
-    lineHeight: 18,
+    marginTop: 12,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: "center",
+    color: colors.text.muted,
+  },
+  scanButton: {
+    alignSelf: "center",
+    marginTop: 14,
   },
   // Success state
   successBox: {
     alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: "#F0FDF4",
-    borderWidth: 1,
-    borderColor: "#BBF7D0",
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
+    marginTop: 18,
+    paddingTop: 18,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    borderRadius: radius.tile,
+    backgroundColor: colors.mint,
   },
   successIcon: {
-    marginBottom: spacing.xs,
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary.DEFAULT,
   },
   successTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#166534",
+    ...textStyles.h2,
+    marginTop: 12,
+    textAlign: "center",
   },
   successDesc: {
-    fontSize: 13,
-    color: "#15803D",
-    textAlign: "center",
+    marginTop: 4,
+    fontSize: 14,
     lineHeight: 20,
-  },
-  rescanButton: {
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: "#86EFAC",
-  },
-  rescanText: {
-    fontSize: 12,
-    color: "#16A34A",
-    fontWeight: "500",
+    textAlign: "center",
+    color: palette.ink,
   },
 });

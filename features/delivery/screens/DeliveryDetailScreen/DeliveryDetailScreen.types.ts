@@ -55,7 +55,7 @@ export const STEPS: Step[] = [
   {
     title: "Drone Arrived at Pickup Location",
     desc: "Drone arrived at pickup location, package is loaded into the drone storage.",
-    action: { label: "Load Package", workflowId: "load_package" },
+    action: { label: "Load package", workflowId: "load_package" },
   },
   {
     title: "Drone in Delivery",
@@ -64,7 +64,7 @@ export const STEPS: Step[] = [
   {
     title: "Drone Arrived at Drop-off Location",
     desc: "The drone has arrived at the destination and is preparing to drop off the package.",
-    action: { label: "Unload Package", workflowId: "unload_package" },
+    action: { label: "Unload package", workflowId: "unload_package" },
   },
   {
     title: "Drone Delivered",

@@ -1,14 +1,12 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect, useCallback } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { commonStyles, colors, spacing } from "../../../../styles/common";
+import { EmptyState, ScreenHeader } from "@/components/ui";
+import { commonStyles, colors } from "@/styles/common";
 import { failureReasonMessage, statusMeta } from "@/services/deliveryStatus";
 import { useDeliveries } from "../../hooks/useDeliveries";
 import { DeliveryCard } from "./components/DeliveryCard";
-import { EmptyState } from "./components/EmptyState";
 import { OrdersHeader } from "./components/OrdersHeader";
 import { Tabs } from "./components/Tabs";
 import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
@@ -21,8 +19,6 @@ import {
 
 // ==================== MAIN COMPONENT ====================
 export function OrdersScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const params = useLocalSearchParams<{ tab?: DeliveryStatus }>();
 
   // State
@@ -77,48 +73,49 @@ export function OrdersScreen() {
   };
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
+    <View style={commonStyles.container}>
+      {/* White header: title, search, sort and status tabs. ScreenHeader owns the top inset.
+          Raised above the list so the sort menu can overlap it. */}
+      <Animated.View entering={FadeIn.duration(500).springify()} style={styles.header}>
+        <ScreenHeader title="Delivery" hideBack />
+        <View style={styles.controls}>
+          <OrdersHeader
+            query={query}
+            sortBy={sortBy}
+            sortVisible={sortVisible}
+            onQueryChange={setQuery}
+            onToggleSort={() => setSortVisible(!sortVisible)}
+            onSelectSort={handleSortSelect}
+          />
+          <Tabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+        </View>
+      </Animated.View>
+
+      {/* List. The tab bar owns the bottom inset. */}
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <Animated.View entering={FadeIn.duration(500).springify()}>
-          <LinearGradient
-            colors={["#14B8A6", "#06B6D4"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={commonStyles.gradientHeader}
-          >
-            <OrdersHeader
-              query={query}
-              sortBy={sortBy}
-              sortVisible={sortVisible}
-              onQueryChange={setQuery}
-              onToggleSort={() => setSortVisible(!sortVisible)}
-              onSelectSort={handleSortSelect}
-            />
-          </LinearGradient>
-        </Animated.View>
-
-        {/* Tabs */}
-        <Tabs tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
-
-        {/* List */}
         <Animated.View
           entering={FadeInDown.delay(200).duration(500).springify()}
           style={styles.listContainer}
         >
           {loading ? (
-            <ActivityIndicator size="large" color={colors.primary.DEFAULT} style={{ marginTop: 40 }} />
+            <ActivityIndicator
+              size="large"
+              color={colors.primary.DEFAULT}
+              accessibilityLabel="Loading deliveries"
+              style={styles.spinner}
+            />
           ) : filteredItems.length > 0 ? (
             filteredItems.map((item) => (
               <DeliveryCard key={item.id} item={item} />
             ))
           ) : (
             <EmptyState
+              icon="cube-outline"
               title="No deliveries found"
-              message="Try changing your filter or search query"
+              message="Try another status or a different search."
             />
           )}
         </Animated.View>
@@ -128,12 +125,22 @@ export function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    zIndex: 10,
+    backgroundColor: colors.white,
+  },
+  controls: {
+    paddingHorizontal: 16,
+  },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: 16,
   },
   listContainer: {
-    paddingHorizontal: spacing.sm,
-    marginTop: spacing.md,
-    gap: spacing.sm,
+    marginHorizontal: 16,
+    marginTop: 12,
+    gap: 12,
+  },
+  spinner: {
+    marginTop: 40,
   },
 });

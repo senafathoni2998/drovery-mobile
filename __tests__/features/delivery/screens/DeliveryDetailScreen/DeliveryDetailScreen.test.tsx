@@ -1,0 +1,240 @@
+import React from 'react';
+import { Alert, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { DeliveryDetailScreen } from '@/features/delivery/screens/DeliveryDetailScreen/DeliveryDetailScreen';
+import { useDelivery } from '@/features/delivery/hooks/useDelivery';
+import { deliveryApi } from '@/features/delivery/services/deliveryApi';
+import { getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
+import { useRating } from '@/features/delivery/hooks/useRating';
+
+jest.mock('@/features/delivery/hooks/useDelivery', () => ({ useDelivery: jest.fn() }));
+jest.mock('@/features/delivery/hooks/useRating', () => ({ useRating: jest.fn() }));
+jest.mock('@/features/delivery/services/deliveryApi', () => ({
+  deliveryApi: { cancel: jest.fn(), reorder: jest.fn(), confirmHandoff: jest.fn() },
+}));
+jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
+  getHandoffCode: jest.fn(),
+  clearHandoffCode: jest.fn().mockResolvedValue(undefined),
+}));
+
+const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
+const refetch = jest.fn();
+
+const delivery = {
+  id: 'd-1',
+  trackingId: 'A3F9C1B2',
+  userId: 'u-1',
+  status: 'IN_TRANSIT',
+  failureReason: null,
+  fromAddress: 'Jl. Contoh Asal No. 21',
+  toAddress: 'Jl. Contoh Tujuan No. 7',
+  receiver: 'Raka Contoh',
+  packages: 'Aspirin (Healthcare)',
+  packageSize: 'Medium',
+  packageWeight: 0.7,
+  packageTypes: ['Healthcare'],
+  pickupDate: '2026-12-15',
+  pickupTime: '09:00',
+  estimatedDelivery: new Date(2026, 11, 15, 11, 0).toISOString(),
+  estimatedPrice: 14.53,
+  payment: { status: 'COMPLETED', amount: 14.53 },
+  proofOfDelivery: null,
+};
+
+function mockDelivery(overrides: Record<string, unknown> = {}, state: Record<string, unknown> = {}) {
+  (useDelivery as jest.Mock).mockReturnValue({
+    data: { ...delivery, ...overrides },
+    loading: false,
+    error: null,
+    refetch,
+    ...state,
+  });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (useRouter as jest.Mock).mockReturnValue(router);
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'd-1' });
+  (useRating as jest.Mock).mockReturnValue({
+    rating: null,
+    loading: false,
+    submitting: false,
+    error: null,
+    submit: jest.fn(),
+  });
+  (getHandoffCode as jest.Mock).mockResolvedValue(null);
+  refetch.mockResolvedValue(undefined);
+  mockDelivery();
+});
+
+afterEach(() => {
+  (useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 });
+});
+
+describe('DeliveryDetailScreen', () => {
+  // What the restyle introduces
+  it('shows the title as a header and the back button goes back', async () => {
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByRole('header', { name: 'Delivery detail' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the delivery summary card with status, id, package and arrival time', async () => {
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('In Transit')).toBeOnTheScreen();
+    expect(screen.getByText('ID A3F9C1B2')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Aspirin (Healthcare)' })).toBeOnTheScreen();
+    expect(screen.getByText('Arrives by')).toBeOnTheScreen();
+    expect(screen.getByText('11:00 AM')).toBeOnTheScreen();
+  });
+
+  it('opens the map from the summary card', async () => {
+    await render(<DeliveryDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Track on map' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/track-on-map', params: { id: 'd-1' } });
+  });
+
+  it('lists the status steps and describes only the current one', async () => {
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByRole('header', { name: 'Status' })).toBeOnTheScreen();
+    expect(screen.getByText('Pickup Scheduled')).toBeOnTheScreen();
+    expect(screen.getByText('Drone in Delivery')).toBeOnTheScreen();
+    expect(screen.getByText('Drone Delivered')).toBeOnTheScreen();
+    expect(screen.getByText('The drone is delivering the package to the drop-off point.')).toBeOnTheScreen();
+    expect(screen.queryByText('A drone has been dispatched and is heading to the pickup location.')).toBeNull();
+  });
+
+  it('shows the route and the detail rows', async () => {
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByRole('header', { name: 'Details' })).toBeOnTheScreen();
+    expect(screen.getByText('Jl. Contoh Asal No. 21')).toBeOnTheScreen();
+    expect(screen.getByText('Jl. Contoh Tujuan No. 7')).toBeOnTheScreen();
+    expect(screen.getByText('Sender')).toBeOnTheScreen();
+    expect(screen.getByText('You')).toBeOnTheScreen();
+    expect(screen.getByText('Receiver')).toBeOnTheScreen();
+    expect(screen.getByText('Raka Contoh')).toBeOnTheScreen();
+    expect(screen.getByText('Pickup date')).toBeOnTheScreen();
+    expect(screen.getByText('Estimated date')).toBeOnTheScreen();
+    expect(screen.getByText('Package')).toBeOnTheScreen();
+    expect(screen.getByText('Medium, 0.7 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Payment')).toBeOnTheScreen();
+    expect(screen.getByText('Paid')).toBeOnTheScreen();
+    expect(screen.getByText('$14.53')).toBeOnTheScreen();
+  });
+
+  // Behaviour that must survive
+  it('opens help and support from the contact button', async () => {
+    await render(<DeliveryDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Contact support' }));
+    expect(router.push).toHaveBeenCalledWith('/help-support');
+  });
+
+  it('starts the workflow of the current step with the delivery id, not the tracking id', async () => {
+    mockDelivery({ status: 'PICKUP_IN_PROGRESS' });
+    await render(<DeliveryDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Load package' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/workflow',
+      params: { workflowId: 'load_package', deliveryId: 'd-1' },
+    });
+  });
+
+  it('asks before canceling and cancels only after the owner confirms', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    (deliveryApi.cancel as jest.Mock).mockResolvedValue(undefined);
+    mockDelivery({ status: 'PENDING' });
+    await render(<DeliveryDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel delivery' }));
+    expect(alert).toHaveBeenCalledWith(
+      'Cancel delivery?',
+      'This will cancel the delivery and recall the drone. This cannot be undone.',
+      expect.any(Array),
+    );
+    expect(deliveryApi.cancel).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => Promise<void> }[];
+    await act(async () => {
+      await buttons.find((b) => b.text === 'Cancel delivery')!.onPress!();
+    });
+    expect(deliveryApi.cancel).toHaveBeenCalledWith('d-1');
+    expect(refetch).toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it('offers to order again once the delivery is settled and opens the new one', async () => {
+    (deliveryApi.reorder as jest.Mock).mockResolvedValue({ id: 'd-2' });
+    mockDelivery({ status: 'DELIVERED' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryByRole('button', { name: 'Cancel delivery' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Order again' }));
+    await waitFor(() => expect(deliveryApi.reorder).toHaveBeenCalledWith('d-1'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-2' } }),
+    );
+  });
+
+  it('confirms the handoff with the typed code while the drone waits for the recipient', async () => {
+    (deliveryApi.confirmHandoff as jest.Mock).mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockDelivery({ status: 'AWAITING_HANDOFF' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryByRole('button', { name: 'Unload package' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '482913');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm handoff' }));
+    await waitFor(() => expect(deliveryApi.confirmHandoff).toHaveBeenCalledWith('d-1', '482913'));
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+    alert.mockRestore();
+  });
+
+  // States the artboard omits
+  it('shows a spinner and no content while loading', async () => {
+    mockDelivery({}, { data: null, loading: true });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryByText('Status')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Contact support' })).toBeNull();
+  });
+
+  it('shows the error and the id when the delivery cannot be loaded', async () => {
+    mockDelivery({}, { data: null, error: 'Network down' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('Network down')).toBeOnTheScreen();
+    expect(screen.getByText('id: d-1')).toBeOnTheScreen();
+  });
+
+  it('explains why a delivery failed', async () => {
+    mockDelivery({ status: 'DELIVERY_FAILED', failureReason: 'WEATHER_ABORT' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('The flight was aborted due to unsafe weather.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Unload package' })).toBeNull();
+  });
+
+  it('shows the proof of delivery with its details and the photo button', async () => {
+    mockDelivery({
+      status: 'DELIVERED',
+      proofOfDelivery: {
+        id: 'p-1',
+        deliveryId: 'd-1',
+        photoUrl: 'https://example.test/proof.jpg',
+        recipientName: 'Raka Contoh',
+        lat: null,
+        lng: null,
+        notes: 'Left at the door',
+        capturedAt: new Date(2026, 11, 15, 11, 5).toISOString(),
+      },
+    });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('Proof of Delivery')).toBeOnTheScreen();
+    expect(screen.getByText('Received by Raka Contoh')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Take delivery photo' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/capture-proof', params: { id: 'd-1' } });
+  });
+
+  it('keeps the last button clear of the navigation bar', async () => {
+    (useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 0, bottom: 24, left: 0, right: 0 });
+    await render(<DeliveryDetailScreen />);
+    const scroll = screen.getByTestId('delivery-detail-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(48);
+  });
+});

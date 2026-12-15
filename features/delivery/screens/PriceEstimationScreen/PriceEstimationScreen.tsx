@@ -1,6 +1,5 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { colors, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -9,12 +8,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
-import Animated, { FadeInDown, FadeInUp } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomBar, Button, Card, Text } from "@/components/ui";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import {
   FormHeader,
   FormSection,
@@ -29,10 +26,7 @@ import type { PackageType } from "../CreateDeliveryScreen/CreateDeliveryScreen.t
 import { MAX_WEIGHT_KG } from "../CreateDeliveryScreen/validators";
 import { pricingApi } from "../../services/pricingApi";
 import type { PriceEstimate } from "@/services/api/types";
-import {
-  WEIGHT_RATE,
-  type PriceEstimationFormData,
-} from "./pricing";
+import type { PriceEstimationFormData } from "./pricing";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -52,7 +46,6 @@ const PACKAGE_SIZES = ["Small", "Medium", "Large", "XL"] as const;
 
 export function PriceEstimationScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   const { control, getValues, setValue } = useForm<PriceEstimationFormData>({
     defaultValues: {
@@ -118,7 +111,6 @@ export function PriceEstimationScreen() {
   // picked, which is what let the local fallback's distance-free total render as if
   // it were a real quote.
   const hasEstimate = !!watched.packageSize && breakdown !== null;
-  const [priceBarHeight, setPriceBarHeight] = useState(80);
 
   const handleCreateDelivery = () => {
     router.push({
@@ -141,54 +133,56 @@ export function PriceEstimationScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[s.root, { paddingTop: insets.top }]}
+      style={formStyles.screen}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      <FormHeader title="Price estimate" onBack={() => router.back()} />
+
       <ScrollView
-        contentContainerStyle={[
-          formStyles.scrollContent,
-          { paddingBottom: priceBarHeight + spacing.md },
-        ]}
+        contentContainerStyle={[formStyles.formCard, formStyles.scrollContent]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <FormHeader title="Price Estimation" onBack={() => router.back()} />
-
         <Animated.View
           entering={FadeInDown.delay(100).duration(500)}
-          style={formStyles.formCard}
+          style={s.cards}
         >
-          {/* Location */}
-          <FormSection title="Location" icon="location-on">
-            <Controller
-              control={control}
-              name="from"
-              render={({ field: { onChange, value } }) => (
-                <LocationPickerField
-                  label="From"
-                  placeholder="Select pickup location"
-                  value={value}
-                  onChange={onChange}
-                />
-              )}
-            />
-            <SwapButton onPress={handleSwap} />
-            <Controller
-              control={control}
-              name="to"
-              render={({ field: { onChange, value } }) => (
-                <LocationPickerField
-                  label="To"
-                  placeholder="Select destination"
-                  value={value}
-                  onChange={onChange}
-                />
-              )}
-            />
+          {/* Route */}
+          <FormSection title="Route" action={<SwapButton onPress={handleSwap} />}>
+            <View>
+              <Controller
+                control={control}
+                name="from"
+                render={({ field: { onChange, value } }) => (
+                  <LocationPickerField
+                    kind="pickup"
+                    label="Pickup"
+                    modalTitle="Pickup location"
+                    placeholder="Select pickup location"
+                    value={value}
+                    onChange={onChange}
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="to"
+                render={({ field: { onChange, value } }) => (
+                  <LocationPickerField
+                    kind="dropoff"
+                    label="Drop-off"
+                    modalTitle="Drop-off location"
+                    placeholder="Select destination"
+                    value={value}
+                    onChange={onChange}
+                  />
+                )}
+              />
+            </View>
           </FormSection>
 
           {/* Package */}
-          <FormSection title="Package" icon="inventory-2">
+          <FormSection title="Package">
             <Controller
               control={control}
               name="packageSize"
@@ -221,8 +215,7 @@ export function PriceEstimationScreen() {
                 fieldState: { error },
               }) => (
                 <InputField
-                  label="Package Weight"
-                  icon="scale"
+                  label="Package weight"
                   placeholder={
                     watched.packageSize
                       ? `Enter weight (max ${MAX_WEIGHT_KG[watched.packageSize ?? ""]} kg)`
@@ -233,18 +226,17 @@ export function PriceEstimationScreen() {
                   onChangeText={onChange}
                   onBlur={onBlur}
                   keyboardType="decimal-pad"
+                  suffix="kg"
                 />
               )}
             />
-          </FormSection>
-
-          {/* Package Types */}
-          <FormSection title="Package Type" icon="category">
             <Controller
               control={control}
               name="packageTypes"
               render={({ field: { onChange, value } }) => (
                 <PackageTypeSelector
+                  label="Package type"
+                  hint="Choose all that apply"
                   types={PACKAGE_TYPES}
                   selected={value}
                   onSelect={(typeId) => {
@@ -257,75 +249,56 @@ export function PriceEstimationScreen() {
               )}
             />
           </FormSection>
+
+          {/* Estimated price */}
+          {hasEstimate && (
+            <Card>
+              <Text accessibilityRole="header" style={formStyles.sectionTitle}>
+                Estimated price
+              </Text>
+              <View style={s.breakdownRows}>
+                <BreakdownRow label="Base fee" value={breakdown.baseFee} />
+                <BreakdownRow
+                  label={`Size, ${watched.packageSize}`}
+                  value={breakdown.sizeFee}
+                />
+                {breakdown.weightFee > 0 && (
+                  <BreakdownRow
+                    label={`Weight, ${watched.packageWeight} kg`}
+                    value={breakdown.weightFee}
+                  />
+                )}
+                {breakdown.typeFee > 0 && (
+                  <BreakdownRow
+                    label="Type surcharge"
+                    value={breakdown.typeFee}
+                  />
+                )}
+                {distanceFee > 0 && (
+                  <BreakdownRow
+                    label={`Distance, ${distanceKm.toFixed(2)} km`}
+                    value={distanceFee}
+                  />
+                )}
+              </View>
+            </Card>
+          )}
         </Animated.View>
       </ScrollView>
 
-      {/* ── Price breakdown bar ── */}
-      <Animated.View
-        entering={FadeInUp.delay(200).duration(400)}
-        style={[s.priceBar, { paddingBottom: insets.bottom + spacing.md }]}
-        onLayout={(e) => setPriceBarHeight(e.nativeEvent.layout.height)}
-      >
+      {/* ── Total and main action ── */}
+      <BottomBar>
         {hasEstimate ? (
           <>
-            <View style={s.breakdownRows}>
-              <BreakdownRow label="Base fee" value={breakdown.baseFee} />
-              <BreakdownRow
-                label={`Size (${watched.packageSize})`}
-                value={breakdown.sizeFee}
-              />
-              {breakdown.weightFee > 0 && (
-                <BreakdownRow
-                  label={`Weight (${watched.packageWeight} kg × $${WEIGHT_RATE})`}
-                  value={breakdown.weightFee}
-                />
-              )}
-              {breakdown.typeFee > 0 && (
-                <BreakdownRow
-                  label="Type surcharge"
-                  value={breakdown.typeFee}
-                />
-              )}
-              {distanceFee > 0 && (
-                <BreakdownRow
-                  label={`Distance (${distanceKm.toFixed(1)} km)`}
-                  value={distanceFee}
-                />
-              )}
-              <View style={s.totalDivider} />
-              <View style={s.totalRow}>
-                <Text style={s.totalLabel}>Estimated Total</Text>
-                <Text style={s.totalValue}>${breakdown.total.toFixed(2)}</Text>
-              </View>
+            <View style={s.totalBox}>
+              <Text style={textStyles.small}>Estimated total</Text>
+              <Text style={s.totalValue}>${breakdown.total.toFixed(2)}</Text>
             </View>
-
-            <LinearGradient
-              colors={["#F0FDFA", "#E0F2FE"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={s.totalBadge}
-            >
-              <MaterialIcons
-                name="payments"
-                size={20}
-                color={colors.primary.DEFAULT}
-              />
-              <Text style={s.totalBadgeText}>
-                ${breakdown.total.toFixed(2)}
-              </Text>
-            </LinearGradient>
-            <TouchableOpacity
-              style={s.createButton}
+            <Button
+              label="Create delivery"
+              style={formStyles.submit}
               onPress={handleCreateDelivery}
-              activeOpacity={0.85}
-            >
-              <MaterialIcons
-                name="local-shipping"
-                size={18}
-                color={colors.white}
-              />
-              <Text style={s.createButtonText}>Create Delivery</Text>
-            </TouchableOpacity>
+            />
           </>
         ) : (
           <View style={s.emptyEstimate}>
@@ -339,7 +312,7 @@ export function PriceEstimationScreen() {
             </Text>
           </View>
         )}
-      </Animated.View>
+      </BottomBar>
     </KeyboardAvoidingView>
   );
 }
@@ -358,102 +331,48 @@ function BreakdownRow({ label, value }: { label: string; value: number }) {
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  priceBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: colors.white,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    paddingTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 12,
-    gap: spacing.md,
+  cards: {
+    gap: 12,
   },
   breakdownRows: {
-    gap: spacing.xs,
+    gap: 8,
+    marginTop: 12,
   },
   breakdownRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: 16,
   },
   breakdownLabel: {
-    fontSize: fontSize.base,
-    color: colors.text.secondary,
+    ...textStyles.label,
+    flexShrink: 1,
+    fontWeight: "400",
+    color: colors.text.muted,
   },
   breakdownValue: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.text.primary,
+    ...textStyles.label,
+    textAlign: "right",
   },
-  totalDivider: {
-    height: 1,
-    backgroundColor: colors.border.light,
-    marginVertical: spacing.xs,
-  },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  totalLabel: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.text.primary,
+  totalBox: {
+    minWidth: 84,
   },
   totalValue: {
-    fontSize: fontSize["2xl"],
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "800",
     color: colors.text.primary,
   },
-  totalBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
-  },
-  totalBadgeText: {
-    fontSize: fontSize["2xl"],
-    fontWeight: "800",
-    color: colors.primary.DEFAULT,
-  },
   emptyEstimate: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
+    gap: 8,
+    minHeight: 52,
   },
   emptyEstimateText: {
-    fontSize: fontSize.base,
-    color: colors.text.placeholder,
-  },
-  createButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.primary.DEFAULT,
-    borderRadius: borderRadius.lg,
-    paddingVertical: spacing.md,
-  },
-  createButtonText: {
-    fontSize: fontSize.base,
-    fontWeight: "700",
-    color: colors.white,
+    ...textStyles.small,
+    flexShrink: 1,
   },
 });

@@ -1,24 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
+  Button,
+  EmptyState,
+  IconBubble,
+  ScreenHeader,
+  ScreenScroll,
   Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  borderRadius,
-  colors,
-  commonStyles,
-  fontSize,
-  spacing,
-} from "@/styles/common";
+} from "@/components/ui";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { useNotifications } from "../../hooks/useNotifications";
 import type { ApiNotification } from "@/services/api/types";
 
@@ -26,60 +18,66 @@ function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins} min ago`;
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return `${days} day${days !== 1 ? "s" : ""} ago`;
   return new Date(dateStr).toLocaleDateString();
 }
 
 function NotificationItem({
   item,
+  first,
   onPress,
 }: {
   item: ApiNotification;
+  first: boolean;
   onPress: (id: string) => void;
 }) {
   return (
-    <TouchableOpacity
-      style={[styles.notifCard, !item.read && styles.notifCardUnread]}
+    <Pressable
+      accessibilityRole="button"
+      // A label on the dot would not be announced from inside the button, so
+      // "Unread" is part of the row's own label. Read rows keep their derived name.
+      accessibilityLabel={
+        item.read
+          ? undefined
+          : `Unread. ${item.title}. ${item.body}. ${timeAgo(item.createdAt)}`
+      }
+      style={[styles.row, !first && styles.rowDivider, !item.read && styles.rowUnread]}
       onPress={() => onPress(item.id)}
-      activeOpacity={0.7}
     >
-      <View
-        style={[
-          styles.iconCircle,
-          { backgroundColor: item.read ? "#F1F5F9" : "#CCFBF1" },
-        ]}
-      >
-        <Ionicons
-          name="notifications"
-          size={20}
-          color={item.read ? colors.text.light : colors.primary.DEFAULT}
-        />
-      </View>
-      <View style={styles.notifContent}>
-        <View style={styles.notifHeader}>
+      <IconBubble
+        icon="notifications-outline"
+        size={40}
+        iconSize={20}
+        tone={item.read ? "neutral" : "mint"}
+      />
+      <View style={styles.content}>
+        <View style={styles.titleRow}>
           <Text
-            style={[styles.notifTitle, !item.read && styles.notifTitleUnread]}
+            style={[styles.title, !item.read && styles.titleUnread]}
             numberOfLines={1}
           >
             {item.title}
           </Text>
-          <Text style={styles.notifTime}>{timeAgo(item.createdAt)}</Text>
+          <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
         </View>
-        <Text style={styles.notifBody} numberOfLines={2}>
+        <Text style={styles.body} numberOfLines={2}>
           {item.body}
         </Text>
       </View>
-      {!item.read && <View style={styles.unreadDot} />}
-    </TouchableOpacity>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.dotSlot, !item.read && styles.unreadDot]}
+      />
+    </Pressable>
   );
 }
 
 export function NotificationScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data, loading, refetch, markAsRead, markAllAsRead } =
     useNotifications();
@@ -93,229 +91,128 @@ export function NotificationScreen() {
   const unreadCount = data.filter((n) => !n.read).length;
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <Animated.View entering={FadeIn.duration(500).springify()}>
-        <LinearGradient
-          colors={["#14B8A6", "#06B6D4"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={commonStyles.gradientHeader}
-        >
-          <View style={styles.headerRow}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              style={commonStyles.iconContainerSm}
-            >
-              <Ionicons name="arrow-back" size={22} color="#fff" />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>Notifications</Text>
-            {unreadCount > 0 ? (
-              <TouchableOpacity
-                onPress={markAllAsRead}
-                style={styles.markAllBtn}
-              >
-                <Text style={styles.markAllText}>Read all</Text>
-              </TouchableOpacity>
-            ) : (
-              <View style={{ width: 60 }} />
-            )}
-          </View>
-          {unreadCount > 0 && (
-            <Text style={styles.headerSub}>
-              {unreadCount} unread notification{unreadCount !== 1 ? "s" : ""}
-            </Text>
-          )}
-          <View style={styles.headerBlur} />
-        </LinearGradient>
-      </Animated.View>
+    <View style={styles.root}>
+      <ScreenHeader
+        title="Notifications"
+        onBack={() => router.back()}
+        right={
+          unreadCount > 0 ? (
+            <Button
+              variant="text"
+              size="sm"
+              label="Read all"
+              color={palette.greenDark}
+              onPress={markAllAsRead}
+            />
+          ) : undefined
+        }
+      />
 
-      {/* Content */}
       {loading ? (
         <ActivityIndicator
           size="large"
           color={colors.primary.DEFAULT}
-          style={{ marginTop: 60 }}
+          style={styles.spinner}
         />
       ) : data.length === 0 ? (
-        <Animated.View
-          entering={FadeInDown.delay(200).duration(500).springify()}
-          style={styles.emptyContainer}
-        >
-          <View style={styles.emptyIcon}>
-            <Ionicons
-              name="notifications-off-outline"
-              size={48}
-              color={colors.text.placeholder}
-            />
-          </View>
-          <Text style={styles.emptyTitle}>No notifications yet</Text>
-          <Text style={styles.emptyMessage}>
-            You'll see delivery updates and alerts here
-          </Text>
+        <Animated.View entering={FadeInDown.delay(200).duration(500)}>
+          <EmptyState
+            icon="notifications-off-outline"
+            title="No notifications yet"
+            message="You'll see delivery updates and alerts here"
+          />
         </Animated.View>
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScreenScroll testID="notifications-scroll">
+          <Text accessibilityRole="summary" style={styles.summary}>
+            {unreadCount > 0
+              ? `${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
+              : "You're all caught up"}
+          </Text>
           <Animated.View
-            entering={FadeInDown.delay(200).duration(500).springify()}
-            style={styles.listWrapper}
+            entering={FadeInDown.delay(200).duration(500)}
+            style={styles.list}
           >
-            {data.map((item) => (
+            {data.map((item, index) => (
               <NotificationItem
                 key={item.id}
                 item={item}
+                first={index === 0}
                 onPress={markAsRead}
               />
             ))}
           </Animated.View>
-        </ScrollView>
+        </ScreenScroll>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Header
-  headerRow: {
+  root: { flex: 1, backgroundColor: colors.background },
+  spinner: { marginTop: 60 },
+  summary: {
+    ...textStyles.label,
+    color: colors.text.muted,
+    marginTop: 14,
+    marginHorizontal: 20,
+  },
+  list: {
+    marginTop: 10,
+    marginHorizontal: spacing.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
+    overflow: "hidden",
+  },
+  row: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#fff",
-  },
-  headerSub: {
-    fontSize: fontSize.md,
-    color: "rgba(255,255,255,0.85)",
-    textAlign: "center",
-    marginTop: spacing.sm,
-  },
-  markAllBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    borderRadius: borderRadius.sm,
-  },
-  markAllText: {
-    fontSize: fontSize.md,
-    fontWeight: "600",
-    color: "#fff",
-  },
-  headerBlur: {
-    position: "absolute",
-    right: -48,
-    top: -48,
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-  },
-
-  // List
-  listContent: {
-    paddingBottom: 100,
-  },
-  listWrapper: {
+    alignItems: "flex-start",
+    gap: spacing.md,
+    paddingVertical: 14,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+    backgroundColor: colors.white,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
+  },
+  rowUnread: {
+    backgroundColor: palette.mintSoft,
+  },
+  content: { flex: 1, minWidth: 0 },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
     gap: spacing.sm,
   },
-
-  // Notification Card
-  notifCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  notifCardUnread: {
-    backgroundColor: "#F0FDFA",
-    borderColor: "#CCFBF1",
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: spacing.md,
-  },
-  notifContent: {
+  title: {
     flex: 1,
-  },
-  notifHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  notifTitle: {
-    fontSize: fontSize.base,
-    fontWeight: "500",
-    color: colors.text.secondary,
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  notifTitleUnread: {
-    fontWeight: "700",
-    color: colors.text.primary,
-  },
-  notifTime: {
-    fontSize: fontSize.xs,
-    color: colors.text.light,
-  },
-  notifBody: {
-    fontSize: fontSize.md,
-    color: colors.text.muted,
-    lineHeight: 18,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary.DEFAULT,
-    marginLeft: spacing.sm,
-  },
-
-  // Empty state
-  emptyContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.xxl,
-    marginTop: 80,
-  },
-  emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#F1F5F9",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: spacing.lg,
-  },
-  emptyTitle: {
-    fontSize: fontSize["2xl"],
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: "600",
     color: colors.text.primary,
-    marginBottom: spacing.sm,
   },
-  emptyMessage: {
-    fontSize: fontSize.base,
-    color: colors.text.light,
-    textAlign: "center",
+  titleUnread: { fontWeight: "800" },
+  time: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.text.muted,
+  },
+  body: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.text.muted,
+  },
+  // Always drawn, so the times line up in read and unread rows alike.
+  dotSlot: {
+    width: 10,
+    height: 10,
+    marginTop: 6,
+    borderRadius: radius.pill,
+  },
+  unreadDot: {
+    backgroundColor: palette.greenGraphic,
   },
 });

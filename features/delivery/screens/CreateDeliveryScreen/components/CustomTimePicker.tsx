@@ -1,15 +1,16 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { colors, commonStyles, radius, selectionColors } from "@/styles/common";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { Button, Text } from "@/components/ui";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 
 import {
@@ -61,6 +62,7 @@ export function CustomTimePicker({
   onConfirm,
   onCancel,
 }: Props) {
+  const insets = useSafeAreaInsets();
   const init = parse(value);
   const [hIdx, setHIdx] = useState(init.h);
   const [mIdx, setMIdx] = useState(init.m);
@@ -99,21 +101,28 @@ export function CustomTimePicker({
 
   return (
     <Modal visible={visible} transparent animationType="none">
-      <View style={ts.overlay}>
+      <View style={commonStyles.scrim}>
         <Animated.View
           entering={SlideInDown}
           exiting={SlideOutDown}
-          style={ts.sheet}
+          style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
         >
+          <View style={commonStyles.sheetHandle} />
+
           {/* Header */}
           <View style={ts.headerBar}>
-            <TouchableOpacity onPress={onCancel}>
-              <Text style={ts.cancel}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={ts.title}>Select Time</Text>
-            <TouchableOpacity onPress={handleConfirm}>
-              <Text style={ts.done}>Done</Text>
-            </TouchableOpacity>
+            <Button
+              label="Cancel"
+              variant="text"
+              size="sm"
+              flush
+              color={colors.text.muted}
+              onPress={onCancel}
+            />
+            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
+              Select time
+            </Text>
+            <Button label="Done" variant="text" size="sm" flush onPress={handleConfirm} />
           </View>
 
           {/* Pickers row */}
@@ -136,22 +145,25 @@ export function CustomTimePicker({
 
             {/* AM / PM toggle */}
             <View style={ts.ampm}>
-              {(["AM", "PM"] as const).map((p) => (
-                <TouchableOpacity
-                  key={p}
-                  style={[ts.ampmBtn, isAm === (p === "AM") && ts.ampmActive]}
-                  onPress={() => setIsAm(p === "AM")}
-                >
-                  <Text
+              {(["AM", "PM"] as const).map((p) => {
+                const active = isAm === (p === "AM");
+                const paint = selectionColors(active);
+                return (
+                  <Pressable
+                    key={p}
+                    accessibilityRole="radio"
+                    accessibilityLabel={p}
+                    accessibilityState={{ checked: active }}
                     style={[
-                      ts.ampmTxt,
-                      isAm === (p === "AM") && ts.ampmTxtActive,
+                      ts.ampmBtn,
+                      { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor },
                     ]}
+                    onPress={() => setIsAm(p === "AM")}
                   >
-                    {p}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text style={[ts.ampmTxt, { color: paint.color }]}>{p}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         </Animated.View>
@@ -188,41 +200,15 @@ const Roller = React.forwardRef<
 });
 
 const ts = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    paddingBottom: 32,
-  },
   headerBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  cancel: { fontSize: fontSize.base, color: colors.text.muted },
-  done: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
+    marginBottom: 8,
   },
   pickerRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.xl,
   },
   rollersContainer: {
     flex: 1,
@@ -230,47 +216,43 @@ const ts = StyleSheet.create({
     alignItems: "center",
     position: "relative",
   },
+  // The selected row: mint fill, green border.
   band: {
     position: "absolute",
     left: 0,
     right: 0,
     top: ITEM_H * PAD,
     height: ITEM_H,
-    backgroundColor: "#F0FDFA",
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
+    backgroundColor: colors.mint,
+    borderRadius: radius.tile,
+    borderWidth: 1.5,
+    borderColor: colors.primary.DEFAULT,
     zIndex: -1,
   },
   colon: {
     fontSize: 32,
     fontWeight: "700",
     color: colors.text.primary,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: 4,
     alignSelf: "center",
   },
   ampm: {
-    marginLeft: spacing.md,
-    gap: spacing.sm,
+    marginLeft: 12,
+    gap: 8,
   },
   ampmBtn: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
+    minWidth: 64,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: radius.tile,
+    borderWidth: 1.5,
     alignItems: "center",
-  },
-  ampmActive: {
-    backgroundColor: colors.primary.DEFAULT,
-    borderColor: colors.primary.DEFAULT,
+    justifyContent: "center",
   },
   ampmTxt: {
-    fontSize: fontSize.md,
-    fontWeight: "600",
-    color: colors.text.secondary,
+    fontSize: 15,
+    fontWeight: "700",
   },
-  ampmTxtActive: { color: colors.white },
   roller: {
     height: PICKER_H,
     flex: 1,
@@ -281,7 +263,7 @@ const ts = StyleSheet.create({
     justifyContent: "center",
   },
   rollerTxt: {
-    fontSize: fontSize["3xl"],
+    fontSize: 20,
     fontWeight: "600",
     color: colors.text.primary,
   },

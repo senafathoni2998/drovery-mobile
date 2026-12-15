@@ -1,50 +1,45 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  borderRadius,
-  colors,
-  commonStyles,
-  spacing,
-} from "../../../../styles/common";
+  Button,
+  Card,
+  IconBubble,
+  InlineError,
+  Notice,
+  ScreenHeader,
+  ScreenScroll,
+  StatusChip,
+  Text,
+  TextField,
+} from "@/components/ui";
+import { commonStyles, palette, textStyles } from "@/styles/common";
 import { useActiveDeliveries } from "@/features/home/hooks/useActiveDeliveries";
-import { statusMeta } from "@/services/deliveryStatus";
 import { useTrackDelivery } from "../../hooks/useTrackDelivery";
 
 // ==================== MAIN COMPONENT ====================
 export function TrackPackageScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [trackingId, setTrackingId] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const { data: recentDeliveries } = useActiveDeliveries();
   const { track } = useTrackDelivery();
 
-  const RECENT_TRACKS = recentDeliveries.map((d) => {
-    const meta = statusMeta(d.status);
-    return {
-      id: d.trackingId,
-      dbId: d.id,
-      pkg: d.packages,
-      from: d.fromAddress,
-      to: d.toAddress,
-      status: meta.label,
-      statusColor: meta.color,
-      statusBg: meta.bg,
-    };
-  });
+  const RECENT_TRACKS = recentDeliveries.map((d) => ({
+    id: d.trackingId,
+    dbId: d.id,
+    pkg: d.packages,
+    from: d.fromAddress,
+    to: d.toAddress,
+    status: d.status,
+  }));
+
+  const handleChangeId = (value: string) => {
+    setTrackingId(value.toUpperCase());
+    setNotFound(false);
+  };
 
   const handleTrack = async () => {
     if (!trackingId.trim()) return;
@@ -52,7 +47,7 @@ export function TrackPackageScreen() {
     if (result) {
       router.push({ pathname: "/delivery-detail", params: { id: result.id } });
     } else {
-      Alert.alert("Not Found", "No delivery found with that tracking ID.");
+      setNotFound(true);
     }
   };
 
@@ -65,396 +60,222 @@ export function TrackPackageScreen() {
   };
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
-      {/* Header */}
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.header}
+    <View style={commonStyles.container}>
+      <ScreenHeader title="Track package" />
+
+      <ScreenScroll
+        testID="track-package-scroll"
+        contentContainerStyle={commonStyles.screenContent}
       >
-        <View style={styles.headerDecorTL} />
-        <View style={styles.headerDecorBR} />
+        {/* Find a delivery */}
+        <Animated.View entering={FadeInDown.delay(100).springify()}>
+          <Card>
+            <Text style={styles.intro}>
+              Enter your tracking ID to get real-time updates on your delivery.
+            </Text>
 
-        <View style={styles.headerTop}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Track Package</Text>
-          <View style={styles.backButton} />
-        </View>
+            <TextField
+              containerStyle={styles.field}
+              label="Tracking ID"
+              placeholder="For example A3F9C1B2"
+              value={trackingId}
+              // Tracking IDs are 8 hex characters (backend: uuidv4().slice(0,8)
+              // .toUpperCase()), so ~98% of them contain a letter. A number-pad
+              // cannot type those at all, and the old numeric placeholder taught the
+              // wrong format on top of it.
+              onChangeText={handleChangeId}
+              keyboardType="default"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={8}
+              returnKeyType="search"
+              onSubmitEditing={handleTrack}
+              right={
+                trackingId.length > 0 ? (
+                  <Pressable
+                    style={styles.clear}
+                    onPress={() => handleChangeId("")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear tracking ID"
+                  >
+                    <Ionicons name="close" size={20} color={palette.inkMuted} />
+                  </Pressable>
+                ) : undefined
+              }
+            />
 
-        <Text style={styles.headerSubtitle}>
-          Enter your tracking ID to get real-time updates on your delivery.
-        </Text>
+            {notFound ? (
+              <InlineError
+                style={styles.notFound}
+                message="No delivery found with that tracking ID."
+              />
+            ) : null}
 
-        {/* Search bar */}
-        <View style={[styles.searchBar, isFocused && styles.searchBarFocused]}>
-          <MaterialIcons name="search" size={20} color={isFocused ? colors.primary.DEFAULT : "#94A3B8"} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Enter tracking ID (e.g. A3F9C1B2)"
-            placeholderTextColor="#94A3B8"
-            value={trackingId}
-            // Tracking IDs are 8 hex characters (backend: uuidv4().slice(0,8)
-            // .toUpperCase()), so ~98% of them contain a letter. A number-pad
-            // cannot type those at all, and the old numeric placeholder taught the
-            // wrong format on top of it.
-            onChangeText={(v) => setTrackingId(v.toUpperCase())}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            keyboardType="default"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={8}
-            returnKeyType="search"
-            onSubmitEditing={handleTrack}
-          />
-          {trackingId.length > 0 && (
-            <TouchableOpacity onPress={() => setTrackingId("")}>
-              <Ionicons name="close-circle" size={18} color="#94A3B8" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </LinearGradient>
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Action buttons */}
-        <Animated.View entering={FadeInDown.delay(100).springify()} style={styles.actionsRow}>
-          <TouchableOpacity style={styles.trackButton} onPress={handleTrack} activeOpacity={0.85}>
-            <LinearGradient
-              colors={["#14B8A6", "#06B6D4"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.trackButtonGradient}
-            >
-              <MaterialIcons name="gps-fixed" size={18} color="#fff" />
-              <Text style={styles.trackButtonText}>Track Package</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.scanButton} onPress={handleScanQR} activeOpacity={0.85}>
-            <MaterialIcons name="qr-code-scanner" size={20} color={colors.primary.DEFAULT} />
-            <Text style={styles.scanButtonText}>Scan QR</Text>
-          </TouchableOpacity>
+            <Button
+              label="Track package"
+              icon="locate-outline"
+              onPress={handleTrack}
+              style={styles.track}
+            />
+            <Button
+              label="Scan QR"
+              variant="secondary"
+              size="md"
+              icon="qr-code-outline"
+              onPress={handleScanQR}
+              style={styles.scan}
+            />
+          </Card>
         </Animated.View>
 
-        {/* Tips card */}
+        {/* Tips */}
         <Animated.View entering={FadeInDown.delay(150).springify()}>
-          <View style={styles.tipCard}>
-            <View style={styles.tipIconWrap}>
-              <MaterialIcons name="info-outline" size={18} color="#0369A1" />
-            </View>
-            <Text style={styles.tipText}>
-              You can find your tracking ID in the delivery confirmation SMS or email.
-            </Text>
-          </View>
+          <Notice icon="information-circle-outline">
+            You can find your tracking ID in the delivery confirmation SMS or email.
+          </Notice>
         </Animated.View>
 
         {/* Recent tracks */}
+        {RECENT_TRACKS.length > 0 ? (
         <Animated.View entering={FadeInDown.delay(200).springify()}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent Tracks</Text>
-            <TouchableOpacity>
-              <Text style={styles.sectionAction}>View all</Text>
-            </TouchableOpacity>
-          </View>
+          <Card style={styles.recentCard}>
+            <View style={styles.sectionHeader}>
+              <Text accessibilityRole="header" style={textStyles.h2}>
+                Recent tracks
+              </Text>
+              <View style={styles.viewAll}>
+                <Text style={styles.viewAllText}>View all</Text>
+              </View>
+            </View>
 
-          <View style={styles.recentList}>
             {RECENT_TRACKS.map((item, index) => (
-              <Animated.View key={item.id} entering={FadeInDown.delay(250 + index * 60).springify()}>
-                <TouchableOpacity
-                  style={styles.recentCard}
-                  onPress={() => handleRecentTrack(item.dbId)}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.recentCardLeft}>
-                    <LinearGradient
-                      colors={["#14B8A6", "#06B6D4"]}
-                      style={styles.recentIconBg}
-                    >
-                      <MaterialIcons name="inventory-2" size={16} color="#fff" />
-                    </LinearGradient>
-                    <View style={styles.recentInfo}>
-                      <Text style={styles.recentPkg} numberOfLines={1}>{item.pkg}</Text>
-                      <View style={styles.recentRoute}>
-                        <MaterialIcons name="trip-origin" size={10} color="#0D9488" />
-                        <Text style={styles.recentRouteText} numberOfLines={1}>{item.from}</Text>
-                      </View>
-                      <View style={styles.recentRoute}>
-                        <MaterialIcons name="location-on" size={10} color="#F43F5E" />
-                        <Text style={styles.recentRouteText} numberOfLines={1}>{item.to}</Text>
-                      </View>
-                    </View>
+              <Pressable
+                key={item.id}
+                style={[styles.recentRow, index > 0 ? styles.recentDivider : null]}
+                onPress={() => handleRecentTrack(item.dbId)}
+                accessibilityRole="button"
+              >
+                <IconBubble
+                  size={40}
+                  icon="cube-outline"
+                  iconSize={20}
+                />
+                <View style={styles.recentInfo}>
+                  <Text style={styles.recentPkg} numberOfLines={1}>
+                    {item.pkg}
+                  </Text>
+                  <View style={styles.recentRoute}>
+                    <View style={styles.fromRing} />
+                    <Text style={styles.recentRouteText} numberOfLines={1}>
+                      {item.from}
+                    </Text>
                   </View>
-
-                  <View style={styles.recentCardRight}>
-                    <View style={[styles.statusBadge, { backgroundColor: item.statusBg }]}>
-                      <Text style={[styles.statusText, { color: item.statusColor }]}>
-                        {item.status}
-                      </Text>
-                    </View>
-                    <Text style={styles.recentId}>#{item.id}</Text>
-                    <Ionicons name="chevron-forward" size={14} color="#CBD5E1" />
+                  <View style={styles.recentRoute}>
+                    <Ionicons name="location-outline" size={14} color={palette.orange} />
+                    <Text style={styles.recentRouteText} numberOfLines={1}>
+                      {item.to}
+                    </Text>
                   </View>
-                </TouchableOpacity>
-              </Animated.View>
+                  <View style={styles.recentMeta}>
+                    <StatusChip status={item.status} />
+                    <Text style={textStyles.small}>#{item.id}</Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={palette.inkMuted} />
+              </Pressable>
             ))}
-          </View>
+          </Card>
         </Animated.View>
-      </ScrollView>
+        ) : null}
+      </ScreenScroll>
     </View>
   );
 }
 
 // ==================== STYLES ====================
 const styles = StyleSheet.create({
-  header: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl + spacing.xl,
-    paddingHorizontal: spacing.lg,
-    borderBottomLeftRadius: borderRadius.xxl,
-    borderBottomRightRadius: borderRadius.xxl,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
+  intro: {
+    ...textStyles.body,
+    color: palette.inkMuted,
   },
-  headerDecorTL: {
-    position: "absolute",
-    top: -40,
-    left: -40,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "rgba(255,255,255,0.1)",
+  field: {
+    marginTop: 14,
   },
-  headerDecorBR: {
-    position: "absolute",
-    bottom: -30,
-    right: -30,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  headerTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: spacing.lg,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#fff",
-  },
-  headerSubtitle: {
-    fontSize: 13,
-    color: "rgba(255,255,255,0.85)",
-    marginBottom: spacing.lg,
-    lineHeight: 20,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: "#fff",
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderWidth: 2,
-    borderColor: "transparent",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  searchBarFocused: {
-    borderColor: colors.primary.DEFAULT,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.text.primary,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
-  },
-  actionsRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  trackButton: {
-    flex: 1,
-    borderRadius: borderRadius.lg,
-    overflow: "hidden",
-    shadowColor: "#0D9488",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  trackButtonGradient: {
-    flexDirection: "row",
+  clear: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    paddingVertical: 14,
   },
-  trackButtonText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#fff",
+  notFound: {
+    marginTop: 8,
   },
-  scanButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.primary.DEFAULT,
-    backgroundColor: "#F0FDFA",
+  track: {
+    marginTop: 16,
   },
-  scanButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
+  scan: {
+    marginTop: 10,
   },
-  tipCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: "#EFF6FF",
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  tipIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.md,
-    backgroundColor: "#DBEAFE",
-    justifyContent: "center",
-    alignItems: "center",
-    flexShrink: 0,
-  },
-  tipText: {
-    flex: 1,
-    fontSize: 12,
-    color: "#1D4ED8",
-    lineHeight: 18,
+  recentCard: {
+    paddingTop: 10,
+    paddingBottom: 6,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.md,
+    gap: 12,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.text.primary,
-  },
-  sectionAction: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.primary.DEFAULT,
-  },
-  recentList: {
-    gap: spacing.md,
-  },
-  recentCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  recentCardLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    flex: 1,
-    minWidth: 0,
-  },
-  recentIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.md,
+  // "View all" has never had a handler; it keeps the 44 dp row of the design but
+  // is not announced as a button.
+  viewAll: {
+    minHeight: 44,
     justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: palette.greenDark,
+  },
+  recentRow: {
+    flexDirection: "row",
     alignItems: "center",
-    flexShrink: 0,
+    gap: 12,
+    paddingVertical: 12,
+  },
+  recentDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
   },
   recentInfo: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 2,
   },
-  recentPkg: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
+  recentPkg: textStyles.bodyStrong,
   recentRoute: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 6,
+  },
+  fromRing: {
+    width: 10,
+    height: 10,
+    marginHorizontal: 2,
+    borderRadius: 5,
+    borderWidth: 2.5,
+    borderColor: palette.greenGraphic,
   },
   recentRouteText: {
-    fontSize: 11,
-    color: colors.text.light,
+    ...textStyles.small,
     flex: 1,
   },
-  recentCardRight: {
-    alignItems: "flex-end",
-    gap: spacing.xs,
-    flexShrink: 0,
-    marginLeft: spacing.sm,
-  },
-  statusBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: borderRadius.full,
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
-  recentId: {
-    fontSize: 10,
-    color: colors.text.placeholder,
-    fontWeight: "500",
+  recentMeta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 6,
   },
 });
