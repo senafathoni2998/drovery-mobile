@@ -1,4 +1,3 @@
-import { commonStyles } from "@/styles/common";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -6,11 +5,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Text,
   View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomBar, Button, Text } from "@/components/ui";
 import { styles } from "./CreateDeliveryScreen.styles";
 import type {
   CreateDeliveryFormData,
@@ -30,7 +27,6 @@ import {
   LocationPickerField,
   PackageSizeSelector,
   PackageTypeSelector,
-  SubmitButton,
   SwapButton,
 } from "./components";
 
@@ -52,7 +48,6 @@ const USER_DEFAULT_ADDRESS =
 
 export function CreateDeliveryScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
 
   const params = useLocalSearchParams<{
@@ -95,7 +90,6 @@ export function CreateDeliveryScreen() {
   });
 
   const scrollViewRef = useRef<ScrollView>(null);
-  const formCardY = useRef(0);
   const sectionY = useRef<Record<string, number>>({
     location: 0,
     receiver: 0,
@@ -116,7 +110,7 @@ export function CreateDeliveryScreen() {
     if (targetSection) {
       setTimeout(() => {
         scrollViewRef.current?.scrollTo({
-          y: formCardY.current + sectionY.current[targetSection!],
+          y: sectionY.current[targetSection!],
           animated: true,
         });
       }, 400);
@@ -154,74 +148,72 @@ export function CreateDeliveryScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[commonStyles.container, { paddingTop: insets.top }]}
+      style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      <FormHeader title="New delivery" onBack={() => router.back()} />
+
       <ScrollView
         ref={scrollViewRef}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.formCard, styles.scrollContent]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <FormHeader title="New Delivery" onBack={() => router.back()} />
+        {/* Route */}
+        <View onLayout={(e) => { sectionY.current.location = e.nativeEvent.layout.y; }}>
+          <FormSection title="Route" action={<SwapButton onPress={handleSwap} />}>
+            <View>
+              <Controller
+                control={control}
+                name="from"
+                rules={{ required: "Pickup location is required" }}
+                render={({ field: { onChange, value } }) => (
+                  <LocationPickerField
+                    kind="pickup"
+                    label="Pickup"
+                    modalTitle="Pickup location"
+                    placeholder="Select pickup location"
+                    value={value}
+                    error={errors.from?.message}
+                    onChange={onChange}
+                    editable={!loading}
+                    userAddress={USER_DEFAULT_ADDRESS}
+                  />
+                )}
+              />
 
-        <Animated.View
-          entering={FadeInDown.delay(100).duration(500)}
-          style={styles.formCard}
-          onLayout={(e) => { formCardY.current = e.nativeEvent.layout.y; }}
-        >
-          {/* Location */}
-          <View onLayout={(e) => { sectionY.current.location = e.nativeEvent.layout.y; }}>
-          <FormSection title="Location" icon="location-on">
-            <Controller
-              control={control}
-              name="from"
-              rules={{ required: "Pickup location is required" }}
-              render={({ field: { onChange, value } }) => (
-                <LocationPickerField
-                  label="From"
-                  placeholder="Select pickup location"
-                  value={value}
-                  error={errors.from?.message}
-                  onChange={onChange}
-                  editable={!loading}
-                  userAddress={USER_DEFAULT_ADDRESS}
-                />
-              )}
-            />
-
-            <SwapButton onPress={handleSwap} />
-
-            <Controller
-              control={control}
-              name="to"
-              rules={{ required: "Destination is required" }}
-              render={({ field: { onChange, value } }) => (
-                <LocationPickerField
-                  label="To"
-                  placeholder="Select destination"
-                  value={value}
-                  error={errors.to?.message}
-                  onChange={onChange}
-                  editable={!loading}
-                  userAddress={USER_DEFAULT_ADDRESS}
-                />
-              )}
-            />
+              <Controller
+                control={control}
+                name="to"
+                rules={{ required: "Destination is required" }}
+                render={({ field: { onChange, value } }) => (
+                  <LocationPickerField
+                    kind="dropoff"
+                    label="Drop-off"
+                    modalTitle="Drop-off location"
+                    placeholder="Select destination"
+                    value={value}
+                    error={errors.to?.message}
+                    onChange={onChange}
+                    editable={!loading}
+                    userAddress={USER_DEFAULT_ADDRESS}
+                  />
+                )}
+              />
+            </View>
           </FormSection>
-          </View>
+        </View>
 
-          {/* Receiver Info */}
-          <View onLayout={(e) => { sectionY.current.receiver = e.nativeEvent.layout.y; }}>
-          <FormSection title="Receiver Information" icon="person">
+        {/* Receiver */}
+        <View onLayout={(e) => { sectionY.current.receiver = e.nativeEvent.layout.y; }}>
+          <FormSection title="Receiver">
             <Controller
               control={control}
               name="receiver"
               rules={{ required: "Receiver name is required" }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Receiver Name"
-                  icon="person"
+                  label="Receiver name"
                   placeholder="Enter receiver name"
                   value={value}
                   error={errors.receiver?.message}
@@ -232,19 +224,23 @@ export function CreateDeliveryScreen() {
               )}
             />
           </FormSection>
-          </View>
+        </View>
 
-          {/* Package Details */}
-          <View onLayout={(e) => { sectionY.current.packageDetails = e.nativeEvent.layout.y; }}>
-          <FormSection title="Package Details" icon="inventory-2">
+        {/* Package */}
+        <View
+          onLayout={(e) => {
+            sectionY.current.packageDetails = e.nativeEvent.layout.y;
+            sectionY.current.packageTypes = e.nativeEvent.layout.y;
+          }}
+        >
+          <FormSection title="Package">
             <Controller
               control={control}
               name="packages"
               rules={{ required: "Package description is required" }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Packages Description"
-                  icon="description"
+                  label="Package description"
                   placeholder="Describe your packages"
                   value={value}
                   error={errors.packages?.message}
@@ -278,8 +274,7 @@ export function CreateDeliveryScreen() {
               }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Package Weight"
-                  icon="scale"
+                  label="Package weight"
                   placeholder={
                     selectedSize
                       ? `Enter weight (max ${MAX_WEIGHT_KG[selectedSize]} kg)`
@@ -291,15 +286,11 @@ export function CreateDeliveryScreen() {
                   onBlur={onBlur}
                   editable={!loading}
                   keyboardType="decimal-pad"
+                  suffix="kg"
                 />
               )}
             />
-          </FormSection>
-          </View>
 
-          {/* Package Types */}
-          <View onLayout={(e) => { sectionY.current.packageTypes = e.nativeEvent.layout.y; }}>
-          <FormSection title="Package Type" icon="category">
             <Controller
               control={control}
               name="packageTypes"
@@ -308,8 +299,10 @@ export function CreateDeliveryScreen() {
                   v.length > 0 || "Select at least one package type",
               }}
               render={({ field: { onChange, value } }) => (
-                <>
+                <View style={styles.inputGroup}>
                   <PackageTypeSelector
+                    label="Package type"
+                    hint="Choose all that apply"
                     types={PACKAGE_TYPES}
                     selected={value}
                     onSelect={(typeId) => {
@@ -324,15 +317,15 @@ export function CreateDeliveryScreen() {
                       {errors.packageTypes.message}
                     </Text>
                   )}
-                </>
+                </View>
               )}
             />
           </FormSection>
-          </View>
+        </View>
 
-          {/* Pickup Schedule */}
-          <View onLayout={(e) => { sectionY.current.pickupSchedule = e.nativeEvent.layout.y; }}>
-          <FormSection title="Pickup Schedule" icon="schedule">
+        {/* Pickup time */}
+        <View onLayout={(e) => { sectionY.current.pickupSchedule = e.nativeEvent.layout.y; }}>
+          <FormSection title="Pickup time">
             <View style={styles.row}>
               <View style={styles.halfWidth}>
                 <Controller
@@ -384,12 +377,17 @@ export function CreateDeliveryScreen() {
               </View>
             </View>
           </FormSection>
-
-          </View>
-
-          <SubmitButton onPress={handleSubmit(onSubmit)} loading={loading} />
-        </Animated.View>
+        </View>
       </ScrollView>
+
+      <BottomBar>
+        <Button
+          label="Create delivery"
+          style={styles.submit}
+          loading={loading}
+          onPress={handleSubmit(onSubmit)}
+        />
+      </BottomBar>
     </KeyboardAvoidingView>
   );
 }

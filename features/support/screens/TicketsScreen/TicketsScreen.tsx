@@ -1,46 +1,28 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
+  Chip,
+  EmptyState,
+  IconBubble,
+  ScreenHeader,
+  ScreenScroll,
   Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+  type ChipTone,
+} from "@/components/ui";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTickets } from "@/features/support/hooks/useTickets";
 import type { Ticket, TicketStatus } from "@/features/support/services/ticketsApi";
 
 // ── Status presentation ─────────────────────────────────────────────────────
 
-const STATUS_META: Record<
-  TicketStatus,
-  { label: string; color: string; bg: string; border: string }
-> = {
-  OPEN: { label: "Open", color: colors.info, bg: "#EFF6FF", border: "#BFDBFE" },
-  IN_PROGRESS: {
-    label: "In progress",
-    color: colors.warning,
-    bg: "#FFFBEB",
-    border: "#FDE68A",
-  },
-  RESOLVED: {
-    label: "Resolved",
-    color: colors.success,
-    bg: "#ECFDF5",
-    border: "#A7F3D0",
-  },
-  CLOSED: {
-    label: "Closed",
-    color: colors.text.light,
-    bg: colors.background,
-    border: colors.border.DEFAULT,
-  },
+const STATUS_META: Record<TicketStatus, { label: string; tone: ChipTone; icon?: "checkmark" }> = {
+  OPEN: { label: "Open", tone: "active" },
+  IN_PROGRESS: { label: "In progress", tone: "warning" },
+  RESOLVED: { label: "Resolved", tone: "success", icon: "checkmark" },
+  CLOSED: { label: "Closed", tone: "neutral" },
 };
 
 function formatUpdated(iso: string | null): string {
@@ -62,81 +44,61 @@ function formatUpdated(iso: string | null): string {
 
 export function TicketsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { data, loading, error, refetch } = useTickets();
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Support</Text>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Support tickets" onBack={() => router.back()} />
 
-      <ScrollView
-        contentContainerStyle={[
-          s.scrollContent,
-          { paddingBottom: insets.bottom + spacing.xxxl },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScreenScroll testID="tickets-scroll">
         {loading ? (
-          <View style={s.loadingState}>
+          <View testID="tickets-loading" style={s.loadingState}>
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-            <MaterialIcons
-              name="error-outline"
-              size={48}
-              color={colors.text.placeholder}
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <EmptyState
+              icon="alert-circle-outline"
+              title="Couldn't load tickets"
+              message={error}
+              actionLabel="Try again"
+              onAction={refetch}
             />
-            <Text style={s.emptyTitle}>Couldn&apos;t load tickets</Text>
-            <Text style={s.emptySubtitle}>{error}</Text>
-            <TouchableOpacity style={s.retryButton} onPress={refetch}>
-              <MaterialIcons name="refresh" size={18} color={colors.primary.DEFAULT} />
-              <Text style={s.retryText}>Try again</Text>
-            </TouchableOpacity>
           </Animated.View>
         ) : data.length === 0 ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-            <MaterialIcons
-              name="forum"
-              size={48}
-              color={colors.text.placeholder}
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <EmptyState
+              icon="chatbubbles-outline"
+              title="No support tickets"
+              message="When you contact support, your conversations will appear here."
             />
-            <Text style={s.emptyTitle}>No support tickets</Text>
-            <Text style={s.emptySubtitle}>
-              When you contact support, your conversations will appear here.
-            </Text>
           </Animated.View>
         ) : (
-          data.map((item, index) => (
-            <Animated.View
-              key={item.id}
-              entering={FadeInRight.delay(index * 80).duration(400)}
-            >
-              <TicketCard
-                item={item}
-                onPress={() =>
-                  router.push({
-                    pathname: "/support-ticket",
-                    params: { ticketId: item.id },
-                  })
-                }
-              />
-            </Animated.View>
-          ))
+          <>
+            {data.map((item, index) => (
+              <Animated.View
+                key={item.id}
+                entering={FadeInRight.delay(index * 80).duration(400)}
+                style={s.item}
+              >
+                <TicketCard
+                  item={item}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/support-ticket",
+                      params: { ticketId: item.id },
+                    })
+                  }
+                />
+              </Animated.View>
+            ))}
+            <View style={s.note}>
+              <Ionicons name="information-circle-outline" size={16} color={palette.inkMuted} style={s.noteIcon} />
+              <Text style={s.noteText}>When you contact support, your conversations appear here.</Text>
+            </View>
+          </>
         )}
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
@@ -148,38 +110,26 @@ function TicketCard({ item, onPress }: { item: Ticket; onPress: () => void }) {
   const updated = formatUpdated(item.lastMessageAt ?? item.updatedAt);
 
   return (
-    <TouchableOpacity style={s.card} onPress={onPress} activeOpacity={0.85}>
-      <View style={s.cardIcon}>
-        <MaterialIcons
-          name="support-agent"
-          size={22}
-          color={colors.primary.DEFAULT}
-        />
-      </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.message}, ${meta.label}${updated ? `, Updated ${updated}` : ""}`}
+      onPress={onPress}
+      style={({ pressed }) => [s.card, pressed ? s.pressed : null]}
+    >
+      <IconBubble icon="chatbubble-outline" size={44} iconSize={22} />
       <View style={s.cardBody}>
-        <View style={s.cardTop}>
-          <Text style={s.cardSubject} numberOfLines={1}>
-            {item.message}
-          </Text>
-          <View
-            style={[
-              s.statusBadge,
-              { backgroundColor: meta.bg, borderColor: meta.border },
-            ]}
-          >
-            <Text style={[s.statusBadgeText, { color: meta.color }]}>
-              {meta.label}
-            </Text>
-          </View>
+        <Text style={s.cardSubject} numberOfLines={2}>
+          {item.message}
+        </Text>
+        <View style={s.cardMetaRow}>
+          <Chip label={meta.label} tone={meta.tone} icon={meta.icon} />
+          {updated ? <Text style={s.cardMeta}>Updated {updated}</Text> : null}
         </View>
-        {updated ? (
-          <Text style={s.cardMeta} numberOfLines={1}>
-            Updated {updated}
-          </Text>
-        ) : null}
       </View>
-      <MaterialIcons name="chevron-right" size={22} color={colors.text.placeholder} />
-    </TouchableOpacity>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -190,132 +140,58 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
-  scrollContent: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
   loadingState: {
     alignItems: "center",
     paddingVertical: spacing.xxxl * 2,
   },
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: spacing.xxxl * 2,
-    gap: spacing.sm,
+  item: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
   },
-  emptyTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    textAlign: "center",
-  },
-  retryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.primary.DEFAULT,
-    backgroundColor: "#F0FDFA",
-  },
-  retryText: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
-  },
-  // Card
   card: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: spacing.md,
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    paddingVertical: 14,
+    paddingLeft: spacing.lg,
+    paddingRight: 14,
+    borderRadius: radius.card,
+    backgroundColor: palette.white,
   },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "#F0FDFA",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
+  pressed: {
+    opacity: 0.7,
   },
   cardBody: {
     flex: 1,
-    gap: spacing.xs,
-  },
-  cardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
+    minWidth: 0,
   },
   cardSubject: {
+    ...textStyles.bodyStrong,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "700",
+  },
+  cardMetaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 8,
+    rowGap: 6,
+    marginTop: 10,
+  },
+  cardMeta: textStyles.small,
+  note: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginTop: spacing.lg,
+    marginHorizontal: 20,
+  },
+  noteIcon: {
+    marginTop: 1,
+  },
+  noteText: {
+    ...textStyles.small,
     flex: 1,
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text.primary,
-  },
-  statusBadge: {
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderWidth: 1,
-  },
-  statusBadgeText: {
-    fontSize: fontSize.xs,
-    fontWeight: "700",
-  },
-  cardMeta: {
-    fontSize: fontSize.sm,
-    color: colors.text.light,
   },
 });

@@ -1,8 +1,9 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { spacing, borderRadius, colors, commonStyles } from "@/styles/common";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "@/components/ui";
+import { colors, radius } from "@/styles/common";
 
 interface HeaderProps {
   userName: string;
@@ -10,101 +11,98 @@ interface HeaderProps {
   onEdit: () => void;
 }
 
+/** "Mika Ratna" -> "MR"; one word gives one letter. */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
+
+/**
+ * The white panel at the top of the profile tab. It runs up behind the status bar,
+ * so it adds the top inset itself (once).
+ */
 export function ProfileHeader({ userName, userEmail, onEdit }: HeaderProps) {
+  const insets = useSafeAreaInsets();
+
   return (
-    <LinearGradient
-      colors={["#14B8A6", "#06B6D4"]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.header}
-    >
-      <View style={styles.headerContent}>
-        <View style={styles.avatarContainer}>
-          <LinearGradient
-            colors={["rgba(255,255,255,0.3)", "rgba(255,255,255,0.1)"]}
-            style={styles.avatarGradient}
-          >
-            <Ionicons name="person" size={32} color="#fff" />
-          </LinearGradient>
-        </View>
-        <View style={styles.userInfo}>
-          <Text style={styles.userName}>{userName}</Text>
-          <Text style={styles.userEmail}>{userEmail}</Text>
-        </View>
-        <TouchableOpacity style={styles.editButton} onPress={onEdit}>
-          <Ionicons name="pencil" size={18} color="#fff" />
-        </TouchableOpacity>
+    <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.avatar}
+      >
+        <Text style={styles.initials}>{initialsOf(userName)}</Text>
       </View>
-      <View style={styles.headerBlur} />
-    </LinearGradient>
+      <View style={styles.userInfo}>
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.userName}>
+          {userName}
+        </Text>
+        <Text numberOfLines={1} style={styles.userEmail}>
+          {userEmail}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Edit profile"
+        style={styles.editButton}
+        onPress={onEdit}
+      >
+        <Ionicons name="pencil-outline" size={20} color={colors.text.primary} />
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    borderBottomLeftRadius: borderRadius.xxl,
-    borderBottomRightRadius: borderRadius.xxl,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingBottom: 20,
+    paddingLeft: 20,
+    paddingRight: 16,
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+    backgroundColor: colors.white,
   },
-  headerContent: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.md,
-  },
-  avatarContainer: {
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  avatarGradient: {
+  avatar: {
     width: 64,
     height: 64,
-    borderRadius: borderRadius.xxl,
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-    borderWidth: 2,
-    borderColor: "rgba(255, 255, 255, 0.3)",
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.mint,
+  },
+  initials: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "800",
+    color: colors.primary.dark,
   },
   userInfo: {
     flex: 1,
+    minWidth: 0,
   },
   userName: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: colors.white,
-    marginBottom: spacing.xs,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "800",
+    color: colors.text.primary,
   },
   userEmail: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.8)",
+    lineHeight: 20,
+    color: colors.text.muted,
   },
   editButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.3)",
-  },
-  headerBlur: {
-    position: "absolute",
-    right: -48,
-    top: -48,
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.background,
   },
 });

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { borderRadius, colors, spacing } from "@/styles/common";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/ui/Text";
+import { colors, palette, radius, textStyles } from "@/styles/common";
 import type { DroneButtonStepData } from "../../../workflow/types";
 
 interface Props {
@@ -10,82 +11,92 @@ interface Props {
 
 export function DroneButtonStep({ step }: Props) {
   return (
-    <View style={styles.container}>
-      {/* Animated ring visual for the physical button */}
-      <View style={styles.ringOuter}>
+    <View>
+      <Text style={styles.instruction}>{step.instruction}</Text>
+
+      {/* The physical button on the drone, drawn as concentric rings */}
+      <View
+        style={styles.ringOuter}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <View style={styles.ringMiddle}>
-          <View style={styles.buttonCircle}>
-            <Ionicons name={step.icon as any} size={36} color={colors.primary.DEFAULT} />
+          <View style={styles.buttonWrap}>
+            <View style={styles.buttonShadow} />
+            <View style={styles.button}>
+              <Ionicons name={step.icon as any} size={30} color={palette.white} />
+            </View>
           </View>
         </View>
       </View>
 
-      <View style={styles.labelRow}>
-        <Ionicons name="hand-right-outline" size={18} color={colors.warning} />
-        <Text style={styles.label}>Physical drone button</Text>
+      <View style={styles.pill}>
+        <Text style={styles.pillText}>Physical drone button</Text>
       </View>
-
-      <Text style={styles.instruction}>{step.instruction}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    gap: spacing.xxl,
+  instruction: {
+    ...textStyles.body,
+    lineHeight: 22,
+    marginTop: 12,
+    color: colors.text.muted,
   },
   ringOuter: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: `${colors.primary.DEFAULT}10`,
-    justifyContent: "center",
+    alignSelf: "center",
     alignItems: "center",
+    justifyContent: "center",
+    width: 168,
+    height: 168,
+    marginTop: 18,
+    borderRadius: radius.pill,
+    backgroundColor: colors.mint,
   },
   ringMiddle: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: `${colors.primary.DEFAULT}18`,
+    alignItems: "center",
     justifyContent: "center",
-    alignItems: "center",
+    width: 116,
+    height: 116,
+    borderRadius: radius.pill,
+    backgroundColor: palette.mintDeep,
   },
-  buttonCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.white,
-    borderWidth: 2,
-    borderColor: colors.primary.DEFAULT,
+  buttonWrap: {
+    width: 68,
+    height: 73,
+    paddingBottom: 5,
+  },
+  // The hard 5 dp foot of the button: a second circle behind it, offset down.
+  buttonShadow: {
+    position: "absolute",
+    top: 5,
+    left: 0,
+    width: 68,
+    height: 68,
+    borderRadius: radius.pill,
+    backgroundColor: palette.greenDark,
+  },
+  button: {
+    width: 68,
+    height: 68,
+    alignItems: "center",
     justifyContent: "center",
-    alignItems: "center",
-    shadowColor: colors.primary.DEFAULT,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    borderRadius: radius.pill,
+    backgroundColor: palette.green,
   },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: "#FFF7ED",
-    borderWidth: 1,
-    borderColor: "#FED7AA",
-    borderRadius: borderRadius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+  pill: {
+    alignSelf: "center",
+    marginTop: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.warningSoft,
   },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#C2410C",
-  },
-  instruction: {
+  pillText: {
     fontSize: 14,
-    color: colors.text.light,
-    lineHeight: 24,
-    textAlign: "center",
+    lineHeight: 20,
+    fontWeight: "700",
+    color: colors.warning,
   },
 });

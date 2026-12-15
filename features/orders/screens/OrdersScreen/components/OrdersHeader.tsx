@@ -1,7 +1,8 @@
 import React from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/ui";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, spacing, borderRadius, commonStyles } from "@/styles/common";
+import { colors, floatingShadow, palette, radius } from "@/styles/common";
 
 interface OrdersHeaderProps {
   query: string;
@@ -13,11 +14,12 @@ interface OrdersHeaderProps {
 }
 
 const SORT_OPTIONS = [
-  { key: "recent", label: "Sort by Recent" },
-  { key: "title", label: "Sort by Title (A-Z)" },
-  { key: "status", label: "Sort by Status" },
+  { key: "recent", label: "Most recent" },
+  { key: "title", label: "Title, A to Z" },
+  { key: "status", label: "Status" },
 ];
 
+/** The search field, the sort button and the sort menu under the page title. */
 export function OrdersHeader({
   query,
   sortBy,
@@ -27,141 +29,120 @@ export function OrdersHeader({
   onSelectSort,
 }: OrdersHeaderProps) {
   return (
-    <View style={styles.headerContainer}>
-      {/* <Text style={styles.headerTitle}>Delivery</Text> */}
-
-      <View style={styles.headerRight}>
-        {/* Search */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color="#94A3B8" />
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={onQueryChange}
-            placeholder="Search by title or id"
-            placeholderTextColor="#94A3B8"
-          />
+    <View style={styles.row}>
+      <View style={styles.search}>
+        <View style={styles.searchIcon} pointerEvents="none">
+          <Ionicons name="search" size={22} color={colors.text.muted} />
         </View>
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={onQueryChange}
+          accessibilityLabel="Search by title or ID"
+          placeholder="Search by title or ID"
+          placeholderTextColor={colors.text.placeholder}
+          returnKeyType="search"
+        />
+      </View>
 
-        {/* Sort Button */}
-        <TouchableOpacity style={styles.sortButton} onPress={onToggleSort}>
-          <Ionicons name="options" size={20} color={sortBy ? "#fff" : "#94A3B8"} />
-        </TouchableOpacity>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sort deliveries"
+        accessibilityState={{ expanded: sortVisible }}
+        style={styles.sortButton}
+        onPress={onToggleSort}
+      >
+        <Ionicons name="options-outline" size={22} color={colors.text.primary} />
+      </Pressable>
 
-        {/* Sort Dropdown */}
-        {sortVisible && (
-          <View style={styles.sortDropdown}>
-            <View style={styles.sortDropdownArrow} />
-            {SORT_OPTIONS.map((option) => (
-              <TouchableOpacity
+      {sortVisible && (
+        <View style={styles.menu}>
+          {SORT_OPTIONS.map((option) => {
+            const selected = sortBy === option.key;
+            return (
+              <Pressable
                 key={option.key}
-                style={[
-                  styles.sortOption,
-                  sortBy === option.key && styles.sortOptionActive,
-                ]}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected }}
+                style={styles.option}
                 onPress={() => onSelectSort(option.key)}
               >
-                <Text
-                  style={[
-                    styles.sortOptionText,
-                    sortBy === option.key && styles.sortOptionTextActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-                {sortBy === option.key && (
-                  <Ionicons name="checkmark" size={16} color={colors.primary.DEFAULT} />
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-      </View>
+                <Text style={styles.optionText}>{option.label}</Text>
+                {selected && <Ionicons name="checkmark" size={20} color={colors.primary.DEFAULT} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  headerContainer: {
-    flexDirection: "column" as const,
-    alignItems: "flex-start" as const,
-    gap: spacing.md,
+  row: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 2,
+    // The menu's own zIndex only counts inside this row; the row must sit above the tabs.
+    zIndex: 1,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.white,
-  },
-  headerRight: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.md,
-  },
-  searchBar: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.5)",
+  search: {
     flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+  },
+  searchIcon: {
+    position: "absolute",
+    left: 14,
+    zIndex: 1,
   },
   searchInput: {
-    flex: 1,
-    fontSize: 14,
+    minHeight: 48,
+    paddingLeft: 44,
+    paddingRight: 14,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    fontSize: 16,
     color: colors.text.primary,
   },
   sortButton: {
-    padding: spacing.sm,
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
   },
-  sortDropdown: {
+  menu: {
+    ...floatingShadow,
     position: "absolute",
+    top: 56,
     right: 0,
-    top: 48,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    minWidth: 180,
     zIndex: 100,
-  },
-  sortDropdownArrow: {
-    position: "absolute",
-    right: spacing.md,
-    top: -6,
-    width: 12,
-    height: 12,
+    width: 216,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: palette.hairline,
+    borderRadius: radius.tile,
     backgroundColor: colors.white,
-    transform: [{ rotate: "45deg" }],
-    borderTopWidth: 1,
-    borderLeftWidth: 1,
-    borderColor: colors.border.DEFAULT,
   },
-  sortOption: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 10,
   },
-  sortOptionActive: {
-    backgroundColor: "#F0FDFA",
-  },
-  sortOptionText: {
-    fontSize: 14,
-    color: colors.text.muted,
-  },
-  sortOptionTextActive: {
-    color: colors.primary.DEFAULT,
-    fontWeight: "500",
+  optionText: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+    color: colors.text.primary,
   },
 });

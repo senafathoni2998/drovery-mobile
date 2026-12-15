@@ -1,31 +1,11 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import { AuthHero, ScreenScroll, Button, PasswordField, Text, TextField } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
-import { styles } from "../LoginScreen/LoginScreen.styles";
-import { SignupHeroCard } from "./components/SignupHeroCard";
-import { signupStyles } from "./SignupScreen.styles";
-
-// Animation Configuration
-const animations = {
-  hero: FadeIn.duration(500).springify(),
-  formCard: FadeInDown.delay(100).duration(500).springify(),
-  link: FadeInDown.delay(200).duration(500).springify(),
-};
+import { colors } from "@/styles/common";
+import { authStyles } from "../LoginScreen/LoginScreen.styles";
+import { SocialButtons } from "../LoginScreen/components/SocialButtons";
 
 // Types
 type FormErrors = {
@@ -64,7 +44,6 @@ const validationRules = {
 
 export function SignupScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { signup } = useAuth();
 
   // State
@@ -134,233 +113,111 @@ export function SignupScreen() {
   // Render
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { paddingTop: insets.top }]}
+      style={authStyles.page}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Hero Card */}
-        <SignupHeroCard entering={animations.hero} />
+      <ScreenScroll testID="auth-scroll" bottom={20}>
+        <AuthHero height={176} drone={{ x: 296, y: 50, scale: 0.7 }} brand />
 
-        {/* Form Card */}
-        <Animated.View entering={animations.formCard} style={styles.formCard}>
-          {/* Name Input */}
-          <InputField
-            label="Full Name"
-            icon="person"
-            placeholder="Enter your full name"
-            value={formData.name}
-            error={errors.name}
-            onChangeText={(v) => updateField("name", v)}
-            editable={!loading}
-            autoCapitalize="words"
-          />
+        <View style={styles.body}>
+          <Text accessibilityRole="header" style={authStyles.heading}>
+            Create account
+          </Text>
+          <Text style={authStyles.subline}>Sign up to get started</Text>
 
-          {/* Email Input */}
-          <InputField
-            label="Email"
-            icon="email"
-            placeholder="you@example.com"
-            value={formData.email}
-            error={errors.email}
-            onChangeText={(v) => updateField("email", v)}
-            editable={!loading}
-            keyboardType="email-address"
-          />
+          <View style={authStyles.fields}>
+            <TextField
+              label="Full name"
+              placeholder="Enter your full name"
+              value={formData.name}
+              error={errors.name}
+              onChangeText={(v) => updateField("name", v)}
+              editable={!loading}
+              autoCapitalize="words"
+            />
+            <TextField
+              label="Email"
+              placeholder="you@example.com"
+              value={formData.email}
+              error={errors.email}
+              onChangeText={(v) => updateField("email", v)}
+              editable={!loading}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <PasswordField
+              label="Password"
+              placeholder="Your password"
+              hint="Min. 6 characters"
+              value={formData.password}
+              error={errors.password}
+              visible={showPassword}
+              onToggleVisible={() => setShowPassword(!showPassword)}
+              onChangeText={(v) => updateField("password", v)}
+              editable={!loading}
+            />
+            <PasswordField
+              label="Confirm password"
+              placeholder="Your password"
+              value={formData.confirmPassword}
+              error={errors.confirmPassword}
+              visible={showConfirmPassword}
+              onToggleVisible={() => setShowConfirmPassword(!showConfirmPassword)}
+              onChangeText={(v) => updateField("confirmPassword", v)}
+              editable={!loading}
+            />
+          </View>
 
-          {/* Password Input */}
-          <PasswordField
-            label="Password"
-            value={formData.password}
-            error={errors.password}
-            showPassword={showPassword}
-            onTogglePassword={() => setShowPassword(!showPassword)}
-            onChangeText={(v) => updateField("password", v)}
-            editable={!loading}
-          />
-
-          {/* Confirm Password Input */}
-          <PasswordField
-            label="Confirm Password"
-            value={formData.confirmPassword}
-            error={errors.confirmPassword}
-            showPassword={showConfirmPassword}
-            onTogglePassword={() =>
-              setShowConfirmPassword(!showConfirmPassword)
-            }
-            onChangeText={(v) => updateField("confirmPassword", v)}
-            editable={!loading}
-          />
-
-          {/* Submit Button */}
-          <Pressable
+          <Button
+            label="Create account"
             onPress={handleSubmit}
-            disabled={loading}
-            style={signupStyles.submitButton}
-          >
-            <LinearGradient
-              colors={["#14B8A6", "#06B6D4"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.submitGradient}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <>
-                  <Ionicons name="person-add" size={18} color="#fff" />
-                  <Text style={styles.submitText}>Create Account</Text>
-                </>
-              )}
-            </LinearGradient>
-          </Pressable>
+            loading={loading}
+            style={authStyles.action}
+          />
 
-          {/* Divider */}
-          <View style={styles.dividerContainer}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
+          <SocialButtons />
+
+          <View style={styles.signin}>
+            <Text style={styles.signinText}>Already have an account?</Text>
+            <Button variant="text" size="sm" label="Log in" onPress={goToLogin} />
           </View>
 
-          {/* Social Buttons */}
-          <View style={styles.socialButtons}>
-            <SocialButton icon="logo-google" label="Google" />
-            <SocialButton icon="logo-apple" label="Apple" />
-          </View>
-        </Animated.View>
-
-        {/* Sign In Link */}
-        <Animated.View
-          entering={animations.link}
-          style={signupStyles.signinContainer}
-        >
-          <Text style={signupStyles.signinText}>Already have an account? </Text>
-          <Pressable onPress={goToLogin}>
-            <Text style={signupStyles.signinLink}>Sign In</Text>
-          </Pressable>
-        </Animated.View>
-
-        {/* Footer */}
-        <Text style={styles.footerText}>
-          By continuing, you agree to our{" "}
-          <Text style={styles.footerLink}>Terms</Text> and{" "}
-          <Text style={styles.footerLink}>Privacy Policy</Text>.
-        </Text>
-      </ScrollView>
+          <Text style={styles.terms}>
+            By continuing, you agree to our <Text style={styles.termsLink}>Terms</Text> and{" "}
+            <Text style={styles.termsLink}>Privacy Policy</Text>.
+          </Text>
+        </View>
+      </ScreenScroll>
     </KeyboardAvoidingView>
   );
 }
 
-// ==================== SUB-COMPONENTS ====================
-
-interface InputFieldProps {
-  label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-  placeholder: string;
-  value: string;
-  error?: string;
-  onChangeText: (text: string) => void;
-  editable: boolean;
-  keyboardType?: "email-address" | "default";
-  autoCapitalize?: "none" | "words";
-}
-
-function InputField({
-  label,
-  icon,
-  placeholder,
-  value,
-  error,
-  onChangeText,
-  editable,
-  keyboardType = "default",
-  autoCapitalize = "none",
-}: InputFieldProps) {
-  return (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
-        <MaterialIcons name={icon} size={20} color="#94A3B8" />
-        <TextInput
-          style={styles.input}
-          placeholder={placeholder}
-          placeholderTextColor="#94A3B8"
-          value={value}
-          onChangeText={onChangeText}
-          autoCapitalize={autoCapitalize}
-          keyboardType={keyboardType}
-          editable={editable}
-        />
-      </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
-    </View>
-  );
-}
-
-interface PasswordFieldProps {
-  label: string;
-  value: string;
-  error?: string;
-  showPassword: boolean;
-  onTogglePassword: () => void;
-  onChangeText: (text: string) => void;
-  editable: boolean;
-}
-
-function PasswordField({
-  label,
-  value,
-  error,
-  showPassword,
-  onTogglePassword,
-  onChangeText,
-  editable,
-}: PasswordFieldProps) {
-  return (
-    <View style={styles.inputGroup}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrapper, error && styles.inputWrapperError]}>
-        <MaterialIcons name="lock" size={20} color="#94A3B8" />
-        <TextInput
-          style={styles.input}
-          placeholder="••••••••"
-          placeholderTextColor="#94A3B8"
-          value={value}
-          onChangeText={onChangeText}
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          editable={editable}
-        />
-        <Pressable
-          onPress={onTogglePassword}
-          style={styles.eyeButton}
-          hitSlop={8}
-        >
-          <Ionicons
-            name={showPassword ? "eye-off" : "eye"}
-            size={20}
-            color="#64748B"
-          />
-        </Pressable>
-      </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
-    </View>
-  );
-}
-
-interface SocialButtonProps {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-}
-
-function SocialButton({ icon, label }: SocialButtonProps) {
-  return (
-    <Pressable style={styles.socialButton}>
-      <Ionicons name={icon} size={18} color="#64748B" />
-      <Text style={styles.socialButtonText}>{label}</Text>
-    </Pressable>
-  );
-}
+const styles = StyleSheet.create({
+  body: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  signin: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+  },
+  signinText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.text.muted,
+  },
+  terms: {
+    paddingVertical: 12,
+    textAlign: "center",
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.text.muted,
+  },
+  termsLink: {
+    fontWeight: "700",
+    color: colors.primary.dark,
+  },
+});

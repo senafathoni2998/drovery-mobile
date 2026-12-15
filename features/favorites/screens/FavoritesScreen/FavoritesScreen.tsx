@@ -1,19 +1,10 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Card, DottedLine, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import {
   favoriteApi,
@@ -24,7 +15,7 @@ import {
 
 export function FavoritesScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomPadding();
   const { data, loading, error, refetch, remove } = useFavorites();
 
   // Track which favorite is currently being re-ordered to disable its button.
@@ -68,26 +59,12 @@ export function FavoritesScreen() {
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Favorites</Text>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Favorites" />
 
       <ScrollView
-        contentContainerStyle={[
-          s.scrollContent,
-          { paddingBottom: insets.bottom + spacing.xxxl },
-        ]}
+        testID="favorites-scroll"
+        contentContainerStyle={[s.scrollContent, { paddingBottom: bottom }]}
         showsVerticalScrollIndicator={false}
       >
         {loading ? (
@@ -95,47 +72,26 @@ export function FavoritesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View
-            entering={FadeInDown.duration(400)}
-            style={s.emptyState}
-          >
-            <MaterialIcons
-              name="error-outline"
-              size={48}
-              color={colors.text.placeholder}
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <EmptyState
+              icon="alert-circle-outline"
+              title="Couldn't load favorites"
+              message={error}
+              actionLabel="Try again"
+              onAction={refetch}
             />
-            <Text style={s.emptyTitle}>Couldn&apos;t load favorites</Text>
-            <Text style={s.emptySubtitle}>{error}</Text>
-            <TouchableOpacity style={s.retryButton} onPress={refetch}>
-              <MaterialIcons
-                name="refresh"
-                size={18}
-                color={colors.primary.DEFAULT}
-              />
-              <Text style={s.retryText}>Try again</Text>
-            </TouchableOpacity>
           </Animated.View>
         ) : data.length === 0 ? (
-          <Animated.View
-            entering={FadeInDown.duration(400)}
-            style={s.emptyState}
-          >
-            <MaterialIcons
-              name="favorite-border"
-              size={48}
-              color={colors.text.placeholder}
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <EmptyState
+              icon="heart-outline"
+              title="No favorites yet"
+              message="Save a delivery as a template to re-order it in one tap."
             />
-            <Text style={s.emptyTitle}>No favorites yet</Text>
-            <Text style={s.emptySubtitle}>
-              Save a delivery as a template to re-order it in one tap
-            </Text>
           </Animated.View>
         ) : (
           data.map((item, index) => (
-            <Animated.View
-              key={item.id}
-              entering={FadeInRight.delay(index * 80).duration(400)}
-            >
+            <Animated.View key={item.id} entering={FadeInRight.delay(index * 80).duration(400)}>
               <FavoriteCard
                 item={item}
                 ordering={orderingId === item.id}
@@ -164,72 +120,62 @@ function FavoriteCard({
   onDelete: () => void;
 }) {
   return (
-    <View style={s.cardWrapper}>
-      <View style={s.card}>
-        <View style={s.cardIcon}>
-          <MaterialIcons
-            name="favorite"
-            size={22}
-            color={colors.primary.DEFAULT}
-          />
-        </View>
+    <Card style={s.card}>
+      <View style={s.cardTop}>
+        <IconBubble icon="heart-outline" tone="danger" size={44} iconSize={22} />
         <View style={s.cardBody}>
           <Text style={s.cardLabel} numberOfLines={1}>
             {item.label}
           </Text>
-
-          {/* ── Route summary ── */}
-          <View style={s.routeRow}>
-            <MaterialIcons
-              name="trip-origin"
-              size={14}
-              color={colors.text.light}
-            />
-            <Text style={s.routeText} numberOfLines={1}>
-              {item.fromAddress}
-            </Text>
-          </View>
-          <View style={s.routeRow}>
-            <MaterialIcons name="place" size={14} color={colors.error} />
-            <Text style={s.routeText} numberOfLines={1}>
-              {item.toAddress}
-            </Text>
-          </View>
-
           <Text style={s.cardMeta} numberOfLines={1}>
             {item.receiver} · {item.packages}
           </Text>
         </View>
       </View>
 
+      {/* ── Route summary ── */}
+      <View style={s.route}>
+        <View style={s.routeStop}>
+          <View style={s.routeRail}>
+            <View style={s.routeDot} />
+            <DottedLine testID="route-connector" style={s.routeLine} />
+          </View>
+          <View style={[s.routeText, s.routeTextFrom]}>
+            <Text style={s.routeCaption}>From</Text>
+            <Text style={s.routeAddress}>{item.fromAddress}</Text>
+          </View>
+        </View>
+        <View style={s.routeStop}>
+          <View style={s.routeRail}>
+            <Ionicons name="location-outline" size={22} color={colors.orange} />
+          </View>
+          <View style={s.routeText}>
+            <Text style={s.routeCaption}>To</Text>
+            <Text style={s.routeAddress}>{item.toAddress}</Text>
+          </View>
+        </View>
+      </View>
+
       <View style={s.cardActions}>
-        <TouchableOpacity
-          style={[s.actionButton, s.orderButton]}
+        <Button
+          label="Order again"
+          icon="repeat"
+          size="sm"
           onPress={onOrderAgain}
-          activeOpacity={0.85}
-          disabled={ordering}
-        >
-          {ordering ? (
-            <ActivityIndicator size="small" color={colors.white} />
-          ) : (
-            <>
-              <MaterialIcons name="replay" size={18} color={colors.white} />
-              <Text style={[s.actionText, { color: colors.white }]}>
-                Order again
-              </Text>
-            </>
-          )}
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.actionButton, s.actionButtonDelete]}
+          loading={ordering}
+          style={s.orderButton}
+        />
+        <Button
+          variant="text"
+          size="sm"
+          danger
+          label="Remove"
+          icon="trash-outline"
           onPress={onDelete}
           disabled={ordering}
-        >
-          <MaterialIcons name="delete-outline" size={18} color={colors.error} />
-          <Text style={[s.actionText, { color: colors.error }]}>Remove</Text>
-        </TouchableOpacity>
+        />
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -240,161 +186,83 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
   scrollContent: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    flexGrow: 1,
+    paddingTop: spacing.xs,
   },
   loadingState: {
     alignItems: "center",
     paddingVertical: spacing.xxxl * 2,
   },
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: spacing.xxxl * 2,
-    gap: spacing.sm,
-  },
-  emptyTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    textAlign: "center",
-  },
-  retryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.primary.DEFAULT,
-    backgroundColor: "#F0FDFA",
-  },
-  retryText: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
-  },
   // Card
-  cardWrapper: {
-    gap: spacing.xs,
-  },
   card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.md,
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.white,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    paddingTop: 14,
+    paddingBottom: spacing.sm,
   },
-  cardIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "#F0FDFA",
-    justifyContent: "center",
+  cardTop: {
+    flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
+    gap: spacing.md,
   },
   cardBody: {
     flex: 1,
-    gap: spacing.xs,
+    minWidth: 0,
   },
   cardLabel: {
-    fontSize: fontSize.lg,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: "700",
     color: colors.text.primary,
   },
-  routeRow: {
+  cardMeta: textStyles.small,
+  route: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
+  },
+  routeStop: {
     flexDirection: "row",
+    gap: spacing.md,
+  },
+  routeRail: {
+    width: 24,
     alignItems: "center",
-    gap: spacing.sm,
+    paddingTop: 3,
+  },
+  routeDot: {
+    width: 14,
+    height: 14,
+    borderWidth: 4,
+    borderColor: palette.greenGraphic,
+    borderRadius: radius.pill,
+    backgroundColor: palette.white,
+  },
+  routeLine: {
+    marginVertical: spacing.xs,
   },
   routeText: {
     flex: 1,
-    fontSize: fontSize.base,
-    color: colors.text.light,
+    minWidth: 0,
   },
-  cardMeta: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    marginTop: spacing.xs,
+  routeTextFrom: {
+    paddingBottom: 14,
+  },
+  routeCaption: textStyles.small,
+  routeAddress: {
+    ...textStyles.bodyStrong,
+    color: colors.text.primary,
   },
   cardActions: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-  actionButton: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.sm,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    marginBottom: 6,
   },
   orderButton: {
-    backgroundColor: colors.primary.DEFAULT,
-    borderColor: colors.primary.DEFAULT,
-    minWidth: 124,
-  },
-  actionButtonDelete: {
-    borderColor: "#FCA5A5",
-    backgroundColor: "#FFF5F5",
-  },
-  actionText: {
-    fontSize: fontSize.xs,
-    fontWeight: "700",
+    flex: 1,
   },
 });

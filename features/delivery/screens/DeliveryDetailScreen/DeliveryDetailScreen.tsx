@@ -1,24 +1,19 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
+  Button,
+  Card,
+  Chip,
+  DetailRow,
+  Notice,
+  ScreenHeader,
+  ScreenScroll,
   Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  borderRadius,
-  colors,
-  commonStyles,
-  spacing,
-} from "../../../../styles/common";
+} from "@/components/ui";
+import { colors, commonStyles, palette, radius, textStyles } from "@/styles/common";
 import {
   failureReasonMessage,
   statusMeta,
@@ -28,12 +23,12 @@ import { useDelivery } from "../../hooks/useDelivery";
 import { clearHandoffCode } from "../../services/handoffCodeStore";
 import { HandoffConfirmCard } from "./components/HandoffConfirmCard";
 import { RateDeliverySheet } from "../../components/RateDeliverySheet";
+import { RouteBlock } from "../../components/RouteBlock";
 import {
   STEPS,
   type Delivery,
 } from "./DeliveryDetailScreen.types";
 import { FooterActions } from "./components/FooterActions";
-import { InfoItem } from "./components/InfoItem";
 import { StepItem } from "./components/StepItem";
 import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 
@@ -50,7 +45,6 @@ const PAYMENT_LABEL: Record<string, string> = {
 
 // ==================== MAIN COMPONENT ====================
 export function DeliveryDetailScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const { data: apiDelivery, loading, error, refetch } = useDelivery(params.id);
@@ -157,19 +151,31 @@ export function DeliveryDetailScreen() {
   const payment = apiDelivery?.payment ?? null;
   const paymentLabel = payment ? PAYMENT_LABEL[payment.status] ?? payment.status : "Pending";
   const paymentAmount = payment?.amount ?? apiDelivery?.estimatedPrice ?? 0;
-  const paymentColor =
+  const paymentTone =
     payment?.status === "COMPLETED"
-      ? colors.success
+      ? "success"
       : payment?.status === "FAILED"
-        ? "#EF4444"
-        : colors.warning;
+        ? "danger"
+        : "warning";
+
+  // The summary card only has room for the time of day; the full date stays in
+  // the details below.
+  const arrivalTime = apiDelivery?.estimatedDelivery
+    ? new Date(apiDelivery.estimatedDelivery).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : formatWireTime(apiDelivery?.pickupTime ?? "");
 
   const proof = apiDelivery?.proofOfDelivery ?? null;
 
   if (loading) {
     return (
-      <View style={[commonStyles.container, { paddingTop: insets.top, justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+      <View style={commonStyles.container}>
+        <ScreenHeader title="Delivery detail" />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+        </View>
       </View>
     );
   }
@@ -182,18 +188,18 @@ export function DeliveryDetailScreen() {
   // through to an unguarded apiDelivery.status deref below.
   if (!apiDelivery) {
     return (
-      <View style={[commonStyles.container, { paddingTop: insets.top, justifyContent: "center", alignItems: "center", padding: 24 }]}>
-        <Text style={{ color: "red", textAlign: "center", marginBottom: 8 }}>
-          {error ?? "Delivery not found"}
-        </Text>
-        <Text style={{ color: "#666", fontSize: 12, textAlign: "center" }}>
-          id: {params.id ?? "undefined"}
-        </Text>
+      <View style={commonStyles.container}>
+        <ScreenHeader title="Delivery detail" />
+        <View style={styles.errorPage}>
+          <Notice tone="error" icon="alert-circle-outline">
+            {error ?? "Delivery not found"}
+          </Notice>
+          <Text style={styles.errorId}>id: {params.id ?? "undefined"}</Text>
+        </View>
       </View>
     );
   }
 
-  const handleBack = () => router.back();
   const handleTrackMap = () => {
     router.push({ pathname: "/track-on-map", params: { id: params.id } });
   };
@@ -213,51 +219,47 @@ export function DeliveryDetailScreen() {
   };
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <View style={commonStyles.container}>
+      <ScreenHeader title="Delivery detail" />
+      <ScreenScroll
+        testID="delivery-detail-scroll"
+        contentContainerStyle={commonStyles.screenContent}
       >
-        {/* Header */}
-        <View style={styles.headerContainer}>
-          <LinearGradient
-            colors={["#14B8A6", "#06B6D4"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.header}
-          >
-            <View style={styles.headerTop}>
-              <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-                <Ionicons name="chevron-back" size={24} color="#fff" />
-              </TouchableOpacity>
-              <Text style={styles.headerTitle}>Delivery Detail</Text>
-              <TouchableOpacity style={styles.notificationButton}>
-                <Ionicons name="notifications-outline" size={24} color="#fff" />
-              </TouchableOpacity>
+        {/* Summary: status, package and when it arrives */}
+        <View style={styles.hero}>
+          <View style={styles.heroTop}>
+            <View style={styles.statusPill}>
+              <View style={styles.statusDot} />
+              <Text numberOfLines={1} style={styles.statusPillText}>
+                {delivery.status}
+              </Text>
             </View>
-
-            <View style={styles.headerBadges}>
-              <View style={styles.idBadge}>
-                <MaterialIcons name="route" size={14} color="#fff" />
-                <Text style={styles.idBadgeText}>Id: {delivery.id}</Text>
+            <Text style={styles.heroId}>ID {delivery.id}</Text>
+          </View>
+          <Text accessibilityRole="header" style={styles.heroTitle}>
+            {delivery.pkg.name}
+          </Text>
+          <View style={styles.heroBottom}>
+            {meta?.terminal ? null : (
+              <View style={styles.heroArrival}>
+                <Text style={styles.heroLabel}>Arrives by</Text>
+                <Text style={styles.heroTime}>{arrivalTime}</Text>
               </View>
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusBadgeText}>{delivery.status}</Text>
-              </View>
-            </View>
-
-            <View style={styles.headerBlur} />
-          </LinearGradient>
+            )}
+            <Button
+              label="Track on map"
+              variant="onPrimary"
+              size="sm"
+              icon="map-outline"
+              onPress={handleTrackMap}
+              style={styles.heroButton}
+            />
+          </View>
         </View>
 
         {/* Exception banner — why a returning / failed / returned delivery ended */}
         {meta?.exception && (
-          <View
-            style={[
-              styles.exceptionBanner,
-              { backgroundColor: meta.bg, borderColor: meta.color },
-            ]}
-          >
+          <View style={[styles.exceptionBanner, { backgroundColor: meta.bg }]}>
             <MaterialIcons
               name={
                 meta.kind === "failed"
@@ -274,127 +276,52 @@ export function DeliveryDetailScreen() {
                 {delivery.status}
               </Text>
               {exceptionNote && (
-                <Text style={styles.exceptionText}>{exceptionNote}</Text>
+                <Text style={[styles.exceptionText, { color: meta.color }]}>
+                  {exceptionNote}
+                </Text>
               )}
             </View>
           </View>
         )}
 
-        {/* Summary Card */}
-        <View style={styles.summaryCard}>
-          <InfoRow>
-            <InfoItem
-              icon="location-on"
-              iconType="Material"
-              label="From"
-              value={delivery.from}
-              color={colors.primary.DEFAULT}
-            />
-            <InfoItem
-              icon="location-on"
-              iconType="Material"
-              label="To"
-              value={delivery.to}
-              color="#F43F5E"
-            />
-          </InfoRow>
-
-          <InfoRow>
-            <InfoItem
-              icon="person"
-              iconType="Material"
-              label="Sender"
-              value={delivery.sender}
-              color="#6366F1"
-            />
-            <InfoItem
-              icon="person"
-              iconType="Material"
-              label="Receiver"
-              value={delivery.receiver}
-              color="#0EA5E9"
-            />
-          </InfoRow>
-
-          <InfoRow>
-            <InfoItem
-              icon="calendar-month"
-              iconType="Material"
-              label="Pickup Date"
-              value={delivery.pickupAt}
-              color={colors.success}
-            />
-            <InfoItem
-              icon="schedule"
-              iconType="Material"
-              label="Estimated Date"
-              value={delivery.eta}
-              color={colors.warning}
-            />
-          </InfoRow>
-
-          <InfoItem
-            icon="inventory-2"
-            iconType="Material"
-            label="Package"
-            value={delivery.pkg.name}
-            subValue={`${delivery.pkg.size} • ${delivery.pkg.weight}`}
-            color={colors.warning}
-          />
-
-          <InfoItem
-            icon="payments"
-            iconType="Material"
-            label="Payment"
-            value={`${paymentLabel} • $${paymentAmount.toFixed(2)}`}
-            color={paymentColor}
-          />
-        </View>
-
-        {/* Status Card */}
-        <View style={styles.statusCard}>
-          <View style={styles.statusHeader}>
-            <Text style={styles.statusTitle}>Status</Text>
-            <Text style={styles.statusValue}>{delivery.status}</Text>
-          </View>
-
-          <View style={styles.stepsContainer}>
-            <View style={styles.stepsLine} />
-            <View style={styles.stepsList}>
-              {STEPS.map((step, index) => {
-                // On an exception (returning/failed/returned) NO step is "current":
-                // the red/amber banner above carries the narrative, and marking a
-                // happy-path step "current" would show a misleading blue in-progress
-                // dot AND surface its action button (e.g. "Unload Package" on a
-                // failed delivery). StepItem gates its action on state==="current".
-                const state: "done" | "current" | "upcoming" = meta?.exception
-                  ? index < CURRENT_STEP_INDEX
-                    ? "done"
-                    : "upcoming"
-                  : index < CURRENT_STEP_INDEX
-                    ? "done"
-                    : index === CURRENT_STEP_INDEX
-                      ? "current"
-                      : "upcoming";
-                return (
-                  <StepItem
-                    key={step.title}
-                    step={step}
-                    index={index}
-                    state={state}
-                    onAction={handleAction}
-                    // At AWAITING_HANDOFF the confirm card below is the single primary
-                    // action — suppress the step's "Unload Package" workflow CTA.
-                    hideAction={
-                      apiDelivery.status === "AWAITING_HANDOFF" &&
-                      index === CURRENT_STEP_INDEX
-                    }
-                  />
-                );
-              })}
-            </View>
-          </View>
-        </View>
+        {/* Status */}
+        <Card>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Status
+          </Text>
+          {STEPS.map((step, index) => {
+            // On an exception (returning/failed/returned) NO step is "current":
+            // the red/amber banner above carries the narrative, and marking a
+            // happy-path step "current" would show an in-progress mark
+            // AND surface its action button (e.g. "Unload Package" on a
+            // failed delivery). StepItem gates its action on state==="current".
+            const state: "done" | "current" | "upcoming" = meta?.exception
+              ? index < CURRENT_STEP_INDEX
+                ? "done"
+                : "upcoming"
+              : index < CURRENT_STEP_INDEX
+                ? "done"
+                : index === CURRENT_STEP_INDEX
+                  ? "current"
+                  : "upcoming";
+            return (
+              <StepItem
+                key={step.title}
+                step={step}
+                index={index}
+                state={state}
+                isLast={index === STEPS.length - 1}
+                onAction={handleAction}
+                // At AWAITING_HANDOFF the confirm card below is the single primary
+                // action — suppress the step's "Unload Package" workflow CTA.
+                hideAction={
+                  apiDelivery.status === "AWAITING_HANDOFF" &&
+                  index === CURRENT_STEP_INDEX
+                }
+              />
+            );
+          })}
+        </Card>
 
         {/* Recipient handoff — finalize the delivery with the 6-digit code */}
         {apiDelivery.status === "AWAITING_HANDOFF" && (
@@ -405,13 +332,46 @@ export function DeliveryDetailScreen() {
           />
         )}
 
+        {/* Details */}
+        <Card style={styles.detailsCard}>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Details
+          </Text>
+          <RouteBlock from={delivery.from} to={delivery.to} />
+          <View style={styles.rows}>
+            <DetailRow first label="Sender" value={delivery.sender} />
+            <DetailRow label="Receiver" value={delivery.receiver} />
+            <DetailRow label="Pickup date" value={delivery.pickupAt} />
+            <DetailRow label="Estimated date" value={delivery.eta} />
+            <DetailRow
+              label="Package"
+              value={
+                <>
+                  <Text style={styles.rowValue}>{delivery.pkg.name}</Text>
+                  <Text style={styles.rowSubValue}>
+                    {`${delivery.pkg.size}, ${delivery.pkg.weight}`}
+                  </Text>
+                </>
+              }
+            />
+            <DetailRow
+              label="Payment"
+              value={
+                <View style={styles.paymentValue}>
+                  <Chip label={paymentLabel} tone={paymentTone} />
+                  <Text style={styles.rowValue}>{`$${paymentAmount.toFixed(2)}`}</Text>
+                </View>
+              }
+            />
+          </View>
+        </Card>
+
         {/* Proof of Delivery */}
         {proof && (
-          <View style={styles.proofCard}>
-            <View style={styles.proofHeader}>
-              <MaterialIcons name="verified" size={18} color={colors.success} />
-              <Text style={styles.proofTitle}>Proof of Delivery</Text>
-            </View>
+          <Card style={styles.proofCard}>
+            <Text accessibilityRole="header" style={styles.cardTitle}>
+              Proof of Delivery
+            </Text>
             <Image
               source={{ uri: proof.photoUrl }}
               style={styles.proofPhoto}
@@ -419,20 +379,20 @@ export function DeliveryDetailScreen() {
               transition={200}
             />
             <View style={styles.proofMetaRow}>
-              <MaterialIcons name="schedule" size={14} color={colors.text.placeholder} />
+              <MaterialIcons name="schedule" size={16} color={palette.inkMuted} />
               <Text style={styles.proofMetaText}>
                 Delivered {new Date(proof.capturedAt).toLocaleString()}
               </Text>
             </View>
             {!!proof.recipientName && (
               <View style={styles.proofMetaRow}>
-                <MaterialIcons name="person" size={14} color={colors.text.placeholder} />
+                <MaterialIcons name="person" size={16} color={palette.inkMuted} />
                 <Text style={styles.proofMetaText}>Received by {proof.recipientName}</Text>
               </View>
             )}
             {proof.lat != null && proof.lng != null && (
               <View style={styles.proofMetaRow}>
-                <MaterialIcons name="location-on" size={14} color={colors.text.placeholder} />
+                <MaterialIcons name="location-on" size={16} color={palette.inkMuted} />
                 <Text style={styles.proofMetaText}>
                   {proof.lat.toFixed(5)}, {proof.lng.toFixed(5)}
                 </Text>
@@ -441,20 +401,20 @@ export function DeliveryDetailScreen() {
             {!!proof.notes && (
               <Text style={styles.proofNotes}>“{proof.notes}”</Text>
             )}
-            <TouchableOpacity
-              style={styles.proofPhotoButton}
+            <Button
+              label="Take delivery photo"
+              variant="secondary"
+              size="sm"
+              icon="camera-outline"
+              style={styles.proofButton}
               onPress={() =>
                 router.push({
                   pathname: "/capture-proof",
                   params: { id: params.id },
                 })
               }
-              activeOpacity={0.8}
-            >
-              <MaterialIcons name="photo-camera" size={16} color={colors.primary.DEFAULT} />
-              <Text style={styles.proofPhotoButtonText}>Take delivery photo</Text>
-            </TouchableOpacity>
-          </View>
+            />
+          </Card>
         )}
 
         {/* Rate the delivery — available once it has been delivered */}
@@ -463,330 +423,187 @@ export function DeliveryDetailScreen() {
         )}
 
         {/* Footer Actions */}
-        <FooterActions
-          onTrackMap={handleTrackMap}
-          onContactSupport={handleContactSupport}
-        />
+        <FooterActions onContactSupport={handleContactSupport} />
 
         {/* Cancel delivery (only while pending/confirmed) */}
         {canCancel && (
-          <TouchableOpacity
-            style={styles.cancelButton}
+          <Button
+            label="Cancel delivery"
+            variant="secondary"
+            danger
+            icon="close-circle-outline"
             onPress={handleCancel}
-            disabled={canceling}
-            activeOpacity={0.8}
-          >
-            {canceling ? (
-              <ActivityIndicator size="small" color="#EF4444" />
-            ) : (
-              <>
-                <MaterialIcons name="cancel" size={18} color="#EF4444" />
-                <Text style={styles.cancelButtonText}>Cancel Delivery</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            loading={canceling}
+          />
         )}
 
         {/* Order again — clone a settled delivery into a fresh one */}
         {meta?.terminal && (
-          <TouchableOpacity
-            style={styles.reorderButton}
+          <Button
+            label="Order again"
+            variant="secondary"
+            icon="refresh"
             onPress={handleReorder}
-            disabled={reordering}
-            activeOpacity={0.85}
-          >
-            {reordering ? (
-              <ActivityIndicator size="small" color={colors.primary.DEFAULT} />
-            ) : (
-              <>
-                <MaterialIcons
-                  name="replay"
-                  size={18}
-                  color={colors.primary.DEFAULT}
-                />
-                <Text style={styles.reorderButtonText}>Order again</Text>
-              </>
-            )}
-          </TouchableOpacity>
+            loading={reordering}
+          />
         )}
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
 
-// ==================== SUB-COMPONENTS ====================
-function InfoRow({ children }: { children: React.ReactNode }) {
-  return <View style={styles.infoRow}>{children}</View>;
-}
-
 // ==================== STYLES ====================
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xl,
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerContainer: {
-    marginBottom: -48,
+  errorPage: {
+    padding: 16,
+    gap: 8,
   },
-  header: {
-    paddingTop: spacing.lg,
-    paddingBottom: 80,
-    paddingHorizontal: spacing.lg,
-    borderBottomLeftRadius: borderRadius.xxl,
-    borderBottomRightRadius: borderRadius.xxl,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-    overflow: "hidden",
+  errorId: textStyles.small,
+  hero: {
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    borderRadius: radius.card,
+    backgroundColor: palette.green,
   },
-  headerTop: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-    marginBottom: spacing.md,
+  heroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center" as const,
-    alignItems: "center" as const,
+  statusPill: {
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 28,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: palette.white,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.white,
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+    backgroundColor: palette.greenGraphic,
   },
-  notificationButton: {
-    padding: spacing.xs,
+  statusPillText: {
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "700",
+    color: palette.greenDark,
   },
-  headerBadges: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-    gap: spacing.sm,
+  heroId: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: palette.white,
   },
-  idBadge: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.xs,
-    borderRadius: borderRadius.lg,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.3)",
+  heroTitle: {
+    ...textStyles.title,
+    marginTop: 12,
+    color: palette.white,
   },
-  idBadgeText: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: colors.white,
+  heroBottom: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+    marginTop: 12,
   },
-  statusBadge: {
-    borderRadius: borderRadius.lg,
-    backgroundColor: "rgba(52, 211, 153, 0.2)",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.3)",
+  heroArrival: {
+    flexShrink: 1,
   },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.white,
+  heroLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: palette.white,
   },
-  headerBlur: {
-    position: "absolute",
-    right: -48,
-    top: -48,
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+  heroTime: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: "800",
+    color: palette.white,
+  },
+  heroButton: {
+    marginLeft: "auto",
   },
   exceptionBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    borderWidth: 1,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
+    gap: 12,
+    borderRadius: radius.card,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
   exceptionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
+    ...textStyles.bodyStrong,
+    fontWeight: "800",
   },
   exceptionText: {
-    fontSize: 13,
-    color: colors.text.light,
+    ...textStyles.label,
+    fontWeight: "400",
     marginTop: 2,
   },
-  summaryCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.xxl,
-    marginHorizontal: spacing.lg,
-    marginTop: -16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
-    gap: spacing.xl,
+  cardTitle: {
+    ...textStyles.h2,
+    marginBottom: 14,
   },
-  infoRow: {
-    flexDirection: "row" as const,
-    gap: spacing.md,
+  detailsCard: {
+    paddingBottom: 6,
   },
-  statusCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.xxl,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+  rows: {
+    marginTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.DEFAULT,
   },
-  statusHeader: {
-    flexDirection: "row" as const,
-    justifyContent: "space-between" as const,
-    alignItems: "center" as const,
-    marginBottom: spacing.xl,
-  },
-  statusTitle: {
-    fontSize: 16,
+  rowValue: {
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "600",
-    color: colors.text.primary,
+    textAlign: "right",
+    color: palette.ink,
   },
-  statusValue: {
-    fontSize: 12,
+  rowSubValue: {
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "500",
-    color: colors.primary.DEFAULT,
+    textAlign: "right",
+    color: palette.inkMuted,
   },
-  stepsContainer: {
-    position: "relative",
-  },
-  stepsLine: {
-    position: "absolute",
-    left: 11,
-    top: 12,
-    bottom: 12,
-    width: 2,
-    backgroundColor: colors.border.DEFAULT,
-  },
-  stepsList: {
-    gap: 24,
-  },
-  cancelButton: {
+  paymentValue: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    backgroundColor: "#FEF2F2",
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#EF4444",
-  },
-  reorderButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
-    backgroundColor: "#F0FDFA",
-  },
-  reorderButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
+    gap: 8,
   },
   proofCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.xxl,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-    gap: spacing.sm,
-  },
-  proofHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  proofTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text.primary,
+    gap: 8,
   },
   proofPhoto: {
     width: "100%",
     height: 180,
-    borderRadius: borderRadius.lg,
-    backgroundColor: "#F1F5F9",
-    marginBottom: spacing.xs,
+    borderRadius: radius.tile,
+    backgroundColor: palette.neutral,
   },
   proofMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 6,
   },
   proofMetaText: {
-    fontSize: 12,
-    color: colors.text.secondary,
+    ...textStyles.small,
+    flex: 1,
   },
   proofNotes: {
-    fontSize: 13,
+    ...textStyles.small,
     fontStyle: "italic",
-    color: colors.text.secondary,
-    marginTop: spacing.xs,
   },
-  proofPhotoButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: "#CCFBF1",
-    backgroundColor: "#F0FDFA",
-  },
-  proofPhotoButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
+  proofButton: {
+    marginTop: 4,
   },
 });

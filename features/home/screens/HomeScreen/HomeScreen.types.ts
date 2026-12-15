@@ -1,15 +1,16 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import type { IoniconName } from "@/components/ui";
 
 export interface Delivery {
   id: string;         // trackingId — displayed to user
   deliveryId: string; // database UUID — used for API/navigation
   title: string;
-  status: string;
-  statusColor: string; // from statusMeta — so an exception (RETURNING) isn't shown as normal
-  statusBg: string;
-  exception: boolean;
+  status: string;     // the API status (IN_TRANSIT, …) — the shared StatusChip turns it into a label and tone
+  exception: boolean; // RETURNING etc.: the progress bar must not read as normal happy-path progress
   progress: number;
   eta: string;
+  receiver: string;
+  fromAddress: string;
+  toAddress: string;
 }
 
 export interface RecentItem {
@@ -19,8 +20,10 @@ export interface RecentItem {
   sub: string;
 }
 
+export type QuickActionKey = "new" | "workflow" | "track" | "price";
+
 export interface QuickAction {
+  key: QuickActionKey;
   label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-  tone: readonly [string, string];
+  icon: IoniconName;
 }

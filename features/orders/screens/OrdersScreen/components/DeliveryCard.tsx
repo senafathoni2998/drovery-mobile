@@ -1,10 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { spacing, borderRadius, colors, commonStyles } from "@/styles/common";
+import { IconBubble, StatusChip, Text } from "@/components/ui";
+import { colors, radius } from "@/styles/common";
 import type { DeliveryItem } from "../OrdersScreen.types";
-import { StatusChip } from "./StatusChip";
 
 interface DeliveryCardProps {
   item: DeliveryItem;
@@ -18,73 +18,62 @@ export function DeliveryCard({ item }: DeliveryCardProps) {
   };
 
   return (
-    <TouchableOpacity style={styles.card} onPress={handlePress}>
-      <View style={styles.cardHeader}>
-        <View style={commonStyles.iconContainerLg}>
-          <MaterialIcons name="inventory-2" size={24} color={colors.primary.DEFAULT} />
-        </View>
-        <View style={styles.cardInfo}>
-          <View style={styles.titleRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={styles.subtitle} numberOfLines={1}>
-                id: {item.id}
-              </Text>
-              {item.subtitle && (
-                <Text style={styles.subtitle} numberOfLines={1}>
-                  {item.subtitle}
-                </Text>
-              )}
-            </View>
-          </View>
-        </View>
-        <View style={styles.cardRight}>
+    <Pressable accessibilityRole="button" style={styles.card} onPress={handlePress}>
+      <IconBubble icon="cube-outline" iconSize={22} />
+      <View style={styles.info}>
+        <Text style={styles.title} numberOfLines={1}>
+          {item.title}
+        </Text>
+        <Text style={styles.small} numberOfLines={1}>
+          ID {item.id}
+        </Text>
+        <View style={styles.statusRow}>
           <StatusChip status={item.status} />
+          {item.subtitle ? <Text style={[styles.small, styles.subtitle]}>{item.subtitle}</Text> : null}
         </View>
       </View>
-    </TouchableOpacity>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 14,
+    paddingLeft: 16,
+    paddingRight: 14,
+    borderRadius: radius.card,
     backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
   },
-  cardHeader: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.md,
-  },
-  cardInfo: {
+  info: {
     flex: 1,
-  },
-  titleRow: {
-    flexDirection: "row" as const,
-    justifyContent: "space-between" as const,
+    minWidth: 0,
   },
   title: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "700",
     color: colors.text.primary,
-    marginBottom: spacing.xs,
+  },
+  small: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.text.muted,
+  },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: 8,
+    rowGap: 6,
+    marginTop: 8,
   },
   subtitle: {
-    fontSize: 12,
-    color: colors.text.light,
-  },
-  cardRight: {
-    alignItems: "center" as const,
-    gap: spacing.sm,
+    flexShrink: 1,
   },
 });

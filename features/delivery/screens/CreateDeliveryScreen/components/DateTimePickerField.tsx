@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui";
 import { MaterialIcons } from "@expo/vector-icons";
 import { colors } from "@/styles/common";
 import {
@@ -44,21 +45,18 @@ export function DateTimePickerField({
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity
-        style={[styles.inputWrapper, error && styles.inputWrapperError]}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${display || placeholder}`}
+        accessibilityState={{ disabled: !editable }}
+        style={[styles.pickerBox, error && styles.pickerBoxError]}
         onPress={() => editable && setShow(true)}
-        activeOpacity={0.7}
       >
-        <MaterialIcons name={icon} size={20} style={styles.inputIcon} />
-        <Text style={[styles.input, !value && { color: colors.text.placeholder }]}>
+        <MaterialIcons name={icon} size={20} color={colors.primary.DEFAULT} />
+        <Text style={[styles.pickerText, !value && styles.pickerTextPlaceholder]} numberOfLines={1}>
           {display || placeholder}
         </Text>
-        <MaterialIcons
-          name={mode === "date" ? "calendar-today" : "access-time"}
-          size={18}
-          color={colors.text.placeholder}
-        />
-      </TouchableOpacity>
+      </Pressable>
       {error && <Text style={styles.errorText}>{error}</Text>}
 
       {mode === "date" ? (

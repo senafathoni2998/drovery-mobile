@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Button, Text } from "@/components/ui";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { MaterialIcons } from "@expo/vector-icons";
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, commonStyles, radius, selectionColors, textStyles } from "@/styles/common";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -18,6 +20,7 @@ interface Props {
 }
 
 export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Props) {
+  const insets = useSafeAreaInsets();
   const [viewDate, setViewDate] = useState(() => {
     const d = initialDate ?? new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -59,36 +62,51 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
 
   return (
     <Modal visible={visible} transparent animationType="none">
-      <View style={s.overlay}>
-        <Animated.View entering={SlideInDown} exiting={SlideOutDown} style={s.sheet}>
+      <View style={commonStyles.scrim}>
+        <Animated.View
+          entering={SlideInDown}
+          exiting={SlideOutDown}
+          style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
+        >
+          <View style={commonStyles.sheetHandle} />
+
           {/* Header */}
           <View style={s.headerBar}>
-            <TouchableOpacity onPress={onCancel}>
-              <Text style={s.cancel}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={s.title}>Select Date</Text>
-            <TouchableOpacity onPress={() => onConfirm(selected)}>
-              <Text style={s.done}>Done</Text>
-            </TouchableOpacity>
+            <Button
+              label="Cancel"
+              variant="text"
+              size="sm"
+              flush
+              color={colors.text.muted}
+              onPress={onCancel}
+            />
+            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
+              Select date
+            </Text>
+            <Button label="Done" variant="text" size="sm" flush onPress={() => onConfirm(selected)} />
           </View>
 
           {/* Month navigation */}
           <View style={s.monthNav}>
-            <TouchableOpacity
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
               style={s.navBtn}
               onPress={() => setViewDate(new Date(year, month - 1, 1))}
             >
-              <MaterialIcons name="chevron-left" size={22} color={colors.text.primary} />
-            </TouchableOpacity>
+              <MaterialIcons name="chevron-left" size={24} color={colors.text.primary} />
+            </Pressable>
             <Text style={s.monthLabel}>
               {MONTH_NAMES[month]} {year}
             </Text>
-            <TouchableOpacity
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
               style={s.navBtn}
               onPress={() => setViewDate(new Date(year, month + 1, 1))}
             >
-              <MaterialIcons name="chevron-right" size={22} color={colors.text.primary} />
-            </TouchableOpacity>
+              <MaterialIcons name="chevron-right" size={24} color={colors.text.primary} />
+            </Pressable>
           </View>
 
           {/* Day name labels */}
@@ -107,27 +125,37 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
                 {week.map((cell, ci) => {
                   const sel = isSelected(cell);
                   const tod = isToday(cell);
+                  const paint = selectionColors(true);
                   return (
-                    <TouchableOpacity
+                    <Pressable
                       key={ci}
-                      style={[s.cell, sel && s.cellSel, !sel && tod && s.cellToday]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${cell.day}`}
+                      accessibilityState={{ selected: sel, disabled: !cell.thisMonth }}
+                      style={[
+                        s.cell,
+                        sel && {
+                          backgroundColor: paint.backgroundColor,
+                          borderColor: paint.borderColor,
+                          borderWidth: 1.5,
+                        },
+                      ]}
                       onPress={() => {
                         if (!cell.thisMonth) return;
                         setSelected(new Date(year, month, cell.day));
                       }}
-                      activeOpacity={cell.thisMonth ? 0.7 : 1}
                     >
                       <Text
                         style={[
                           s.cellText,
                           !cell.thisMonth && s.cellTextOther,
-                          sel && s.cellTextSel,
                           !sel && tod && s.cellTextToday,
+                          sel && { color: paint.color, fontWeight: "700" },
                         ]}
                       >
                         {cell.day}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -140,103 +168,57 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
 }
 
 const s = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: 32,
-  },
   headerBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  cancel: {
-    fontSize: fontSize.base,
-    color: colors.text.muted,
-  },
-  done: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: colors.primary.DEFAULT,
   },
   monthNav: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: spacing.md,
+    paddingVertical: 8,
   },
   navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.border.light,
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.neutral,
     alignItems: "center",
     justifyContent: "center",
   },
-  monthLabel: {
-    fontSize: fontSize["2xl"],
-    fontWeight: "700",
-    color: colors.text.primary,
-  },
+  monthLabel: textStyles.h2,
   dayLabels: {
     flexDirection: "row",
-    marginBottom: spacing.xs,
+    marginBottom: 4,
   },
   dayLabel: {
+    ...textStyles.caption,
     flex: 1,
     textAlign: "center",
-    fontSize: fontSize.sm,
-    fontWeight: "600",
-    color: colors.text.light,
   },
   grid: {
-    gap: spacing.xs,
+    gap: 2,
   },
   week: {
     flexDirection: "row",
   },
   cell: {
     flex: 1,
-    height: 40,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: borderRadius.full,
-  },
-  cellSel: {
-    backgroundColor: colors.primary.DEFAULT,
-  },
-  cellToday: {
-    borderWidth: 1.5,
-    borderColor: colors.primary.DEFAULT,
+    borderRadius: radius.pill,
   },
   cellText: {
-    fontSize: fontSize.base,
+    ...textStyles.body,
     color: colors.text.primary,
   },
   cellTextOther: {
-    color: colors.text.placeholder,
-  },
-  cellTextSel: {
-    color: colors.white,
-    fontWeight: "700",
+    color: colors.text.muted,
   },
   cellTextToday: {
-    color: colors.primary.DEFAULT,
+    color: colors.primary.dark,
     fontWeight: "700",
   },
 });

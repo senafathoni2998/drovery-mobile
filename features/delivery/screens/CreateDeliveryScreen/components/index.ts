@@ -10,5 +10,4 @@ export { CustomCalendar } from "./CustomCalendar";
 export { CustomTimePicker } from "./CustomTimePicker";
 export { LocationPickerField } from "./LocationPickerField";
 export { LocationPickerModal } from "./LocationPickerModal";
-export { SubmitButton } from "./SubmitButton";
 export { PackageTypeSelector } from "./PackageTypeSelector";

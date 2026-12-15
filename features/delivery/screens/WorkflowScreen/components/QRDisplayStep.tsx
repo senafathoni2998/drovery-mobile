@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { Text } from "@/components/ui/Text";
 import QRCode from "react-native-qrcode-svg";
-import { colors, spacing } from "@/styles/common";
+import { colors, palette, radius, textStyles } from "@/styles/common";
 import { workflowApi } from "@/features/delivery/services/workflowApi";
 import type { QRDisplayStepData } from "../../../workflow/types";
 
@@ -35,63 +36,63 @@ export function QRDisplayStep({ step, deliveryId }: Props) {
   }, [deliveryId]);
 
   return (
-    <View style={styles.container}>
+    <View>
       <Text style={styles.instruction}>{step.instruction}</Text>
 
-      <View style={styles.qrWrapper}>
-        <View style={styles.qrBox}>
-          {/* Corner marks */}
-          <View style={[styles.corner, styles.cornerTL]} />
-          <View style={[styles.corner, styles.cornerTR]} />
-          <View style={[styles.corner, styles.cornerBL]} />
-          <View style={[styles.corner, styles.cornerBR]} />
-
-          <View style={styles.qrContent}>
-            {payload ? (
-              <QRCode value={payload} size={170} />
-            ) : failed ? (
-              <Ionicons name="qr-code" size={120} color={colors.text.primary} />
-            ) : (
-              <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
-            )}
-            {deliveryId && (
-              <Text style={styles.deliveryId}>{deliveryId}</Text>
-            )}
-          </View>
+      <View style={styles.qrBox}>
+        <View style={styles.qrContent}>
+          {payload ? (
+            <QRCode
+              value={payload}
+              size={168}
+              color={palette.ink}
+              backgroundColor={colors.background}
+            />
+          ) : failed ? (
+            <Ionicons name="qr-code" size={120} color={colors.text.primary} />
+          ) : (
+            <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+          )}
         </View>
+        {/* Corner marks */}
+        <View style={[styles.corner, styles.cornerTL]} />
+        <View style={[styles.corner, styles.cornerTR]} />
+        <View style={[styles.corner, styles.cornerBL]} />
+        <View style={[styles.corner, styles.cornerBR]} />
       </View>
 
+      {deliveryId && <Text style={styles.deliveryId}>{deliveryId}</Text>}
+
       <View style={styles.hintRow}>
-        <Ionicons name="information-circle-outline" size={16} color={colors.text.placeholder} />
+        <Ionicons name="information-circle-outline" size={18} color={colors.text.muted} />
         <Text style={styles.hint}>{step.hint}</Text>
       </View>
     </View>
   );
 }
 
-const CORNER = 20;
-const CORNER_W = 3;
+const CORNER = 26;
+const CORNER_W = 4;
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xl,
-    alignItems: "center",
-  },
   instruction: {
-    fontSize: 14,
-    color: colors.text.light,
+    ...textStyles.body,
     lineHeight: 22,
-    textAlign: "center",
-  },
-  qrWrapper: {
-    padding: spacing.lg,
+    marginTop: 12,
+    color: colors.text.muted,
   },
   qrBox: {
-    width: 220,
-    height: 220,
-    justifyContent: "center",
+    alignSelf: "center",
+    marginTop: 18,
+    padding: 20,
+    borderRadius: radius.card,
+    backgroundColor: colors.background,
+  },
+  qrContent: {
+    width: 168,
+    height: 168,
     alignItems: "center",
-    position: "relative",
+    justifyContent: "center",
   },
   corner: {
     position: "absolute",
@@ -104,49 +105,45 @@ const styles = StyleSheet.create({
     left: 0,
     borderTopWidth: CORNER_W,
     borderLeftWidth: CORNER_W,
-    borderTopLeftRadius: 4,
+    borderTopLeftRadius: radius.card,
   },
   cornerTR: {
     top: 0,
     right: 0,
     borderTopWidth: CORNER_W,
     borderRightWidth: CORNER_W,
-    borderTopRightRadius: 4,
+    borderTopRightRadius: radius.card,
   },
   cornerBL: {
     bottom: 0,
     left: 0,
     borderBottomWidth: CORNER_W,
     borderLeftWidth: CORNER_W,
-    borderBottomLeftRadius: 4,
+    borderBottomLeftRadius: radius.card,
   },
   cornerBR: {
     bottom: 0,
     right: 0,
     borderBottomWidth: CORNER_W,
     borderRightWidth: CORNER_W,
-    borderBottomRightRadius: 4,
-  },
-  qrContent: {
-    alignItems: "center",
-    gap: spacing.sm,
+    borderBottomRightRadius: radius.card,
   },
   deliveryId: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.text.muted,
+    ...textStyles.caption,
+    marginTop: 8,
+    textAlign: "center",
     letterSpacing: 1,
   },
   hintRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    gap: 8,
+    marginTop: 14,
   },
   hint: {
     flex: 1,
-    fontSize: 12,
-    color: colors.text.placeholder,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.text.muted,
   },
 });

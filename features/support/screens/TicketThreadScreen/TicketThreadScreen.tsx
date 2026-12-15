@@ -1,21 +1,18 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { BottomBar, EmptyState, ScreenHeader, Text, TextField } from "@/components/ui";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTicketThread } from "@/features/support/hooks/useTicketThread";
 import type { Message } from "@/features/support/services/ticketsApi";
 
@@ -29,7 +26,6 @@ function formatTime(iso: string): string {
 
 export function TicketThreadScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { ticketId } = useLocalSearchParams<{ ticketId: string }>();
   const { messages, loading, error, send } = useTicketThread(ticketId ?? "");
 
@@ -53,60 +49,41 @@ export function TicketThreadScreen() {
     }
   };
 
+  const canSend = !!draft.trim() && !sending;
+
   return (
     <KeyboardAvoidingView
       style={s.flex}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={[s.root, { paddingTop: insets.top }]}>
-        {/* ── Header ── */}
-        <LinearGradient
-          colors={["#14B8A6", "#06B6D4"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={s.header}
-        >
-          <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color={colors.white} />
-          </TouchableOpacity>
-          <Text style={s.headerTitle}>Conversation</Text>
-          <View style={s.headerDecor} />
-        </LinearGradient>
+      <View style={s.root}>
+        <ScreenHeader title="Conversation" onBack={() => router.back()} />
 
         {loading ? (
-          <View style={s.loadingState}>
+          <View testID="thread-loading" style={s.loadingState}>
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-            <MaterialIcons
-              name="error-outline"
-              size={48}
-              color={colors.text.placeholder}
-            />
-            <Text style={s.emptyTitle}>Couldn&apos;t load messages</Text>
-            <Text style={s.emptySubtitle}>{error}</Text>
+          <Animated.View entering={FadeInDown.duration(400)}>
+            <EmptyState icon="alert-circle-outline" title="Couldn't load messages" message={error} />
           </Animated.View>
         ) : (
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={[s.thread, { paddingBottom: spacing.lg }]}
+            style={s.flex}
+            contentContainerStyle={s.thread}
             showsVerticalScrollIndicator={false}
             onContentSizeChange={() =>
               scrollRef.current?.scrollToEnd({ animated: false })
             }
           >
             {messages.length === 0 ? (
-              <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-                <MaterialIcons
-                  name="chat-bubble-outline"
-                  size={48}
-                  color={colors.text.placeholder}
+              <Animated.View entering={FadeInDown.duration(400)}>
+                <EmptyState
+                  icon="chatbubble-outline"
+                  title="No messages yet"
+                  message="Send a message to start the conversation."
                 />
-                <Text style={s.emptyTitle}>No messages yet</Text>
-                <Text style={s.emptySubtitle}>
-                  Send a message to start the conversation.
-                </Text>
               </Animated.View>
             ) : (
               messages.map((m) => <MessageBubble key={m.id} message={m} />)
@@ -115,30 +92,34 @@ export function TicketThreadScreen() {
         )}
 
         {/* ── Composer ── */}
-        <View style={[s.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <TextInput
-            style={s.composerInput}
-            placeholder="Type a message…"
-            placeholderTextColor={colors.text.placeholder}
+        <BottomBar testID="thread-composer" style={s.composer}>
+          <TextField
+            accessibilityLabel="Message"
+            placeholder="Type a message..."
             value={draft}
             onChangeText={setDraft}
             maxLength={2000}
             multiline
             editable={!loading}
+            containerStyle={s.composerField}
+            boxStyle={s.composerBox}
+            style={s.composerInput}
           />
-          <TouchableOpacity
-            style={[s.sendButton, (!draft.trim() || sending) && s.sendButtonDisabled]}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+            accessibilityState={{ disabled: !canSend }}
+            style={[s.sendButton, !canSend && s.sendButtonDisabled]}
             onPress={handleSend}
-            disabled={!draft.trim() || sending}
-            activeOpacity={0.85}
+            disabled={!canSend}
           >
             {sending ? (
-              <ActivityIndicator size="small" color={colors.white} />
+              <ActivityIndicator size="small" color={colors.text.muted} />
             ) : (
-              <Ionicons name="send" size={18} color={colors.white} />
+              <Ionicons name="send" size={20} color={canSend ? colors.white : colors.text.muted} />
             )}
-          </TouchableOpacity>
-        </View>
+          </Pressable>
+        </BottomBar>
       </View>
     </KeyboardAvoidingView>
   );
@@ -167,12 +148,8 @@ function MessageBubble({ message }: { message: Message }) {
         <Text style={[s.bubbleText, isOwn ? s.bubbleTextOwn : s.bubbleTextAgent]}>
           {message.content}
         </Text>
-        {time ? (
-          <Text style={[s.bubbleTime, isOwn ? s.bubbleTimeOwn : s.bubbleTimeAgent]}>
-            {time}
-          </Text>
-        ) : null}
       </View>
+      {time ? <Text style={[s.bubbleTime, isOwn && s.bubbleTimeOwn]}>{time}</Text> : null}
     </View>
   );
 }
@@ -187,161 +164,98 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
   loadingState: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: spacing.xxxl * 2,
-    gap: spacing.sm,
-  },
-  emptyTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    textAlign: "center",
-  },
   thread: {
-    padding: spacing.lg,
-    gap: spacing.sm,
+    paddingTop: 14,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
   },
-  // Rows
   row: {
-    flexDirection: "row",
+    gap: 4,
   },
   rowOwn: {
-    justifyContent: "flex-end",
+    alignItems: "flex-end",
   },
   rowAgent: {
-    justifyContent: "flex-start",
+    alignItems: "flex-start",
   },
   bubble: {
-    maxWidth: "80%",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.lg,
-    gap: 2,
+    maxWidth: 280,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
   },
   bubbleOwn: {
-    backgroundColor: colors.primary.DEFAULT,
-    borderBottomRightRadius: borderRadius.sm,
+    backgroundColor: palette.green,
+    borderBottomRightRadius: 4,
   },
   bubbleAgent: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    borderBottomLeftRadius: borderRadius.sm,
+    backgroundColor: palette.white,
+    borderBottomLeftRadius: 4,
   },
-  bubbleText: {
-    fontSize: fontSize.base,
-    lineHeight: 20,
-  },
+  bubbleText: textStyles.body,
   bubbleTextOwn: {
-    color: colors.white,
+    color: palette.white,
   },
   bubbleTextAgent: {
-    color: colors.text.primary,
+    color: palette.ink,
   },
   bubbleTime: {
-    fontSize: fontSize.xs,
-    alignSelf: "flex-end",
+    fontSize: 12,
+    lineHeight: 16,
+    color: palette.inkMuted,
   },
   bubbleTimeOwn: {
-    color: "rgba(255,255,255,0.7)",
-  },
-  bubbleTimeAgent: {
-    color: colors.text.placeholder,
+    textAlign: "right",
   },
   // System notice
   systemRow: {
     alignItems: "center",
-    paddingVertical: spacing.xs,
   },
   systemBubble: {
     maxWidth: "90%",
-    backgroundColor: colors.border.light,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    backgroundColor: palette.neutral,
+    borderRadius: radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
   systemText: {
-    fontSize: fontSize.sm,
-    color: colors.text.light,
+    ...textStyles.caption,
     textAlign: "center",
   },
   // Composer
   composer: {
-    flexDirection: "row",
+    gap: 10,
     alignItems: "flex-end",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.DEFAULT,
-    backgroundColor: colors.white,
+  },
+  composerField: {
+    flex: 1,
+  },
+  composerBox: {
+    minHeight: 48,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    alignItems: "center",
   },
   composerInput: {
-    flex: 1,
+    minHeight: 0,
     maxHeight: 120,
-    minHeight: 44,
-    fontSize: fontSize.base,
-    color: colors.text.primary,
-    backgroundColor: colors.background,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    textAlignVertical: "top",
+    paddingVertical: 10,
   },
   sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary.DEFAULT,
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: palette.green,
     justifyContent: "center",
     alignItems: "center",
   },
   sendButtonDisabled: {
-    backgroundColor: colors.border.focus,
+    backgroundColor: palette.neutral,
   },
 });

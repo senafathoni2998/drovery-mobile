@@ -21,7 +21,7 @@ export type DeliveryItem = {
 export type SortOption = "recent" | "title" | "status";
 
 export const TABS: { key: TabKey; label: string }[] = [
-  { key: "current", label: "Current Delivery" },
+  { key: "current", label: "Current" },
   { key: "scheduled", label: "Scheduled" },
   { key: "completed", label: "Completed" },
   { key: "canceled", label: "Canceled" },

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { borderRadius, colors, spacing } from "@/styles/common";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/ui/Text";
+import { colors, palette, radius, textStyles } from "@/styles/common";
 import type { ChecklistStepData } from "../../../workflow/types";
 
 interface Props {
@@ -19,27 +20,27 @@ export function ChecklistStep({ step, onReady }: Props) {
   };
 
   return (
-    <View style={styles.container}>
+    <View>
       <Text style={styles.instruction}>{step.instruction}</Text>
       <View style={styles.items}>
         {step.items.map((item) => {
           const isChecked = !!checked[item.id];
           return (
-            <TouchableOpacity
+            <Pressable
               key={item.id}
+              accessibilityRole="checkbox"
+              accessibilityLabel={item.label}
+              accessibilityState={{ checked: isChecked }}
               style={[styles.item, isChecked && styles.itemChecked]}
               onPress={() => toggle(item.id)}
-              activeOpacity={0.7}
             >
               <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
                 {isChecked && (
-                  <Ionicons name="checkmark" size={14} color="#fff" />
+                  <Ionicons name="checkmark" size={16} color={palette.white} />
                 )}
               </View>
-              <Text style={[styles.itemLabel, isChecked && styles.itemLabelChecked]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
+              <Text style={styles.itemLabel}>{item.label}</Text>
+            </Pressable>
           );
         })}
       </View>
@@ -48,52 +49,48 @@ export function ChecklistStep({ step, onReady }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xl,
-  },
   instruction: {
-    fontSize: 14,
-    color: colors.text.light,
+    ...textStyles.body,
     lineHeight: 22,
+    marginTop: 12,
+    color: colors.text.muted,
   },
   items: {
-    gap: spacing.md,
+    gap: 8,
+    marginTop: 16,
   },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.white,
+    gap: 12,
+    minHeight: 56,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
     borderWidth: 1.5,
-    borderColor: colors.border.DEFAULT,
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
+    borderColor: colors.outline,
+    borderRadius: radius.input,
+    backgroundColor: colors.white,
   },
   itemChecked: {
-    borderColor: colors.success,
-    backgroundColor: "#F0FDF4",
+    borderColor: colors.primary.DEFAULT,
+    backgroundColor: colors.mint,
   },
   checkbox: {
     width: 24,
     height: 24,
-    borderRadius: borderRadius.sm,
+    borderRadius: 7,
     borderWidth: 2,
-    borderColor: colors.border.focus,
+    borderColor: colors.outline,
     backgroundColor: colors.white,
-    justifyContent: "center",
     alignItems: "center",
+    justifyContent: "center",
   },
   checkboxChecked: {
-    borderColor: colors.success,
-    backgroundColor: colors.success,
+    borderColor: colors.primary.DEFAULT,
+    backgroundColor: colors.primary.DEFAULT,
   },
   itemLabel: {
+    ...textStyles.bodyStrong,
     flex: 1,
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.text.secondary,
-  },
-  itemLabelChecked: {
-    color: "#166534",
   },
 });

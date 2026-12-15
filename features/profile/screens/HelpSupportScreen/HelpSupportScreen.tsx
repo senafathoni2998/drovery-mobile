@@ -1,19 +1,10 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { colors, palette, spacing, textStyles } from "@/styles/common";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Card, MenuRow, ScreenHeader, ScreenScroll, Text, TextField } from "@/components/ui";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFAQ } from "@/features/profile/hooks/useFAQ";
 
 // ── Fallback FAQ data (used while loading from API) ──────────────────────────
@@ -29,28 +20,23 @@ const FALLBACK_FAQS = [
 
 const CONTACT_CHANNELS = [
   {
-    icon: "mail",
-    iconType: "Ion" as const,
-    label: "Email Us",
+    icon: "mail-outline" as const,
+    label: "Email us",
     value: "support@drovery.com",
     action: () => Linking.openURL("mailto:support@drovery.com"),
-    color: "#6366F1",
   },
   {
-    icon: "logo-whatsapp",
-    iconType: "Ion" as const,
+    icon: "call-outline" as const,
     label: "WhatsApp",
     value: "+62 812 0000 9999",
     action: () => Linking.openURL("https://wa.me/628120000999"),
-    color: "#25D366",
   },
   {
-    icon: "chatbubbles",
-    iconType: "Ion" as const,
-    label: "Live Chat",
-    value: "Available 08:00 – 22:00",
-    action: () => {},
-    color: "#EC4899",
+    icon: "chatbubble-outline" as const,
+    label: "Live chat",
+    value: "Available 08:00 to 22:00",
+    // Nothing is wired up for live chat yet, so the row is shown but is not a button.
+    action: undefined,
   },
 ];
 
@@ -58,7 +44,6 @@ const CONTACT_CHANNELS = [
 
 export function HelpSupportScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const { data: apiFaqs } = useFAQ();
@@ -72,100 +57,91 @@ export function HelpSupportScreen() {
   );
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#8B5CF6", "#6366F1"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <View style={s.headerText}>
-          <Text style={s.headerTitle}>Help & Support</Text>
-          <Text style={s.headerSubtitle}>How can we help you?</Text>
-        </View>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Help and support" onBack={() => router.back()} />
 
-      <ScrollView
-        contentContainerStyle={[s.content, { paddingBottom: insets.bottom + spacing.xxxl }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScreenScroll testID="help-support-scroll" keyboardShouldPersistTaps="handled">
+        <Text style={s.greeting}>How can we help you?</Text>
+
         {/* ── Contact channels ── */}
         <Animated.View entering={FadeInDown.delay(80).duration(400)}>
-          <Text style={s.sectionLabel}>Contact Us</Text>
-          <View style={s.channelsCard}>
+          <Card style={s.card}>
+            <Text accessibilityRole="header" style={s.sectionTitle}>
+              Contact us
+            </Text>
             {CONTACT_CHANNELS.map((ch, i) => (
-              <View key={ch.label}>
-                <TouchableOpacity style={s.channelRow} onPress={ch.action} activeOpacity={0.7}>
-                  <View style={[s.channelIcon, { backgroundColor: `${ch.color}18` }]}>
-                    <Ionicons name={ch.icon as any} size={20} color={ch.color} />
-                  </View>
-                  <View style={s.channelInfo}>
-                    <Text style={s.channelLabel}>{ch.label}</Text>
-                    <Text style={s.channelValue}>{ch.value}</Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.border.focus} />
-                </TouchableOpacity>
-                {i < CONTACT_CHANNELS.length - 1 && <View style={s.divider} />}
-              </View>
+              <MenuRow
+                key={ch.label}
+                icon={ch.icon}
+                title={ch.label}
+                subtitle={ch.value}
+                onPress={ch.action}
+                first={i === 0}
+              />
             ))}
-          </View>
+          </Card>
         </Animated.View>
 
         {/* ── FAQ ── */}
         <Animated.View entering={FadeInDown.delay(160).duration(400)}>
-          <Text style={s.sectionLabel}>Frequently Asked Questions</Text>
+          <Card style={s.card}>
+            <Text accessibilityRole="header" style={s.sectionTitle}>
+              Frequently asked questions
+            </Text>
 
-          {/* Search */}
-          <View style={s.searchRow}>
-            <MaterialIcons name="search" size={18} color={colors.text.placeholder} />
-            <TextInput
-              style={s.searchInput}
+            <TextField
+              accessibilityLabel="Search questions"
               placeholder="Search questions..."
-              placeholderTextColor={colors.text.placeholder}
               value={search}
               onChangeText={setSearch}
-            />
-            {!!search && (
-              <TouchableOpacity onPress={() => setSearch("")}>
-                <MaterialIcons name="close" size={16} color={colors.text.placeholder} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View style={s.faqCard}>
-            {filtered.length === 0 ? (
-              <Text style={s.noResults}>No results found for "{search}"</Text>
-            ) : (
-              filtered.map((faq, i) => (
-                <View key={i}>
-                  <TouchableOpacity
-                    style={s.faqRow}
-                    onPress={() => setExpanded(expanded === i ? null : i)}
-                    activeOpacity={0.7}
+              containerStyle={s.search}
+              boxStyle={s.searchBox}
+              left={<Ionicons name="search-outline" size={22} color={colors.text.muted} />}
+              right={
+                search ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setSearch("")}
+                    style={s.clear}
                   >
-                    <Text style={s.faqQuestion}>{faq.question}</Text>
-                    <MaterialIcons
-                      name={expanded === i ? "expand-less" : "expand-more"}
-                      size={22}
-                      color={colors.text.light}
-                    />
-                  </TouchableOpacity>
-                  {expanded === i && (
-                    <Text style={s.faqAnswer}>{faq.answer}</Text>
-                  )}
-                  {i < filtered.length - 1 && <View style={s.divider} />}
-                </View>
-              ))
+                    <Ionicons name="close" size={20} color={colors.text.muted} />
+                  </Pressable>
+                ) : undefined
+              }
+            />
+
+            {filtered.length === 0 ? (
+              <Text accessibilityRole="alert" style={s.noResults}>
+                {`No results found for "${search}"`}
+              </Text>
+            ) : (
+              filtered.map((faq, i) => {
+                const open = expanded === i;
+                return (
+                  <View key={i} style={i > 0 ? s.divider : null}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={faq.question}
+                      accessibilityState={{ expanded: open }}
+                      style={s.faqRow}
+                      onPress={() => setExpanded(open ? null : i)}
+                    >
+                      <Text style={s.faqQuestion}>{faq.question}</Text>
+                      <Ionicons
+                        name={open ? "chevron-up" : "chevron-down"}
+                        size={20}
+                        color={colors.text.muted}
+                      />
+                    </Pressable>
+                    {open && <Text style={s.faqAnswer}>{faq.answer}</Text>}
+                  </View>
+                );
+              })
             )}
-          </View>
+          </Card>
         </Animated.View>
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
@@ -177,158 +153,66 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-    gap: spacing.md,
+  greeting: {
+    ...textStyles.body,
+    color: palette.inkMuted,
+    marginTop: 14,
+    marginHorizontal: 20,
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
+  card: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
+    paddingTop: 16,
+    paddingBottom: 6,
   },
-  headerText: {
-    flex: 1,
+  sectionTitle: {
+    ...textStyles.h2,
+    marginBottom: 4,
   },
-  headerTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
+  search: {
+    marginTop: spacing.md,
+    marginBottom: 4,
   },
-  headerSubtitle: {
-    fontSize: fontSize.sm,
-    color: "rgba(255,255,255,0.8)",
-    marginTop: 2,
+  searchBox: {
+    minHeight: 48,
+    borderRadius: 9999,
+    paddingHorizontal: 14,
   },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.12)",
-  },
-  content: {
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-  sectionLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: "600",
-    color: colors.text.light,
-    marginBottom: spacing.sm,
-    marginLeft: spacing.xs,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  // Channels
-  channelsCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  channelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: 14,
-  },
-  channelIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.md,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  channelInfo: {
-    flex: 1,
-  },
-  channelLabel: {
-    fontSize: fontSize.base,
-    fontWeight: "500",
-    color: colors.text.primary,
-  },
-  channelValue: {
-    fontSize: fontSize.sm,
-    color: colors.text.light,
-    marginTop: 2,
-  },
-  // Search
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    paddingHorizontal: spacing.md,
+  clear: {
+    width: 44,
     height: 44,
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: fontSize.base,
-    color: colors.text.primary,
-  },
-  // FAQ
-  faqCard: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   faqRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 14,
-    gap: spacing.sm,
+    gap: spacing.md,
+    minHeight: 56,
+    paddingVertical: 10,
   },
   faqQuestion: {
     flex: 1,
-    fontSize: fontSize.base,
-    fontWeight: "500",
-    color: colors.text.primary,
+    ...textStyles.bodyStrong,
+    fontWeight: "700",
   },
   faqAnswer: {
-    fontSize: fontSize.sm,
-    color: colors.text.secondary,
-    lineHeight: 20,
-    paddingHorizontal: 14,
+    fontSize: 14,
+    lineHeight: 21,
+    color: palette.inkMuted,
     paddingBottom: 14,
   },
   noResults: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
+    fontSize: 14,
+    lineHeight: 20,
+    color: palette.inkMuted,
     textAlign: "center",
-    padding: spacing.lg,
+    paddingTop: 18,
+    paddingBottom: 20,
   },
   divider: {
-    height: 1,
-    backgroundColor: colors.border.light,
-    marginLeft: 62,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.DEFAULT,
   },
 });

@@ -1,9 +1,16 @@
 import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { LaunchView } from "@/components/ui/LaunchView";
+import { useAppFonts } from "@/components/ui/useAppFonts";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { PushRegistrar } from "@/features/notifications/PushRegistrar";
 import { colors } from "@/styles/common";
+
+// Keep the native splash screen up until Figtree is ready (see RootLayout), so no
+// text is ever drawn in the system font first.
+SplashScreen.preventAutoHideAsync();
 
 /**
  * Route segments reachable WITHOUT a session. Everything else sits behind the gate.
@@ -61,38 +68,40 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, isLoading, segments, router]);
 
   if (isLoading) {
-    return (
-      <View style={splash.root}>
-        <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
-      </View>
-    );
+    return <LaunchView />;
   }
 
   return <>{children}</>;
 }
 
-const splash = {
-  root: {
-    flex: 1,
-    alignItems: "center" as const,
-    justifyContent: "center" as const,
-    backgroundColor: colors.background,
-  },
-};
-
 export default function RootLayout() {
+  // True once Figtree has loaded, or failed to (the app then runs on the system
+  // font). Until then nothing is mounted, AuthGate included, and the native splash
+  // screen stays up (preventAutoHideAsync above), so the first screen never appears
+  // in one typeface and then jumps to another.
+  const fontsReady = useAppFonts();
+
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync();
+  }, [fontsReady]);
+
   return (
     <AuthProvider>
+      {/* Headers are white in both system themes, so the status bar icons stay dark. */}
+      <StatusBar style="dark" />
       <PushRegistrar />
-      <AuthGate>
-        <Stack
-          screenOptions={{
-            headerTransparent: true,
-            headerBackVisible: false,
-            headerShown: false,
-          }}
-        />
-      </AuthGate>
+      {fontsReady ? (
+        <AuthGate>
+          <Stack
+            screenOptions={{
+              headerTransparent: true,
+              headerBackVisible: false,
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
+        </AuthGate>
+      ) : null}
     </AuthProvider>
   );
 }

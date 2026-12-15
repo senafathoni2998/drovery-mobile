@@ -1,15 +1,20 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import {
+  Button,
+  Chip,
+  DroneIcon,
+  HeaderIconButton,
+  InfoCell,
+  Text,
+  StatusChip,
+} from "@/components/ui";
 import MapView, {
   AnimatedRegion,
   Marker,
@@ -18,9 +23,40 @@ import MapView, {
   PROVIDER_DEFAULT,
 } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { borderRadius, colors, spacing } from "../../../../styles/common";
+import {
+  colors,
+  commonStyles,
+  floatingShadow,
+  palette,
+  radius,
+  textStyles,
+} from "@/styles/common";
 import { statusMeta } from "@/services/deliveryStatus";
 import { useDeliveryTracking } from "../../hooks/useDeliveryTracking";
+import { RouteBlock } from "../../components/RouteBlock";
+import { formatWireTime } from "../../utils/pickupDateTime";
+
+/** 6.9173° S, 107.6090° E */
+function formatPosition(lat: number, lng: number): string {
+  return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? "E" : "W"}`;
+}
+
+/**
+ * The backend sends the arrival as an ISO timestamp; the panel only has room for the
+ * time of day, as on the detail screen. The pickup time fallback is a 24-hour "HH:MM"
+ * and is shown the way Home and Orders show it. Anything else (a dash) is shown as is.
+ */
+function arrivalText(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatWireTime(value);
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+/** Map padding under the route before the panel has been measured. */
+const DEFAULT_PANEL_PADDING = 280;
+/** Air between the panel's top edge and the lowest point of the route. */
+const PANEL_GAP = 24;
 
 // ==================== MAIN COMPONENT ====================
 export function TrackOnMapScreen() {
@@ -31,6 +67,8 @@ export function TrackOnMapScreen() {
   const mapRef = useRef<MapView>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const [, setMapReady] = useState(false);
+  // The panel's measured height; a ref so the delayed fit on map ready sees the latest.
+  const panelHeight = useRef<number | null>(null);
 
   // Use real coordinates from API if available, fallback to defaults
   const PICKUP_COORD = {
@@ -46,8 +84,6 @@ export function TrackOnMapScreen() {
   const DRONE_COORD = tracking?.droneLat && tracking?.droneLng
     ? { latitude: tracking.droneLat, longitude: tracking.droneLng }
     : { latitude: (PICKUP_COORD.latitude + DROPOFF_COORD.latitude) / 2, longitude: (PICKUP_COORD.longitude + DROPOFF_COORD.longitude) / 2 };
-
-  const ROUTE_COORDS = [PICKUP_COORD, DRONE_COORD, DROPOFF_COORD];
 
   // Animated drone position — glides smoothly to each polled location so the
   // drone visibly "flies" between updates instead of teleporting.
@@ -87,10 +123,9 @@ export function TrackOnMapScreen() {
   const DELIVERY_INFO = {
     id: apiDelivery?.trackingId ?? "",
     status: apiDelivery ? meta.label : "Loading",
-    statusColor: meta.color,
     from: apiDelivery?.fromAddress ?? "",
     to: apiDelivery?.toAddress ?? "",
-    eta: !apiDelivery || meta.terminal ? "—" : (tracking?.eta ?? apiDelivery.pickupTime ?? ""),
+    eta: !apiDelivery || meta.terminal ? "—" : arrivalText(tracking?.eta ?? apiDelivery.pickupTime ?? ""),
     droneStatus: tracking?.droneStatus ?? (apiDelivery ? meta.label : ""),
   };
 
@@ -128,10 +163,20 @@ export function TrackOnMapScreen() {
 
   const handleFitRoute = () => {
     mapRef.current?.fitToCoordinates([PICKUP_COORD, DROPOFF_COORD], {
-      edgePadding: { top: 120, right: 40, bottom: 280, left: 40 },
+      edgePadding: {
+        top: 120,
+        right: 40,
+        bottom: panelHeight.current == null ? DEFAULT_PANEL_PADDING : panelHeight.current + PANEL_GAP,
+        left: 40,
+      },
       animated: true,
     });
   };
+
+  const dronePosition =
+    tracking?.droneLat != null && tracking?.droneLng != null
+      ? formatPosition(tracking.droneLat, tracking.droneLng)
+      : null;
 
   return (
     <View style={styles.container}>
@@ -148,12 +193,19 @@ export function TrackOnMapScreen() {
         showsUserLocation={false}
         showsMyLocationButton={false}
       >
-        {/* Route polyline */}
+        {/* Route: solid up to the drone, dotted from the drone to the drop-off */}
         <Polyline
-          coordinates={ROUTE_COORDS}
-          strokeColor="#14B8A6"
-          strokeWidth={3}
-          lineDashPattern={[8, 4]}
+          coordinates={[PICKUP_COORD, DRONE_COORD]}
+          strokeColor={palette.greenGraphic}
+          strokeWidth={5}
+          lineCap="round"
+        />
+        <Polyline
+          coordinates={[DRONE_COORD, DROPOFF_COORD]}
+          strokeColor={palette.greenGraphic}
+          strokeWidth={5}
+          lineCap="round"
+          lineDashPattern={[1, 10]}
         />
 
         {/* Pickup marker */}
@@ -162,7 +214,7 @@ export function TrackOnMapScreen() {
           title="Pickup"
           description={DELIVERY_INFO.from}
         >
-          <MaterialIcons name="location-on" size={40} color="#10B981" />
+          <View style={styles.pickupMarker} />
         </Marker>
 
         {/* Drop-off marker */}
@@ -171,7 +223,7 @@ export function TrackOnMapScreen() {
           title="Drop-off"
           description={DELIVERY_INFO.to}
         >
-          <MaterialIcons name="location-on" size={40} color="#F43F5E" />
+          <MaterialIcons name="location-on" size={40} color={palette.orange} />
         </Marker>
 
         {/* Drone marker — animates between live positions */}
@@ -183,116 +235,108 @@ export function TrackOnMapScreen() {
               style={[styles.dronePulse, { transform: [{ scale: pulseAnim }] }]}
             />
             <View style={styles.droneMarker}>
-              <MaterialIcons name="flight" size={18} color="#fff" />
+              <DroneIcon size={20} color={palette.white} />
             </View>
           </View>
         </MarkerAnimated>
       </MapView>
 
-      {/* Top header overlay */}
-      <LinearGradient
-        colors={["rgba(0,0,0,0.55)", "transparent"]}
-        style={[styles.headerOverlay, { paddingTop: insets.top + spacing.sm }]}
-      >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Ionicons name="chevron-back" size={22} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Track on Map</Text>
-        <TouchableOpacity
-          style={styles.recenterButton}
-          onPress={handleFitRoute}
-        >
-          <MaterialIcons name="center-focus-strong" size={20} color="#fff" />
-        </TouchableOpacity>
-      </LinearGradient>
+      {/* Buttons floating over the map */}
+      <View style={[styles.topBar, { top: insets.top + 16 }]}>
+        <View style={styles.roundButton}>
+          <HeaderIconButton
+            icon="arrow-back"
+            label="Go back"
+            color={palette.ink}
+            onPress={() => router.back()}
+          />
+        </View>
+        <View style={styles.titlePill}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+            Track on map
+          </Text>
+        </View>
+        <View style={[styles.roundButton, styles.recenter]}>
+          <HeaderIconButton
+            icon="locate-outline"
+            label="Recenter map"
+            color={palette.ink}
+            onPress={handleFitRoute}
+          />
+        </View>
+      </View>
 
       {/* Bottom info panel */}
       <View
-        style={[
-          styles.bottomPanel,
-          { paddingBottom: insets.bottom + spacing.lg },
-        ]}
+        testID="track-map-panel"
+        style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}
+        onLayout={(event) => {
+          panelHeight.current = event.nativeEvent.layout.height;
+        }}
       >
-        {/* Drag handle */}
-        <View style={styles.dragHandle} />
+        <View style={commonStyles.sheetHandle} />
 
-        {/* Delivery ID + Status */}
-        <View style={styles.panelHeader}>
-          <View style={styles.idRow}>
-            <MaterialIcons
-              name="route"
-              size={14}
-              color={colors.primary.DEFAULT}
-            />
-            <Text style={styles.idText}>#{DELIVERY_INFO.id}</Text>
+        {/* Status, live flag and tracking id */}
+        <View style={styles.statusRow}>
+          {apiDelivery ? (
+            <StatusChip status={apiDelivery.status} />
+          ) : (
+            <Chip label={DELIVERY_INFO.status} />
+          )}
+          {isLive ? (
+            <View style={styles.livePill}>
+              <Text style={styles.liveText}>Live</Text>
+            </View>
+          ) : null}
+          <Text style={styles.idText}>ID {DELIVERY_INFO.id}</Text>
+        </View>
+
+        {/* Arrival and receiver */}
+        <View style={styles.facts}>
+          <View style={styles.fact}>
+            <Text style={styles.factLabel}>Arrives by</Text>
+            <Text style={styles.arrival}>{DELIVERY_INFO.eta}</Text>
           </View>
-          <View style={styles.statusBadge}>
-            <View
-              style={[styles.statusDot, { backgroundColor: DELIVERY_INFO.statusColor }]}
-            />
-            <Text style={[styles.statusText, { color: DELIVERY_INFO.statusColor }]}>
-              {isLive ? `${DELIVERY_INFO.status} · LIVE` : DELIVERY_INFO.status}
-            </Text>
+          <View style={styles.fact}>
+            <Text style={styles.factLabel}>Receiver</Text>
+            <Text style={styles.receiver}>{apiDelivery?.receiver ?? ""}</Text>
           </View>
         </View>
 
         {/* Route */}
-        <View style={styles.routeCard}>
-          <View style={styles.routePoint}>
-            <View style={[styles.routeDot, styles.routeDotPickup]} />
-            <View style={styles.routeInfo}>
-              <Text style={styles.routePointLabel}>From</Text>
-              <Text style={styles.routePointValue} numberOfLines={1}>
-                {DELIVERY_INFO.from}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.routeConnector}>
-            <View style={styles.routeConnectorLine} />
-          </View>
-          <View style={styles.routePoint}>
-            <View style={[styles.routeDot, styles.routeDotDropoff]} />
-            <View style={styles.routeInfo}>
-              <Text style={styles.routePointLabel}>To</Text>
-              <Text style={styles.routePointValue} numberOfLines={1}>
-                {DELIVERY_INFO.to}
-              </Text>
-            </View>
-          </View>
+        <RouteBlock
+          style={styles.route}
+          from={DELIVERY_INFO.from}
+          to={DELIVERY_INFO.to}
+          numberOfLines={2}
+        />
+
+        {/* Drone readings */}
+        <View style={styles.tiles}>
+          <InfoCell
+            style={dronePosition ? styles.tileStatus : styles.tileAlone}
+            label="Drone status"
+            value={DELIVERY_INFO.droneStatus}
+          />
+          {dronePosition ? (
+            <InfoCell
+              style={styles.tilePosition}
+              label="Drone position"
+              value={dronePosition}
+            />
+          ) : null}
         </View>
 
-        {/* Drone status + ETA */}
-        <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <LinearGradient
-              colors={["#14B8A6", "#06B6D4"]}
-              style={styles.metaIconBg}
-            >
-              <MaterialIcons name="flight" size={16} color="#fff" />
-            </LinearGradient>
-            <View style={styles.metaTextWrapper}>
-              <Text style={styles.metaLabel}>Drone Status</Text>
-              <Text style={styles.metaValue}>{DELIVERY_INFO.droneStatus}</Text>
-            </View>
-          </View>
-
-          <View style={styles.metaDivider} />
-
-          <View style={styles.metaItem}>
-            <View style={[styles.metaIconBg, styles.metaIconBgEta]}>
-              <MaterialIcons name="schedule" size={16} color={colors.warning} />
-            </View>
-            <View>
-              <Text style={styles.metaLabel}>Estimated Arrival</Text>
-              <Text style={[styles.metaValue, { color: colors.warning }]}>
-                {DELIVERY_INFO.eta}
-              </Text>
-            </View>
-          </View>
-        </View>
+        <Button
+          label="View details"
+          style={styles.details}
+          onPress={() =>
+            router.dismissTo({
+              pathname: "/delivery-detail",
+              params: { id: params.id },
+            })
+          }
+        />
       </View>
     </View>
   );
@@ -302,231 +346,155 @@ export function TrackOnMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: colors.background,
   },
-  headerOverlay: {
+  topBar: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
+    left: 16,
+    right: 16,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    gap: 10,
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
+  roundButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
     alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: "#fff",
-  },
-  recenterButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.full,
-    backgroundColor: "rgba(255,255,255,0.2)",
     justifyContent: "center",
-    alignItems: "center",
+    backgroundColor: palette.white,
+    ...floatingShadow,
+  },
+  recenter: {
+    marginLeft: "auto",
+  },
+  titlePill: {
+    flexShrink: 1,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    borderRadius: radius.pill,
+    backgroundColor: palette.white,
+    ...floatingShadow,
+  },
+  title: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
+    color: palette.ink,
   },
 
+  pickupMarker: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 5,
+    borderColor: palette.greenGraphic,
+    backgroundColor: palette.white,
+  },
   droneMarkerWrapper: {
     alignItems: "center",
     justifyContent: "center",
-    width: 36,
-    height: 36,
+    width: 56,
+    height: 56,
   },
   dronePulse: {
     position: "absolute",
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(20, 184, 166, 0.25)",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: palette.greenGraphic,
+    opacity: 0.22,
   },
   droneMarker: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#14B8A6",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: palette.white,
+    backgroundColor: palette.green,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#14B8A6",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
-    shadowRadius: 6,
-    elevation: 6,
   },
 
   // Bottom panel
-  bottomPanel: {
+  panel: {
+    ...commonStyles.sheet,
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#fff",
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
+    ...floatingShadow,
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
     elevation: 16,
-    gap: spacing.lg,
   },
-  dragHandle: {
-    alignSelf: "center",
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#E2E8F0",
-    marginBottom: spacing.xs,
-  },
-  panelHeader: {
+  statusRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
   },
-  idRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
+  livePill: {
+    minHeight: 28,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: palette.ink,
+  },
+  liveText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "700",
+    color: palette.white,
   },
   idText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.text.secondary,
+    ...textStyles.small,
+    marginLeft: "auto",
   },
-  statusBadge: {
+  facts: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    backgroundColor: "#ECFDF5",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: "#A7F3D0",
+    gap: 12,
+    marginTop: 14,
   },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "#10B981",
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#047857",
-  },
-
-  // Route card
-  routeCard: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  routePoint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  routeConnector: {
-    paddingLeft: 3,
-    paddingVertical: 3,
-  },
-  routeConnectorLine: {
-    width: 2,
-    height: 12,
-    backgroundColor: "#CBD5E1",
-  },
-  routeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 2,
-  },
-  routeDotPickup: {
-    backgroundColor: "#0D9488",
-    borderColor: "#0D9488",
-  },
-  routeDotDropoff: {
-    backgroundColor: "#F43F5E",
-    borderColor: "#F43F5E",
-  },
-  routeInfo: {
+  fact: {
     flex: 1,
-  },
-  routePointLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.text.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 1,
-  },
-  routePointValue: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.text.primary,
-  },
-
-  // Meta row
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  metaItem: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
     minWidth: 0,
-    overflow: "hidden",
   },
-  metaDivider: {
-    width: 1,
-    height: 36,
-    backgroundColor: "#E2E8F0",
-    marginHorizontal: spacing.md,
-    flexShrink: 0,
+  factLabel: textStyles.small,
+  arrival: {
+    fontSize: 26,
+    lineHeight: 32,
+    fontWeight: "800",
+    color: palette.ink,
   },
-  metaIconBg: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.md,
-    justifyContent: "center",
-    alignItems: "center",
-    flexShrink: 0,
+  receiver: {
+    fontSize: 16,
+    lineHeight: 32,
+    fontWeight: "700",
+    color: palette.ink,
   },
-  metaIconBgEta: {
-    backgroundColor: "#FEF3C7",
+  route: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
   },
-  metaTextWrapper: {
+  tiles: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 14,
+  },
+  tileStatus: {
+    flex: 0.7,
+  },
+  tileAlone: {
     flex: 1,
-    flexShrink: 1,
   },
-  metaLabel: {
-    fontSize: 10,
-    fontWeight: "500",
-    color: colors.text.placeholder,
-    marginBottom: 1,
+  tilePosition: {
+    flex: 1.3,
   },
-  metaValue: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.text.primary,
-    flexShrink: 1,
+  details: {
+    marginTop: 16,
   },
 });

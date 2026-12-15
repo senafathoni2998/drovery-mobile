@@ -1,11 +1,10 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/ui";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
-import { spacing, colors, commonStyles } from "../../../../styles/common";
+import { colors, commonStyles } from "@/styles/common";
 import { ProfileHeader } from "./components/ProfileHeader";
 import { StatsSection } from "./components/StatsSection";
 import { MenuSections, type MenuSection } from "./components/MenuSections";
@@ -13,7 +12,6 @@ import { LogoutButton } from "./components/LogoutButton";
 
 // ==================== COMPONENT ====================
 export function ProfileScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, logout: authLogout } = useAuth();
   const userName = user?.name ?? "User";
@@ -21,34 +19,34 @@ export function ProfileScreen() {
 
   const MENU_SECTIONS: MenuSection[] = [
     {
-      title: "Account Settings",
+      title: "Account settings",
       items: [
-        { icon: "person", iconType: "Material", title: "Edit Profile", color: colors.primary.DEFAULT, onPress: () => router.push("/edit-profile") },
-        { icon: "payments", iconType: "Material", title: "Payment Methods", color: colors.success, onPress: () => router.push("/payment-methods") },
-        { icon: "place", iconType: "Material", title: "Saved Addresses", color: "#3B82F6", onPress: () => router.push("/addresses") },
-        { icon: "notifications", iconType: "Material", title: "Notification Settings", color: "#6366F1", onPress: () => router.push("/notification-settings") },
+        { icon: "person-outline", title: "Edit profile", onPress: () => router.push("/edit-profile") },
+        { icon: "card-outline", title: "Payment methods", onPress: () => router.push("/payment-methods") },
+        { icon: "location-outline", title: "Saved addresses", onPress: () => router.push("/addresses") },
+        { icon: "notifications-outline", title: "Notification settings", onPress: () => router.push("/notification-settings") },
       ],
     },
     {
-      title: "Wallet & Rewards",
+      title: "Wallet and rewards",
       items: [
-        { icon: "account-balance-wallet", iconType: "Material", title: "Wallet & Credits", color: "#0EA5E9", onPress: () => router.push("/wallet") },
-        { icon: "card-giftcard", iconType: "Material", title: "Refer & Earn", color: "#F59E0B", onPress: () => router.push("/referrals") },
+        { icon: "wallet-outline", title: "Wallet and credits", onPress: () => router.push("/wallet") },
+        { icon: "gift-outline", title: "Refer and earn", onPress: () => router.push("/referrals") },
       ],
     },
     {
       title: "Deliveries",
       items: [
-        { icon: "favorite", iconType: "Material", title: "Favorites", color: "#EC4899", onPress: () => router.push("/favorites") },
-        { icon: "repeat", iconType: "Material", title: "Recurring Deliveries", color: "#8B5CF6", onPress: () => router.push("/recurring-deliveries") },
+        { icon: "heart-outline", title: "Favorites", onPress: () => router.push("/favorites") },
+        { icon: "repeat-outline", title: "Recurring deliveries", onPress: () => router.push("/recurring-deliveries") },
       ],
     },
     {
       title: "Support",
       items: [
-        { icon: "support-agent", iconType: "Material", title: "My Tickets", color: "#0EA5E9", onPress: () => router.push("/support-tickets") },
-        { icon: "help-circle", iconType: "Ion", title: "Help & Support", color: "#8B5CF6", onPress: () => router.push("/help-support") },
-        { icon: "description", iconType: "Material", title: "Terms & Privacy", color: colors.text.muted, onPress: () => router.push("/terms-privacy") },
+        { icon: "chatbubble-outline", title: "My tickets", onPress: () => router.push("/support-tickets") },
+        { icon: "help-circle-outline", title: "Help and support", onPress: () => router.push("/help-support") },
+        { icon: "document-text-outline", title: "Terms and privacy", onPress: () => router.push("/terms-privacy") },
       ],
     },
   ];
@@ -68,7 +66,8 @@ export function ProfileScreen() {
   };
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
+    // The header panel adds the top inset; the tab bar owns the bottom one.
+    <View style={commonStyles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -106,13 +105,13 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing.lg,
+    paddingBottom: 20,
   },
   versionText: {
-    fontSize: 12,
-    color: colors.text.placeholder,
+    marginTop: 14,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.text.muted,
     textAlign: "center",
-    marginTop: 24,
-    marginBottom: spacing.lg,
   },
 });

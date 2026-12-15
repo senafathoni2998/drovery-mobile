@@ -1,21 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
 import React from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { Card, ScreenHeader, ScreenScroll, Text, Toggle } from "@/components/ui";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { useNotificationPreferences } from "@/features/notifications/hooks/useNotificationPreferences";
 
 type ToggleKey = "pushEnabled" | "deliveryUpdates" | "promotions";
@@ -33,14 +22,12 @@ const ROWS: { key: ToggleKey; title: string; subtitle: string }[] = [
   },
   {
     key: "promotions",
-    title: "Promotions & offers",
+    title: "Promotions and offers",
     subtitle: "Discounts, referral rewards, and news",
   },
 ];
 
 export function NotificationSettingsScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { data, loading, error, update } = useNotificationPreferences();
 
   const onToggle = async (key: ToggleKey, value: boolean) => {
@@ -55,131 +42,90 @@ export function NotificationSettingsScreen() {
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Notification Settings</Text>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Notification settings" />
 
-      <ScrollView
-        contentContainerStyle={[
-          s.scrollContent,
-          { paddingBottom: insets.bottom + spacing.xxxl },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScreenScroll testID="notification-settings-scroll" contentContainerStyle={s.scrollContent}>
         {loading && !data ? (
           <ActivityIndicator
             size="large"
             color={colors.primary.DEFAULT}
-            style={{ marginTop: spacing.xxxl }}
+            style={s.spinner}
           />
         ) : !data ? (
           <Text style={s.errorText}>
             {error ?? "Couldn't load your notification preferences."}
           </Text>
         ) : (
-          <View style={s.card}>
-            {ROWS.map((row, index) => (
-              <Animated.View
-                key={row.key}
-                entering={FadeInDown.delay(index * 60).duration(400)}
-              >
-                <View style={s.row}>
+          <>
+            <Card style={s.card}>
+              {ROWS.map((row, index) => (
+                <Animated.View
+                  key={row.key}
+                  entering={FadeInDown.delay(index * 60).duration(400)}
+                  style={[s.row, index > 0 && s.rowDivider]}
+                >
                   <View style={s.rowText}>
                     <Text style={s.rowTitle}>{row.title}</Text>
                     <Text style={s.rowSubtitle}>{row.subtitle}</Text>
                   </View>
-                  <Switch
+                  <Toggle
                     value={!!data[row.key]}
                     onValueChange={(v) => onToggle(row.key, v)}
-                    trackColor={{ true: colors.primary.DEFAULT, false: "#CBD5E1" }}
-                    thumbColor={colors.white}
+                    accessibilityLabel={row.title}
                   />
-                </View>
-                {index < ROWS.length - 1 && <View style={s.divider} />}
-              </Animated.View>
-            ))}
-          </View>
+                </Animated.View>
+              ))}
+            </Card>
+            <View style={s.note}>
+              <Ionicons name="information-circle-outline" size={16} color={colors.text.muted} />
+              <Text style={s.noteText}>Changes are saved right away.</Text>
+            </View>
+          </>
         )}
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    overflow: "hidden",
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
-    position: "absolute",
-    right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
-  scrollContent: { padding: spacing.lg },
+  scrollContent: { paddingTop: spacing.md },
+  spinner: { marginTop: spacing.xxxl },
   errorText: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
+    ...textStyles.small,
     textAlign: "center",
     marginTop: spacing.xxxl,
+    paddingHorizontal: spacing.lg,
   },
   card: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    paddingHorizontal: spacing.lg,
+    marginHorizontal: spacing.lg,
+    paddingVertical: 6,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
   },
-  rowText: { flex: 1 },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
+  },
+  rowText: { flex: 1, minWidth: 0 },
   rowTitle: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "700",
     color: colors.text.primary,
   },
-  rowSubtitle: {
-    fontSize: fontSize.xs,
-    color: colors.text.placeholder,
-    marginTop: 2,
+  rowSubtitle: textStyles.small,
+  note: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: 14,
+    marginHorizontal: spacing.xl,
   },
-  divider: { height: 1, backgroundColor: colors.border.light },
+  noteText: { ...textStyles.small, flex: 1 },
 });

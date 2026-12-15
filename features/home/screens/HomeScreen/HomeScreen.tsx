@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import React, { useCallback } from "react";
 import {
   BackHandler,
@@ -7,14 +7,14 @@ import {
   ToastAndroid,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/AuthContext";
 import { statusMeta } from "@/services/deliveryStatus";
 import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
 import { useActiveDeliveries } from "../../hooks/useActiveDeliveries";
 import { useRecentDeliveries } from "../../hooks/useRecentDeliveries";
-import { commonStyles, spacing } from "../../../../styles/common";
+import { commonStyles } from "@/styles/common";
 import { ActiveDeliveries } from "./components/ActiveDeliveries";
+import { CurrentDelivery } from "./components/CurrentDelivery";
 import { HeaderSection } from "./components/HeaderSection";
 import { QuickActions } from "./components/QuickActions";
 import { RecentDeliveries } from "./components/RecentDeliveries";
@@ -23,20 +23,14 @@ import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 
 // ==================== DATA ====================
 const quickActions: QuickAction[] = [
-  { label: "New Delivery", icon: "add-circle", tone: ["#14B8A6", "#06B6D4"] },
-  { label: "Load/Unload", icon: "inventory", tone: ["#6366F1", "#0EA5E9"] },
-  {
-    label: "Track Package",
-    icon: "local-shipping",
-    tone: ["#10B981", "#84CC16"],
-  },
-  { label: "Price Estimate", icon: "payments", tone: ["#F59E0B", "#F97316"] },
-] as const;
+  { key: "new", label: "New delivery", icon: "add" },
+  { key: "workflow", label: "Load or unload", icon: "swap-vertical" },
+  { key: "track", label: "Track package", icon: "locate-outline" },
+  { key: "price", label: "Price estimate", icon: "pricetag-outline" },
+];
 
 // ==================== COMPONENT ====================
 export function HomeScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { user } = useAuth();
   const userName = user?.name ?? "User";
   const { data: activeData, refetch: refetchActive } = useActiveDeliveries();
@@ -54,12 +48,13 @@ export function HomeScreen() {
       id: d.trackingId,
       deliveryId: d.id,
       title: d.packages,
-      status: meta.label,
-      statusColor: meta.color,
-      statusBg: meta.bg,
+      status: d.status,
       exception: meta.exception,
       progress: meta.progressPct,
       eta: d.pickupTime ? formatWireTime(d.pickupTime) : "Pending",
+      receiver: d.receiver,
+      fromAddress: d.fromAddress,
+      toAddress: d.toAddress,
     };
   });
 
@@ -99,15 +94,18 @@ export function HomeScreen() {
   );
 
   return (
-    <View style={[commonStyles.container, { paddingTop: insets.top }]}>
+    // The greeting panel adds the top inset; the tab bar owns the bottom one.
+    <View style={commonStyles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <HeaderSection userName={userName} />
+        <HeaderSection userName={userName} activeCount={activeDeliveries.length} />
         <EmailVerificationBanner />
+        {activeDeliveries.length > 0 && <CurrentDelivery delivery={activeDeliveries[0]} />}
         <QuickActions actions={quickActions} />
-        <ActiveDeliveries deliveries={activeDeliveries} />
+        {/* The first active delivery has the panel above; the list holds the others. */}
+        {activeDeliveries.length > 1 && <ActiveDeliveries deliveries={activeDeliveries.slice(1)} />}
         {/* <PromoCard code="FLYFAST" description="Free delivery for your next order" /> */}
         <RecentDeliveries items={recentDeliveries} />
         {/* <MapCard /> */}
@@ -118,6 +116,6 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: {
-    paddingBottom: spacing.lg,
+    paddingBottom: 20,
   },
 });

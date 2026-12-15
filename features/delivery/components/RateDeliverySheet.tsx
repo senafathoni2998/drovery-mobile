@@ -1,17 +1,9 @@
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { Button, Card, Notice, Text, TextField } from "@/components/ui";
+import { colors, palette, radius, textStyles } from "@/styles/common";
 import { useRating } from "@/features/delivery/hooks/useRating";
 
 interface RateDeliverySheetProps {
@@ -21,7 +13,10 @@ interface RateDeliverySheetProps {
 }
 
 const STARS = [1, 2, 3, 4, 5] as const;
-const STAR_COLOR = colors.warning;
+// Graphics, not text: the green of progress marks for a chosen star, the grey of
+// steps still to come for an empty one.
+const STAR_COLOR = palette.greenGraphic;
+const STAR_EMPTY = palette.handle;
 const MAX_COMMENT = 1000;
 
 const RATING_LABEL: Record<number, string> = {
@@ -58,226 +53,163 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
 
   if (loading) {
     return (
-      <View style={[s.card, s.centered]}>
+      <Card style={s.centered}>
         <ActivityIndicator size="small" color={colors.primary.DEFAULT} />
-      </View>
+      </Card>
     );
   }
 
   // ── Already rated: read-only summary ──
   if (rating) {
     return (
-      <Animated.View entering={FadeIn.duration(300)} style={s.card}>
-        <View style={s.header}>
-          <MaterialIcons name="star-rate" size={20} color={STAR_COLOR} />
-          <Text style={s.title}>Your rating</Text>
-        </View>
+      <Animated.View entering={FadeIn.duration(300)}>
+        <Card>
+          <Text accessibilityRole="header" style={s.title}>
+            Your rating
+          </Text>
 
-        <View style={s.starsRow}>
-          {STARS.map((value) => (
-            <Ionicons
-              key={value}
-              name={value <= rating.stars ? "star" : "star-outline"}
-              size={32}
-              color={value <= rating.stars ? STAR_COLOR : colors.border.focus}
-              style={s.star}
-            />
-          ))}
-        </View>
-
-        <Text style={s.ratingLabel}>{RATING_LABEL[rating.stars]}</Text>
-
-        {rating.comment ? (
-          <View style={s.commentBox}>
-            <Text style={s.commentText}>{rating.comment}</Text>
+          <View
+            accessible
+            accessibilityLabel={`${rating.stars} out of 5 stars`}
+            style={s.starsRow}
+          >
+            {STARS.map((value) => (
+              <Ionicons
+                key={value}
+                name={value <= rating.stars ? "star" : "star-outline"}
+                size={32}
+                color={value <= rating.stars ? STAR_COLOR : STAR_EMPTY}
+                style={s.star}
+              />
+            ))}
           </View>
-        ) : null}
 
-        <Text style={s.thanks}>Thanks for your feedback!</Text>
+          <Text style={s.ratingLabel}>{RATING_LABEL[rating.stars]}</Text>
+
+          {rating.comment ? (
+            <View style={s.commentBox}>
+              <Text style={s.commentText}>{rating.comment}</Text>
+            </View>
+          ) : null}
+
+          <Text style={s.thanks}>Thanks for your feedback!</Text>
+        </Card>
       </Animated.View>
     );
   }
 
   // ── Not yet rated: interactive picker ──
-  const canSubmit = stars >= 1 && !submitting;
-
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={s.card}>
-      <View style={s.header}>
-        <MaterialIcons name="star-rate" size={20} color={STAR_COLOR} />
-        <Text style={s.title}>Rate your delivery</Text>
-      </View>
-      <Text style={s.helper}>
-        How was your experience? Tap a star to rate.
-      </Text>
+    <Animated.View entering={FadeIn.duration(300)}>
+      <Card>
+        <Text accessibilityRole="header" style={s.title}>
+          Rate your delivery
+        </Text>
+        <Text style={s.helper}>
+          How was your experience? Tap a star to rate.
+        </Text>
 
-      <View style={s.starsRow}>
-        {STARS.map((value) => (
-          <TouchableOpacity
-            key={value}
-            onPress={() => setStars(value)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`${value} star${value > 1 ? "s" : ""}`}
-            accessibilityState={{ selected: value <= stars }}
-          >
-            <Ionicons
-              name={value <= stars ? "star" : "star-outline"}
-              size={36}
-              color={value <= stars ? STAR_COLOR : colors.border.focus}
-              style={s.star}
-            />
-          </TouchableOpacity>
-        ))}
-      </View>
+        <View style={s.starsRow}>
+          {STARS.map((value) => (
+            <Pressable
+              key={value}
+              onPress={() => setStars(value)}
+              style={s.starButton}
+              accessibilityRole="button"
+              accessibilityLabel={`Rate ${value} of 5`}
+              accessibilityState={{ selected: value <= stars }}
+            >
+              <Ionicons
+                name={value <= stars ? "star" : "star-outline"}
+                size={32}
+                color={value <= stars ? STAR_COLOR : STAR_EMPTY}
+              />
+            </Pressable>
+          ))}
+        </View>
 
-      {stars > 0 ? <Text style={s.ratingLabel}>{RATING_LABEL[stars]}</Text> : null}
+        {stars > 0 ? <Text style={s.ratingLabel}>{RATING_LABEL[stars]}</Text> : null}
 
-      <TextInput
-        style={s.input}
-        value={comment}
-        onChangeText={(v) => setComment(v.slice(0, MAX_COMMENT))}
-        placeholder="Add a comment (optional)"
-        placeholderTextColor={colors.text.placeholder}
-        multiline
-        maxLength={MAX_COMMENT}
-        editable={!submitting}
-        accessibilityLabel="Rating comment"
-      />
+        <TextField
+          containerStyle={s.comment}
+          value={comment}
+          onChangeText={(v) => setComment(v.slice(0, MAX_COMMENT))}
+          placeholder="Add a comment (optional)"
+          multiline
+          maxLength={MAX_COMMENT}
+          editable={!submitting}
+          accessibilityLabel="Rating comment"
+        />
 
-      {error ? <Text style={s.error}>{error}</Text> : null}
+        {error ? (
+          <Notice tone="error" style={s.error}>
+            {error}
+          </Notice>
+        ) : null}
 
-      <TouchableOpacity
-        style={[s.button, !canSubmit && s.buttonDisabled]}
-        onPress={handleSubmit}
-        disabled={!canSubmit}
-        accessibilityRole="button"
-        accessibilityLabel="Submit rating"
-        accessibilityState={{ disabled: !canSubmit, busy: submitting }}
-      >
-        <LinearGradient
-          colors={["#14B8A6", "#06B6D4"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={s.buttonGradient}
-        >
-          {submitting ? (
-            <ActivityIndicator size="small" color={colors.white} />
-          ) : (
-            <Text style={s.buttonText}>Submit rating</Text>
-          )}
-        </LinearGradient>
-      </TouchableOpacity>
+        <Button
+          label="Submit rating"
+          onPress={handleSubmit}
+          disabled={stars < 1}
+          loading={submitting}
+          style={s.submit}
+        />
+      </Card>
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.xxl,
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-  },
   centered: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: spacing.xxxl,
+    paddingVertical: 32,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
+  title: textStyles.h2,
   helper: {
-    fontSize: fontSize.base,
-    color: colors.text.light,
-    lineHeight: 18,
-    marginBottom: spacing.md,
+    ...textStyles.small,
+    marginTop: 4,
   },
   starsRow: {
     flexDirection: "row",
     justifyContent: "center",
-    gap: spacing.xs,
-    marginVertical: spacing.sm,
+    gap: 4,
+    marginTop: 12,
   },
   star: {
     marginHorizontal: 2,
   },
-  ratingLabel: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text.primary,
-    textAlign: "center",
-    marginTop: spacing.xs,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    borderRadius: borderRadius.lg,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontSize: fontSize.base,
-    color: colors.text.primary,
-    minHeight: 80,
-    textAlignVertical: "top",
-    marginTop: spacing.lg,
-  },
-  error: {
-    fontSize: fontSize.base,
-    color: colors.error,
-    marginTop: spacing.sm,
-  },
-  button: {
-    borderRadius: borderRadius.lg,
-    overflow: "hidden",
-    marginTop: spacing.lg,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonGradient: {
+  starButton: {
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 14,
   },
-  buttonText: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.white,
+  ratingLabel: {
+    ...textStyles.bodyStrong,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  comment: {
+    marginTop: 14,
+  },
+  error: {
+    marginTop: 12,
+  },
+  submit: {
+    marginTop: 16,
   },
   commentBox: {
     backgroundColor: colors.background,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    padding: spacing.md,
-    marginTop: spacing.md,
+    borderRadius: radius.note,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginTop: 12,
   },
-  commentText: {
-    fontSize: fontSize.base,
-    color: colors.text.secondary,
-    lineHeight: 20,
-  },
+  commentText: textStyles.body,
   thanks: {
-    fontSize: fontSize.md,
-    color: colors.text.light,
+    ...textStyles.small,
     textAlign: "center",
-    marginTop: spacing.md,
+    marginTop: 12,
   },
 });

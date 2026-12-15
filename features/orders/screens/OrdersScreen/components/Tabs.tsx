@@ -1,8 +1,7 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { ScrollView } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { spacing, borderRadius, colors, commonStyles } from "@/styles/common";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
+import { Text } from "@/components/ui";
+import { colors } from "@/styles/common";
 import type { DeliveryStatus } from "../OrdersScreen.types";
 
 interface TabsProps {
@@ -11,56 +10,67 @@ interface TabsProps {
   onTabChange: (tab: DeliveryStatus) => void;
 }
 
+/**
+ * The status filter of the Delivery tab, drawn as in the design: a row of text tabs
+ * on the white header, the selected one with a green line under it. They share the
+ * width and scroll sideways when the labels outgrow it (large text).
+ */
 export function Tabs({ tabs, activeTab, onTabChange }: TabsProps) {
   return (
-    <Animated.View entering={FadeInDown.delay(100).duration(500).springify()} style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        {tabs.map((tab) => (
-          <TouchableOpacity
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.scroller}
+      contentContainerStyle={styles.row}
+    >
+      {tabs.map((tab) => {
+        const selected = activeTab === tab.key;
+        return (
+          <Pressable
             key={tab.key}
+            accessibilityRole="button"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected }}
             onPress={() => onTabChange(tab.key)}
-            style={[styles.tabButton, activeTab === tab.key && styles.tabButtonActive]}
+            style={[styles.tab, selected ? styles.tabSelected : null]}
           >
-            <Text style={[styles.tabButtonText, activeTab === tab.key && styles.tabButtonTextActive]}>
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-    </Animated.View>
+            <Text style={[styles.label, selected ? styles.labelSelected : null]}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
+  scroller: {
+    flexGrow: 0,
+    marginTop: 8,
   },
-  scroll: {
-    gap: spacing.sm,
+  row: {
+    flexGrow: 1,
+    paddingHorizontal: 8,
   },
-  tabButton: {
-    borderRadius: borderRadius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
+  tab: {
+    flex: 1,
+    minHeight: 48,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
   },
-  tabButtonActive: {
-    backgroundColor: colors.primary[50],
-    borderColor: colors.primary[100],
+  tabSelected: {
+    borderBottomColor: colors.primary.DEFAULT,
   },
-  tabButtonText: {
+  label: {
     fontSize: 14,
-    fontWeight: "500",
-    color: colors.text.light,
+    lineHeight: 20,
+    fontWeight: "600",
+    color: colors.text.muted,
   },
-  tabButtonTextActive: {
-    color: colors.primary[700],
+  labelSelected: {
+    fontWeight: "800",
+    color: colors.primary.dark,
   },
 });

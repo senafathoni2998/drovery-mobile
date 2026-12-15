@@ -1,59 +1,29 @@
 import { Tabs } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabAccessibilityLabel, tabBarOptions, tabIcon } from '@/components/ui/tabBar';
+
+const TABS = [
+  { name: 'index', title: 'Home', icon: tabIcon('home-outline') },
+  { name: 'orders', title: 'Delivery', icon: tabIcon('cube-outline') },
+  { name: 'profile', title: 'Profile', icon: tabIcon('person-outline') },
+];
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: '#00C2A8',
-        tabBarInactiveTintColor: '#9E9E9E',
-        tabBarStyle: {
-          backgroundColor: '#fff',
-          borderTopWidth: 1,
-          borderTopColor: '#F0F0F0',
-          paddingBottom: 8,
-          paddingTop: 8,
-          height: 60,
-          elevation: 4,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.05,
-          shadowRadius: 4,
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: '500',
-        },
-        headerShown: false,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="home" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="orders"
-        options={{
-          title: 'Delivery',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="inventory-2" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialIcons name="person" size={size} color={color} />
-          ),
-        }}
-      />
+    <Tabs screenOptions={tabBarOptions(insets.bottom)}>
+      {TABS.map((tab, index) => (
+        <Tabs.Screen
+          key={tab.name}
+          name={tab.name}
+          options={{
+            title: tab.title,
+            tabBarIcon: tab.icon,
+            tabBarAccessibilityLabel: tabAccessibilityLabel(tab.title, index, TABS.length),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

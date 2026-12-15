@@ -1,20 +1,23 @@
-import { borderRadius, colors, fontSize, spacing } from "@/styles/common";
+import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
 import {
   ActivityIndicator,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import {
+  Card,
+  EmptyState,
+  IconBubble,
+  ScreenHeader,
+  ScreenScroll,
+  Text,
+} from "@/components/ui";
 import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
 import type {
   WalletTransaction,
@@ -69,7 +72,6 @@ const END_THRESHOLD = 120;
 
 export function WalletScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const {
     balance,
     currency,
@@ -91,106 +93,97 @@ export function WalletScreen() {
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      {/* ── Header ── */}
-      <LinearGradient
-        colors={["#14B8A6", "#06B6D4"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={s.header}
-      >
-        <TouchableOpacity style={s.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color={colors.white} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Wallet</Text>
-        <View style={s.headerDecor} />
-      </LinearGradient>
+    <View style={s.root}>
+      <ScreenHeader title="Wallet" onBack={() => router.back()} />
 
-      <ScrollView
-        contentContainerStyle={[
-          s.scrollContent,
-          { paddingBottom: insets.bottom + spacing.xxxl },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <ScreenScroll
+        testID="wallet-scroll"
         scrollEventThrottle={16}
         onScroll={handleScroll}
       >
-        {/* ── Balance card ── */}
-        <Animated.View entering={FadeInDown.duration(400)}>
-          <LinearGradient
-            colors={["#0D9488", "#06B6D4"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={s.balanceCard}
-          >
-            <View style={s.balanceTop}>
-              <Text style={s.balanceLabel}>Available Credits</Text>
-              <View style={s.walletIcon}>
-                <Ionicons name="wallet" size={18} color={colors.white} />
-              </View>
+        {/* ── Balance panel ── */}
+        <Animated.View entering={FadeInDown.duration(400)} style={s.balanceCard}>
+          <View pointerEvents="none" style={s.circleTop} />
+          <View pointerEvents="none" style={s.circleBottom} />
+          <View style={s.balanceTop}>
+            <View style={s.walletIcon}>
+              <View style={s.walletIconFill} />
+              <Ionicons name="wallet-outline" size={22} color={colors.white} />
             </View>
-            <View style={s.balanceRow}>
-              <Text style={s.balanceValue}>{balance.toFixed(2)}</Text>
-              <Text style={s.balanceCurrency}>{currency.toUpperCase()}</Text>
-            </View>
-            <Text style={s.balanceHint}>
-              Credits are applied automatically at checkout
+            <Text accessibilityRole="header" style={s.balanceLabel}>
+              Available credits
             </Text>
-            <View style={s.balanceDecor} />
-          </LinearGradient>
+          </View>
+          <View style={s.balanceRow}>
+            <Text style={s.balanceValue}>{balance.toFixed(2)}</Text>
+            <Text style={s.balanceCurrency}>{currency.toUpperCase()}</Text>
+          </View>
+          <View style={s.balanceHintRow}>
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color={colors.text.onPrimaryMuted}
+            />
+            <Text style={s.balanceHint}>
+              Credits are applied automatically at checkout.
+            </Text>
+          </View>
         </Animated.View>
 
         {/* ── Ledger ── */}
-        <Text style={s.sectionTitle}>Transactions</Text>
+        <Card style={s.ledgerCard}>
+          <Text accessibilityRole="header" style={s.sectionTitle}>
+            Transactions
+          </Text>
 
-        {loading ? (
-          <View style={s.centered}>
-            <ActivityIndicator color={colors.primary.DEFAULT} />
-          </View>
-        ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-            <MaterialIcons
-              name="error-outline"
-              size={48}
-              color={colors.error}
-            />
-            <Text style={s.emptyTitle}>Couldn’t load wallet</Text>
-            <Text style={s.emptySubtitle}>{error}</Text>
-          </Animated.View>
-        ) : transactions.length === 0 ? (
-          <Animated.View entering={FadeInDown.duration(400)} style={s.emptyState}>
-            <MaterialIcons
-              name="receipt-long"
-              size={48}
-              color={colors.text.placeholder}
-            />
-            <Text style={s.emptyTitle}>No transactions yet</Text>
-            <Text style={s.emptySubtitle}>
-              Your credit activity will appear here
-            </Text>
-          </Animated.View>
-        ) : (
-          <View style={s.ledger}>
-            {transactions.map((txn, index) => (
-              <Animated.View
-                key={txn.id}
-                entering={FadeInRight.delay(Math.min(index, 8) * 60).duration(400)}
-              >
-                <TransactionRow txn={txn} currency={currency} />
-              </Animated.View>
-            ))}
+          {loading ? (
+            <View style={s.centered}>
+              <ActivityIndicator color={colors.primary.DEFAULT} />
+            </View>
+          ) : error ? (
+            <Animated.View entering={FadeInDown.duration(400)}>
+              <EmptyState
+                icon="alert-circle-outline"
+                title="Couldn’t load wallet"
+                message={error}
+                style={s.emptyState}
+              />
+            </Animated.View>
+          ) : transactions.length === 0 ? (
+            <Animated.View entering={FadeInDown.duration(400)}>
+              <EmptyState
+                icon={({ color, size }) => (
+                  <MaterialIcons name="receipt-long" color={color} size={size} />
+                )}
+                title="No transactions yet"
+                message="Your credit activity will appear here"
+                style={s.emptyState}
+              />
+            </Animated.View>
+          ) : (
+            <View>
+              {transactions.map((txn, index) => (
+                <Animated.View
+                  key={txn.id}
+                  entering={FadeInRight.delay(Math.min(index, 8) * 60).duration(400)}
+                >
+                  <TransactionRow txn={txn} currency={currency} first={index === 0} />
+                </Animated.View>
+              ))}
 
-            {loadingMore && (
-              <View style={s.footerLoader}>
-                <ActivityIndicator color={colors.primary.DEFAULT} />
-              </View>
-            )}
-            {!hasMore && transactions.length > 0 && (
-              <Text style={s.endNote}>That’s everything</Text>
-            )}
-          </View>
+              {loadingMore && (
+                <View style={s.footerLoader}>
+                  <ActivityIndicator color={colors.primary.DEFAULT} />
+                </View>
+              )}
+            </View>
+          )}
+        </Card>
+
+        {!loading && !error && transactions.length > 0 && !hasMore && (
+          <Text style={s.endNote}>That’s everything</Text>
         )}
-      </ScrollView>
+      </ScreenScroll>
     </View>
   );
 }
@@ -200,21 +193,27 @@ export function WalletScreen() {
 function TransactionRow({
   txn,
   currency,
+  first,
 }: {
   txn: WalletTransaction;
   currency: string;
+  first: boolean;
 }) {
   const isCredit = txn.type === "CREDIT";
   const sign = isCredit ? "+" : "−";
-  const amountColor = isCredit ? colors.success : colors.text.primary;
-  const iconBg = isCredit ? "#ECFDF5" : "#F1F5F9";
-  const iconColor = isCredit ? colors.success : colors.text.muted;
+  const amountColor = isCredit ? colors.primary.dark : colors.text.primary;
+  const iconColor = isCredit ? colors.primary.dark : colors.text.primary;
 
   return (
-    <View style={s.row}>
-      <View style={[s.rowIcon, { backgroundColor: iconBg }]}>
-        <MaterialIcons name={reasonIcon(txn.reason)} size={20} color={iconColor} />
-      </View>
+    <View style={[s.row, !first && s.rowDivider]}>
+      <IconBubble
+        icon={() => (
+          <MaterialIcons name={reasonIcon(txn.reason)} size={20} color={iconColor} />
+        )}
+        size={40}
+        iconSize={20}
+        tone={isCredit ? "mint" : "neutral"}
+      />
       <View style={s.rowBody}>
         <Text style={s.rowLabel} numberOfLines={1}>
           {reasonLabel(txn.reason)}
@@ -241,184 +240,145 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+  // Balance panel
+  balanceCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radius.sheet,
+    backgroundColor: palette.greenDark,
     overflow: "hidden",
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.xxl,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: "700",
-    color: colors.white,
-    marginLeft: spacing.md,
-  },
-  headerDecor: {
+  circleTop: {
     position: "absolute",
     right: -40,
-    top: -40,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    top: -56,
+    width: 170,
+    height: 170,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    opacity: 0.09,
   },
-  scrollContent: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  // Balance card
-  balanceCard: {
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    gap: spacing.sm,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+  circleBottom: {
+    position: "absolute",
+    right: 60,
+    bottom: -84,
+    width: 150,
+    height: 150,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    opacity: 0.07,
   },
   balanceTop: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-  },
-  balanceLabel: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
-    color: "rgba(255,255,255,0.85)",
+    gap: 10,
   },
   walletIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: borderRadius.md,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
     alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  walletIconFill: {
+    ...StyleSheet.absoluteFill as object,
+    backgroundColor: colors.white,
+    opacity: 0.16,
+  },
+  balanceLabel: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
+    color: colors.text.onPrimaryMuted,
   },
   balanceRow: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: spacing.sm,
+    marginTop: 14,
   },
   balanceValue: {
-    fontSize: 40,
+    fontSize: 44,
+    lineHeight: 50,
     fontWeight: "800",
     color: colors.white,
-    letterSpacing: 0.5,
   },
   balanceCurrency: {
-    fontSize: fontSize.xl,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: "700",
-    color: "rgba(255,255,255,0.85)",
-    marginBottom: 6,
+    color: colors.text.onPrimaryMuted,
+    marginBottom: 8,
+  },
+  balanceHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   balanceHint: {
-    fontSize: fontSize.md,
-    color: "rgba(255,255,255,0.75)",
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.text.onPrimaryMuted,
   },
-  balanceDecor: {
-    position: "absolute",
-    right: -50,
-    bottom: -50,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    backgroundColor: "rgba(255,255,255,0.12)",
+  // Ledger
+  ledgerCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    paddingBottom: 6,
   },
-  // Section
   sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "700",
-    color: colors.text.primary,
-    marginTop: spacing.sm,
+    ...textStyles.h2,
+    marginBottom: 4,
   },
   centered: {
     paddingVertical: spacing.xxxl,
     alignItems: "center",
   },
-  // Empty / error
   emptyState: {
-    alignItems: "center",
-    paddingVertical: spacing.xxxl * 2,
-    gap: spacing.sm,
-  },
-  emptyTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: "600",
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    fontSize: fontSize.sm,
-    color: colors.text.placeholder,
-    textAlign: "center",
-  },
-  // Ledger
-  ledger: {
-    gap: spacing.sm,
+    paddingTop: 24,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    padding: spacing.md,
+    paddingVertical: spacing.md,
   },
-  rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.lg,
-    justifyContent: "center",
-    alignItems: "center",
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
   },
   rowBody: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
   },
   rowLabel: {
-    fontSize: fontSize.base,
-    fontWeight: "600",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "700",
     color: colors.text.primary,
   },
-  rowDate: {
-    fontSize: fontSize.md,
-    color: colors.text.light,
-  },
+  rowDate: textStyles.small,
   rowAmounts: {
     alignItems: "flex-end",
-    gap: 2,
   },
   rowAmount: {
-    fontSize: fontSize.base,
-    fontWeight: "700",
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: "800",
   },
-  rowBalance: {
-    fontSize: fontSize.xs,
-    color: colors.text.placeholder,
-  },
+  rowBalance: textStyles.caption,
   footerLoader: {
     paddingVertical: spacing.lg,
     alignItems: "center",
   },
   endNote: {
+    ...textStyles.small,
     textAlign: "center",
-    fontSize: fontSize.md,
-    color: colors.text.placeholder,
-    paddingVertical: spacing.md,
+    marginTop: spacing.lg,
   },
 });
