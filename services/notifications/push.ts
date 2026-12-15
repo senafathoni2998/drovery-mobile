@@ -36,6 +36,10 @@ export async function registerForPushNotifications(): Promise<string | null> {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Delivery updates',
+        // False positive since expo-notifications 58: eslint-plugin-import cannot
+        // see the enum through the package's re-export (it exists at runtime
+        // and in the typings).
+        // eslint-disable-next-line import/namespace
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }

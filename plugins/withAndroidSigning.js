@@ -1,4 +1,4 @@
-const { withAppBuildGradle } = require('@expo/config-plugins');
+const { withAppBuildGradle } = require('expo/config-plugins');
 
 // Marks our injected block so re-running the mod is a no-op.
 const MARKER = '// drovery:release-signing';

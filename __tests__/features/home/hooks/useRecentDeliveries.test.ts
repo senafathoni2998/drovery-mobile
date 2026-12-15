@@ -45,11 +45,22 @@ describe('useRecentDeliveries', () => {
 
   it('calls deliveryApi.getRecent() on mount and sets data', async () => {
     const mockList = [makeMockDelivery(), makeMockDelivery({ id: 'del-2', trackingId: 'TRK-002' })];
-    mockedDeliveryApi.getRecent.mockResolvedValueOnce(mockList);
+    // RNTL 14's async renderHook flushes effects and already-resolved
+    // promises before returning; hold the response to observe loading.
+    let respond!: (value: typeof mockList) => void;
+    mockedDeliveryApi.getRecent.mockReturnValueOnce(
+      new Promise((resolve) => {
+        respond = resolve;
+      }),
+    );
 
-    const { result } = renderHook(() => useRecentDeliveries());
+    const { result } = await renderHook(() => useRecentDeliveries());
 
     expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      respond(mockList);
+    });
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -60,10 +71,10 @@ describe('useRecentDeliveries', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', () => {
+  it('data defaults to empty array', async () => {
     mockedDeliveryApi.getRecent.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useRecentDeliveries());
+    const { result } = await renderHook(() => useRecentDeliveries());
 
     expect(result.current.data).toEqual([]);
   });
@@ -71,7 +82,7 @@ describe('useRecentDeliveries', () => {
   it('sets error on API failure', async () => {
     mockedDeliveryApi.getRecent.mockRejectedValueOnce(new Error('Server down'));
 
-    const { result } = renderHook(() => useRecentDeliveries());
+    const { result } = await renderHook(() => useRecentDeliveries());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -89,7 +100,7 @@ describe('useRecentDeliveries', () => {
       .mockResolvedValueOnce(firstBatch)
       .mockResolvedValueOnce(secondBatch);
 
-    const { result } = renderHook(() => useRecentDeliveries());
+    const { result } = await renderHook(() => useRecentDeliveries());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

@@ -7,4 +7,17 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // eslint-config-expo 56 moved to eslint-plugin-react-hooks 7, whose
+    // recommended set adds React Compiler diagnostics. They flag pre-existing
+    // code (35 errors + 1 warning at the time of the SDK 56 upgrade). Kept off
+    // so the dependency upgrade does not change the lint baseline; re-enable
+    // them when that code is addressed in its own change.
+    rules: {
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/incompatible-library': 'off',
+    },
+  },
 ]);

@@ -138,7 +138,7 @@ export function TrackOnMapScreen() {
       {/* Map */}
       <MapView
         ref={mapRef}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         provider={PROVIDER_DEFAULT}
         initialRegion={initialRegion}
         onMapReady={() => {
@@ -175,7 +175,9 @@ export function TrackOnMapScreen() {
         </Marker>
 
         {/* Drone marker — animates between live positions */}
-        <MarkerAnimated coordinate={droneRegion} anchor={{ x: 0.5, y: 0.5 }}>
+        {/* react-native-maps documents passing an AnimatedRegion here, but its
+            typings (with RN 0.83's Animated types) expect a plain LatLng. */}
+        <MarkerAnimated coordinate={droneRegion as any} anchor={{ x: 0.5, y: 0.5 }}>
           <View style={styles.droneMarkerWrapper}>
             <Animated.View
               style={[styles.dronePulse, { transform: [{ scale: pulseAnim }] }]}

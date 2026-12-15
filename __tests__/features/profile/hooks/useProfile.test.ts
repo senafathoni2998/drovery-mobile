@@ -33,7 +33,7 @@ describe('useProfile', () => {
   it('calls profileApi.getMe() on mount and sets data', async () => {
     mockedProfileApi.getMe.mockResolvedValueOnce(MOCK_USER);
 
-    const { result } = renderHook(() => useProfile());
+    const { result } = await renderHook(() => useProfile());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -47,7 +47,7 @@ describe('useProfile', () => {
   it('sets error from Error instance on API failure', async () => {
     mockedProfileApi.getMe.mockRejectedValueOnce(new Error('Unauthorized'));
 
-    const { result } = renderHook(() => useProfile());
+    const { result } = await renderHook(() => useProfile());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -60,7 +60,7 @@ describe('useProfile', () => {
   it('sets fallback error message on non-Error throw', async () => {
     mockedProfileApi.getMe.mockRejectedValueOnce('string error');
 
-    const { result } = renderHook(() => useProfile());
+    const { result } = await renderHook(() => useProfile());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -76,7 +76,7 @@ describe('useProfile', () => {
       .mockResolvedValueOnce(MOCK_USER)
       .mockResolvedValueOnce(updatedUser);
 
-    const { result } = renderHook(() => useProfile());
+    const { result } = await renderHook(() => useProfile());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

@@ -59,7 +59,7 @@ describe('useDeliveries', () => {
     const response = makePaginatedResponse([makeMockDelivery()]);
     mockedDeliveryApi.list.mockResolvedValueOnce(response);
 
-    const { result } = renderHook(() => useDeliveries(params));
+    const { result } = await renderHook(() => useDeliveries(params));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -73,7 +73,7 @@ describe('useDeliveries', () => {
     const response = makePaginatedResponse([makeMockDelivery()], { total: 50, page: 2, limit: 10 });
     mockedDeliveryApi.list.mockResolvedValueOnce(response);
 
-    const { result } = renderHook(() => useDeliveries({ page: 2, limit: 10 }));
+    const { result } = await renderHook(() => useDeliveries({ page: 2, limit: 10 }));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -87,10 +87,10 @@ describe('useDeliveries', () => {
     expect(typeof result.current.refetch).toBe('function');
   });
 
-  it('has correct defaults: items=[], total=0, page=1, limit=20', () => {
+  it('has correct defaults: items=[], total=0, page=1, limit=20', async () => {
     mockedDeliveryApi.list.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useDeliveries({}));
+    const { result } = await renderHook(() => useDeliveries({}));
 
     expect(result.current.items).toEqual([]);
     expect(result.current.total).toBe(0);
@@ -106,7 +106,7 @@ describe('useDeliveries', () => {
       .mockResolvedValueOnce(response1)
       .mockResolvedValueOnce(response2);
 
-    const { result, rerender } = renderHook<
+    const { result, rerender } = await renderHook<
       ReturnType<typeof useDeliveries>,
       { params: Parameters<typeof useDeliveries>[0] }
     >(({ params }) => useDeliveries(params), {
@@ -119,7 +119,7 @@ describe('useDeliveries', () => {
 
     expect(result.current.items).toHaveLength(1);
 
-    rerender({ params: { status: 'completed' as const } });
+    await rerender({ params: { status: 'completed' as const } });
 
     await waitFor(() => {
       expect(result.current.items).toHaveLength(2);
@@ -131,7 +131,7 @@ describe('useDeliveries', () => {
   it('sets error on API failure and previous data remains', async () => {
     mockedDeliveryApi.list.mockRejectedValueOnce(new Error('Server error'));
 
-    const { result } = renderHook(() => useDeliveries({}));
+    const { result } = await renderHook(() => useDeliveries({}));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

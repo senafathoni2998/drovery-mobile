@@ -43,11 +43,11 @@ beforeEach(() => {
 // ==================== useAuth guard ====================
 
 describe('useAuth', () => {
-  it('throws when used outside AuthProvider', () => {
+  it('throws when used outside AuthProvider', async () => {
     // Suppress expected error output
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    expect(() => renderHook(() => useAuth())).toThrow(
+    await expect(renderHook(() => useAuth())).rejects.toThrow(
       'useAuth must be used within an AuthProvider',
     );
 
@@ -62,7 +62,7 @@ describe('hydration on mount', () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'token-abc', refreshToken: 'refresh' });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {});
 
@@ -75,7 +75,7 @@ describe('hydration on mount', () => {
   it('sets unauthenticated state and does not fetch user when no token exists', async () => {
     mockGetTokens.mockResolvedValue({ accessToken: null, refreshToken: null });
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {});
 
@@ -89,7 +89,7 @@ describe('hydration on mount', () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'bad-token', refreshToken: null });
     mockGet.mockRejectedValue(new Error('Unauthorized'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {});
 
@@ -98,11 +98,11 @@ describe('hydration on mount', () => {
     expect(result.current.isLoading).toBe(false);
   });
 
-  it('starts with isLoading true before hydration completes', () => {
+  it('starts with isLoading true before hydration completes', async () => {
     // Never resolves — hydration stays pending
     mockGetTokens.mockReturnValue(new Promise(() => {}));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     expect(result.current.isLoading).toBe(true);
   });
@@ -110,7 +110,7 @@ describe('hydration on mount', () => {
   it('registers setOnLogout callback on mount', async () => {
     mockGetTokens.mockResolvedValue({ accessToken: null, refreshToken: null });
 
-    renderHook(() => useAuth(), { wrapper });
+    await renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {});
 
@@ -129,7 +129,7 @@ describe('login', () => {
     mockPost.mockResolvedValue({ accessToken: 'new-access', refreshToken: 'new-refresh', user: {} });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -152,7 +152,7 @@ describe('login', () => {
   it('returns success: false with error message on API error', async () => {
     mockPost.mockRejectedValue(new Error('Invalid credentials'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -168,7 +168,7 @@ describe('login', () => {
   it('returns "Login failed" error for non-Error throws', async () => {
     mockPost.mockRejectedValue('unexpected string error');
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -192,7 +192,7 @@ describe('signup', () => {
     mockPost.mockResolvedValue({ accessToken: 'new-access', refreshToken: 'new-refresh', user: {} });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -213,7 +213,7 @@ describe('signup', () => {
   it('returns success: false with error message on API error', async () => {
     mockPost.mockRejectedValue(new Error('Email already taken'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -228,7 +228,7 @@ describe('signup', () => {
   it('returns "Signup failed" error for non-Error throws', async () => {
     mockPost.mockRejectedValue(42);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     let response: { success: boolean; error?: string };
@@ -248,7 +248,7 @@ describe('logout', () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh' });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     expect(result.current.isAuthenticated).toBe(true);
@@ -271,7 +271,7 @@ describe('refreshUser', () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh' });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     const updatedUser = { ...mockUser, name: 'Ahmad Updated' };
@@ -290,7 +290,7 @@ describe('refreshUser', () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh' });
     mockGet.mockResolvedValue(mockUser);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     mockGet.mockRejectedValue(new Error('Network error'));

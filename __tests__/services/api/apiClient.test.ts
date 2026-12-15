@@ -30,7 +30,7 @@ function mockResponse(
 
 beforeEach(() => {
   jest.clearAllMocks();
-  global.fetch = jest.fn();
+  globalThis.fetch = jest.fn();
   mockGetAccessToken.mockResolvedValue('token-abc');
   mockGetRefreshToken.mockResolvedValue(null);
   mockSaveTokens.mockResolvedValue(undefined);

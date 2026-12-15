@@ -19,7 +19,7 @@ describe('useUserStats', () => {
     const stats: UserStats = { total: 25, active: 3, completed: 20 };
     mockedProfileApi.getStats.mockResolvedValueOnce(stats);
 
-    const { result } = renderHook(() => useUserStats());
+    const { result } = await renderHook(() => useUserStats());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -30,10 +30,10 @@ describe('useUserStats', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('default data is { total: 0, active: 0, completed: 0 }', () => {
+  it('default data is { total: 0, active: 0, completed: 0 }', async () => {
     mockedProfileApi.getStats.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useUserStats());
+    const { result } = await renderHook(() => useUserStats());
 
     expect(result.current.data).toEqual({ total: 0, active: 0, completed: 0 });
   });
@@ -41,7 +41,7 @@ describe('useUserStats', () => {
   it('sets error on API failure', async () => {
     mockedProfileApi.getStats.mockRejectedValueOnce(new Error('Forbidden'));
 
-    const { result } = renderHook(() => useUserStats());
+    const { result } = await renderHook(() => useUserStats());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

@@ -17,7 +17,7 @@ describe('useUnreadCount', () => {
   it('calls notificationApi.getUnreadCount() on mount and sets count', async () => {
     mockedNotificationApi.getUnreadCount.mockResolvedValueOnce({ count: 5 });
 
-    const { result } = renderHook(() => useUnreadCount());
+    const { result } = await renderHook(() => useUnreadCount());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -27,10 +27,10 @@ describe('useUnreadCount', () => {
     expect(result.current.count).toBe(5);
   });
 
-  it('count defaults to 0', () => {
+  it('count defaults to 0', async () => {
     mockedNotificationApi.getUnreadCount.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useUnreadCount());
+    const { result } = await renderHook(() => useUnreadCount());
 
     expect(result.current.count).toBe(0);
   });
@@ -40,7 +40,7 @@ describe('useUnreadCount', () => {
       .mockResolvedValueOnce({ count: 3 })
       .mockRejectedValueOnce(new Error('Server error'));
 
-    const { result } = renderHook(() => useUnreadCount());
+    const { result } = await renderHook(() => useUnreadCount());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -66,7 +66,7 @@ describe('useUnreadCount', () => {
       .mockResolvedValueOnce({ count: 5 })
       .mockResolvedValueOnce({ count: 2 });
 
-    const { result } = renderHook(() => useUnreadCount());
+    const { result } = await renderHook(() => useUnreadCount());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

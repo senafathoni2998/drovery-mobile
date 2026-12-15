@@ -88,7 +88,7 @@ afterEach(() => {
 
 describe('useDeliveryTracking — WebSocket path', () => {
   it('stops polling once the socket subscribes (no further getById)', async () => {
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     expect(result.current.data?.status).toBe('IN_TRANSIT');
     expect(mockedGetById).toHaveBeenCalledTimes(1);
@@ -104,7 +104,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('merges a position-only frame in place with zero HTTP', async () => {
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     await act(async () => {
       latestCallbacks().onSubscribed();
@@ -120,7 +120,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
     mockedGetById
       .mockResolvedValueOnce(mk('IN_TRANSIT')) // initial
       .mockResolvedValueOnce(mk('AWAITING_HANDOFF')); // reconcile
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
 
     await act(async () => {
@@ -135,7 +135,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('on a terminal status: closes the socket, clears the code, stops polling', async () => {
-    const { result } = renderHook(() => useDeliveryTracking('del-1'));
+    const { result } = await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     const close = latestClose();
 
@@ -158,7 +158,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('falls back to the 4s poll when the socket is unavailable', async () => {
-    renderHook(() => useDeliveryTracking('del-1'));
+    await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     expect(mockedGetById).toHaveBeenCalledTimes(1);
 
@@ -173,7 +173,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('on a 1008 auth failure: refetches once and re-opens, then polls on a repeat', async () => {
-    renderHook(() => useDeliveryTracking('del-1'));
+    await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     expect(mockedOpen).toHaveBeenCalledTimes(1);
 
@@ -195,19 +195,19 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('tears down on unmount and ignores a late frame', async () => {
-    const { unmount } = renderHook(() => useDeliveryTracking('del-1'));
+    const { unmount } = await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     const cb = latestCallbacks();
     const close = latestClose();
 
-    unmount();
+    await unmount();
     expect(close).toHaveBeenCalled();
     expect(() => cb.onUpdate({ deliveryId: 'del-1', droneLat: 1 })).not.toThrow();
   });
 
   it('on id change: closes the old socket and opens one for the new delivery', async () => {
     let currentId: string | undefined = 'del-1';
-    const { rerender } = renderHook(() => useDeliveryTracking(currentId));
+    const { rerender } = await renderHook(() => useDeliveryTracking(currentId));
     await flush();
     const firstClose = latestClose();
     expect(mockedOpen).toHaveBeenLastCalledWith(
@@ -215,7 +215,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
     );
 
     currentId = 'del-2';
-    rerender(undefined);
+    await rerender(undefined);
     await flush();
 
     expect(firstClose).toHaveBeenCalled();
@@ -225,7 +225,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('does not open a socket or fetch when id is undefined', async () => {
-    const { result } = renderHook(() => useDeliveryTracking(undefined));
+    const { result } = await renderHook(() => useDeliveryTracking(undefined));
     await flush();
     expect(mockedOpen).not.toHaveBeenCalled();
     expect(mockedGetById).not.toHaveBeenCalled();
@@ -233,7 +233,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
   });
 
   it('settles loading=false when id is undefined (no spinner hang)', async () => {
-    const { result } = renderHook(() => useDeliveryTracking(undefined));
+    const { result } = await renderHook(() => useDeliveryTracking(undefined));
     await flush();
     expect(result.current.loading).toBe(false);
     expect(result.current.data).toBeNull();
@@ -251,10 +251,10 @@ describe('useDeliveryTracking — WebSocket path', () => {
     );
 
     let currentId: string | undefined = 'del-1';
-    const { result, rerender } = renderHook(() => useDeliveryTracking(currentId));
+    const { result, rerender } = await renderHook(() => useDeliveryTracking(currentId));
     // del-1 fetch is in flight (unresolved). Switch to del-2.
     currentId = 'del-2';
-    rerender(undefined);
+    await rerender(undefined);
     await flush(); // del-2 resolves and renders
     expect(result.current.data?.id).toBe('del-2');
 
@@ -270,7 +270,7 @@ describe('useDeliveryTracking — WebSocket path', () => {
     mockedGetById
       .mockResolvedValueOnce(mk('IN_TRANSIT')) // initial
       .mockResolvedValueOnce(mk('DELIVERED')); // 1008 token-refresh resolves terminal
-    renderHook(() => useDeliveryTracking('del-1'));
+    await renderHook(() => useDeliveryTracking('del-1'));
     await flush();
     expect(mockedOpen).toHaveBeenCalledTimes(1);
 

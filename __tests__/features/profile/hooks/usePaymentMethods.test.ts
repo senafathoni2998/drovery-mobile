@@ -34,7 +34,7 @@ describe('usePaymentMethods', () => {
     const methods = [makeMockPayment(), makeMockPayment({ id: 'pm-2', last4: '1234', isDefault: false })];
     mockedPaymentApi.list.mockResolvedValueOnce(methods);
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -45,10 +45,10 @@ describe('usePaymentMethods', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', () => {
+  it('data defaults to empty array', async () => {
     mockedPaymentApi.list.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     expect(result.current.data).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe('usePaymentMethods', () => {
     mockedPaymentApi.list.mockResolvedValueOnce(methods);
     mockedPaymentApi.remove.mockResolvedValueOnce(undefined as any);
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -83,7 +83,7 @@ describe('usePaymentMethods', () => {
     mockedPaymentApi.list.mockResolvedValueOnce(methods);
     mockedPaymentApi.remove.mockRejectedValueOnce(new Error('Delete failed'));
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -104,7 +104,7 @@ describe('usePaymentMethods', () => {
     mockedPaymentApi.list.mockResolvedValueOnce(methods);
     mockedPaymentApi.setDefault.mockResolvedValueOnce(undefined as any);
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -125,7 +125,7 @@ describe('usePaymentMethods', () => {
     mockedPaymentApi.list.mockResolvedValueOnce(methods);
     mockedPaymentApi.setDefault.mockRejectedValueOnce(new Error('Update failed'));
 
-    const { result } = renderHook(() => usePaymentMethods());
+    const { result } = await renderHook(() => usePaymentMethods());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);

@@ -32,7 +32,7 @@ describe('useNotifications', () => {
     const notifications = [makeMockNotification(), makeMockNotification({ id: 'notif-2' })];
     mockedNotificationApi.getAll.mockResolvedValueOnce(notifications);
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -43,10 +43,10 @@ describe('useNotifications', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', () => {
+  it('data defaults to empty array', async () => {
     mockedNotificationApi.getAll.mockReturnValueOnce(new Promise(() => {}));
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     expect(result.current.data).toEqual([]);
   });
@@ -59,7 +59,7 @@ describe('useNotifications', () => {
     mockedNotificationApi.getAll.mockResolvedValueOnce(notifications);
     mockedNotificationApi.markAsRead.mockResolvedValueOnce(undefined as any);
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -79,7 +79,7 @@ describe('useNotifications', () => {
     mockedNotificationApi.getAll.mockResolvedValueOnce(notifications);
     mockedNotificationApi.markAsRead.mockRejectedValueOnce(new Error('Server error'));
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -102,7 +102,7 @@ describe('useNotifications', () => {
     mockedNotificationApi.getAll.mockResolvedValueOnce(notifications);
     mockedNotificationApi.markAllAsRead.mockResolvedValueOnce({ count: 2 });
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -124,7 +124,7 @@ describe('useNotifications', () => {
     mockedNotificationApi.getAll.mockResolvedValueOnce(notifications);
     mockedNotificationApi.markAllAsRead.mockRejectedValueOnce(new Error('Server error'));
 
-    const { result } = renderHook(() => useNotifications());
+    const { result } = await renderHook(() => useNotifications());
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
