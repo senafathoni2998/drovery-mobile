@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import { PriceEstimationScreen } from '@/features/delivery/screens/PriceEstimationScreen/PriceEstimationScreen';
 import { pricingApi } from '@/features/delivery/services/pricingApi';
@@ -84,6 +84,30 @@ describe('PriceEstimationScreen', () => {
         toAddress: undefined,
       }),
     );
+  });
+
+  it('prices a weight typed with a comma, and says which weight it priced', async () => {
+    estimate.mockResolvedValue(QUOTE);
+    await render(<PriceEstimationScreen />);
+    await pickSizeAndType();
+    await fireEvent.changeText(screen.getByLabelText('Package weight'), '4,75');
+    await waitFor(() => expect(estimate).toHaveBeenLastCalledWith(expect.objectContaining({ packageWeight: 4.75 })));
+    expect(await screen.findByText('Weight, 4.75 kg')).toBeOnTheScreen();
+  });
+
+  it('keeps the price of the last weight typed when an earlier answer comes in late', async () => {
+    const answers: Record<number, (quote: typeof QUOTE) => void> = {};
+    estimate.mockImplementation(
+      ({ packageWeight }) => new Promise((resolve) => (answers[packageWeight] = resolve)),
+    );
+    await render(<PriceEstimationScreen />);
+    await pickSizeAndType();
+    const field = screen.getByLabelText('Package weight');
+    await fireEvent.changeText(field, '1');
+    await fireEvent.changeText(field, '1,5');
+    await act(async () => answers[1.5]({ ...QUOTE, total: 13.5 }));
+    await act(async () => answers[1]({ ...QUOTE, total: 12 }));
+    expect(screen.getByText('$13.50')).toBeOnTheScreen();
   });
 
   it('carries the choices over to the create-delivery form', async () => {

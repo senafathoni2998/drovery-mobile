@@ -26,6 +26,18 @@ describe("validateWeight", () => {
     expect(validateWeight("5", "XL")).toBe(true);
   });
 
+  it("accepts a comma as the decimal mark", () => {
+    expect(validateWeight("0,5", "Small")).toBe(true);
+    expect(validateWeight("1,5", "Medium")).toBe(true);
+    expect(validateWeight("1,6", "Medium")).toContain("1.5 kg limit for Medium");
+  });
+
+  it("returns error for a number followed by something else", () => {
+    expect(validateWeight("1 kg", "Medium")).toBe(
+      "Enter a valid weight greater than 0",
+    );
+  });
+
   it("returns error for zero weight", () => {
     expect(validateWeight("0", "Small")).toBe(
       "Enter a valid weight greater than 0",
