@@ -193,6 +193,49 @@ describe('ConfirmationDeliveryScreen', () => {
     expect(deliveryApi.create).not.toHaveBeenCalled();
   });
 
+  describe('a route the server will not fly', () => {
+    const refusal = (reason: string, weatherHold = false) => ({
+      ...QUOTE,
+      distanceKm: 427.7,
+      total: 649.38,
+      serviceability: { serviceable: false, reasons: [reason], codes: ['X'], weatherHold },
+    });
+
+    it('gives the reason instead of a price, and cannot be booked', async () => {
+      (pricingApi.estimate as jest.Mock).mockResolvedValue(refusal('Pickup or dropoff is outside our service area.'));
+      await render(<ConfirmationDeliveryScreen />);
+      expect(
+        await screen.findByText('Pickup or dropoff is outside our service area. Go back and choose another address.'),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText('$649.38')).not.toBeOnTheScreen();
+      expect(screen.getByText('Not available')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Deliver now' })).toBeDisabled();
+      // Nor is there a total to take a promo code off.
+      await fireEvent.changeText(screen.getByLabelText('Promo code'), 'WELCOME10');
+      expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    });
+
+    it('keeps the price during bad weather, but waits with the booking', async () => {
+      (pricingApi.estimate as jest.Mock).mockResolvedValue({
+        ...refusal('High wind is grounding drones right now (45 kph).', true),
+        total: 14.53,
+      });
+      await renderPriced();
+      expect(screen.getByText('High wind is grounding drones right now (45 kph). Please try again later.')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Deliver now' })).toBeDisabled();
+    });
+
+    it('drops the reason when a later quote says the route is fine', async () => {
+      // The first quote goes out before the map has placed the addresses, the second after.
+      (pricingApi.estimate as jest.Mock)
+        .mockResolvedValueOnce(refusal('Pickup or dropoff is outside our service area.'))
+        .mockResolvedValue({ ...QUOTE, serviceability: { serviceable: true, reasons: [], codes: [], weatherHold: false } });
+      await renderPriced();
+      expect(screen.queryByText(/outside our service area/)).not.toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Deliver now' })).toBeEnabled();
+    });
+  });
+
   it('is busy while the booking is pending and does not book twice', async () => {
     let resolveCreate: (v: unknown) => void = () => {};
     (deliveryApi.create as jest.Mock).mockReturnValue(new Promise((r) => (resolveCreate = r)));

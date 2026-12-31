@@ -130,6 +130,33 @@ describe('PriceEstimationScreen', () => {
   });
 
 
+  describe('a route the server will not fly', () => {
+    const refusal = (reason: string, weatherHold = false) => ({
+      ...QUOTE,
+      serviceability: { serviceable: false, reasons: [reason], codes: ['X'], weatherHold },
+    });
+
+    it('gives the reason and neither a price nor a way to order it', async () => {
+      estimate.mockResolvedValue(refusal('This route is 428 km — beyond our 50 km flight range.'));
+      await render(<PriceEstimationScreen />);
+      await pickSizeAndType();
+      expect(await screen.findByText('This route is 428 km — beyond our 50 km flight range.')).toBeOnTheScreen();
+      expect(screen.queryByText('$36.68')).not.toBeOnTheScreen();
+      expect(screen.queryByRole('header', { name: 'Estimated price' })).not.toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Create delivery' })).not.toBeOnTheScreen();
+      expect(screen.getByText('Choose another address to see the estimate')).toBeOnTheScreen();
+    });
+
+    it('still prices the route during bad weather, which passes', async () => {
+      estimate.mockResolvedValue(refusal('A storm is grounding drones at this location right now.', true));
+      await render(<PriceEstimationScreen />);
+      await pickSizeAndType();
+      expect(await screen.findByText('A storm is grounding drones at this location right now.')).toBeOnTheScreen();
+      expect(screen.getByText('$36.68')).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Create delivery' })).toBeEnabled();
+    });
+  });
+
   // States the artboard omits
   it('says so, and offers no main action, until a size and a type are chosen', async () => {
     await render(<PriceEstimationScreen />);

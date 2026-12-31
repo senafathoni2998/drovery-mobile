@@ -172,6 +172,14 @@ export interface PriceEstimate {
   distanceKm: number;
   distanceFee: number;
   total: number;
+  // Whether the route can be flown at all; left out when an address could not be placed.
+  // Advisory here: POST /deliveries makes the same check and refuses.
+  serviceability?: {
+    serviceable: boolean;
+    reasons: string[];
+    codes: string[];
+    weatherHold: boolean;
+  };
 }
 
 // ==================== Workflows ====================
