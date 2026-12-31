@@ -3,9 +3,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, { BounceIn, FadeInUp } from "react-native-reanimated";
+import { BounceIn, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  Animated,
   Button,
   Card,
   InfoCell,

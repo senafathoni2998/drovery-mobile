@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
+  Animated,
   Button,
   EmptyState,
   IconBubble,
@@ -9,7 +10,7 @@ import {
   ScreenScroll,
   Text,
 } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { FadeInDown } from "react-native-reanimated";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { useNotifications } from "../../hooks/useNotifications";
 import type { ApiNotification } from "@/services/api/types";

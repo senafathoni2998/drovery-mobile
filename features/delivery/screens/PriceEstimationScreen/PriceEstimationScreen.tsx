@@ -10,8 +10,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { BottomBar, Button, Card, Text } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, BottomBar, Button, Card, Text } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 import {
   FormHeader,
   FormSection,

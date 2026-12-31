@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import { Animated, Text } from "@/components/ui";
+import { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors, commonStyles } from "@/styles/common";

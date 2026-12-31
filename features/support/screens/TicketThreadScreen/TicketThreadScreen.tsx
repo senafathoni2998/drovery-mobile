@@ -11,8 +11,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { BottomBar, EmptyState, ScreenHeader, Text, TextField } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, BottomBar, EmptyState, ScreenHeader, Text, TextField } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 import { useTicketThread } from "@/features/support/hooks/useTicketThread";
 import type { Message } from "@/features/support/services/ticketsApi";
 

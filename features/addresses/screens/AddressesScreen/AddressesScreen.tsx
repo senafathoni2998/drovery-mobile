@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import {
+  Animated,
   BottomBar,
   Button,
   Card,
@@ -24,7 +25,7 @@ import {
   TextField,
   useBottomPadding,
 } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import type { SavedAddress } from "@/features/addresses/services/addressApi";

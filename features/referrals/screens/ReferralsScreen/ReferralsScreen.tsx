@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Share, StyleSheet, View } from "react-native";
 import {
+  Animated,
   Button,
   Card,
   Chip,
@@ -13,7 +14,7 @@ import {
   ScreenScroll,
   Text,
 } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useReferrals } from "@/features/referrals/hooks/useReferrals";
 import type { ReferralItem } from "@/features/referrals/services/referralApi";
 

@@ -1,5 +1,6 @@
 // The shared building blocks of the Hijau akrab design. Import from "@/components/ui".
 export { Text, TextInput } from './Text';
+export { Animated } from './Animated';
 export { renderIcon } from './icon';
 export type { IconSpec, IoniconName } from './icon';
 export { ScreenHeader, HeaderIconButton } from './ScreenHeader';

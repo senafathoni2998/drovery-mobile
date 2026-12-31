@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { Button, Card, Notice, Text, TextField } from "@/components/ui";
+import { FadeIn } from "react-native-reanimated";
+import { Animated, Button, Card, Notice, Text, TextField } from "@/components/ui";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import { useRating } from "@/features/delivery/hooks/useRating";
 

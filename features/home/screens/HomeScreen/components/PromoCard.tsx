@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, Text } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, textStyles } from "@/styles/common";
 

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
+  Animated,
   Chip,
   EmptyState,
   IconBubble,
@@ -12,7 +13,7 @@ import {
   Text,
   type ChipTone,
 } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useTickets } from "@/features/support/hooks/useTickets";
 import type { Ticket, TicketStatus } from "@/features/support/services/ticketsApi";
 

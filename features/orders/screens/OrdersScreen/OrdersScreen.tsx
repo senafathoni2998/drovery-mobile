@@ -1,8 +1,8 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect, useCallback } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import { EmptyState, ScreenHeader } from "@/components/ui";
+import { FadeIn, FadeInDown } from "react-native-reanimated";
+import { Animated, EmptyState, ScreenHeader } from "@/components/ui";
 import { commonStyles, colors } from "@/styles/common";
 import { failureReasonMessage, statusMeta } from "@/services/deliveryStatus";
 import { useDeliveries } from "../../hooks/useDeliveries";

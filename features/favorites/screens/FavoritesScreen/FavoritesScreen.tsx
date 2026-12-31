@@ -3,8 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
-import { Button, Card, DottedLine, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { Animated, Button, Card, DottedLine, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import {
   favoriteApi,
