@@ -138,6 +138,16 @@ describe('ConfirmationDeliveryScreen', () => {
     });
   });
 
+  it('prices, shows and books a weight typed with a comma', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ ...PARAMS, packageWeight: '1,5' });
+    (deliveryApi.create as jest.Mock).mockResolvedValue({ id: 'd-4', trackingId: 'DRV-90004', handoffCode: '' });
+    await renderPriced();
+    expect(pricingApi.estimate).toHaveBeenLastCalledWith(expect.objectContaining({ packageWeight: 1.5 }));
+    expect(screen.getByText('Medium, 1.5 kg, Healthcare')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Deliver now' }));
+    expect(deliveryApi.create).toHaveBeenCalledWith(expect.objectContaining({ packageWeight: 1.5 }));
+  });
+
   it('applies a promo code and sends it with the booking', async () => {
     (promoApi.validate as jest.Mock).mockResolvedValue({
       valid: true,

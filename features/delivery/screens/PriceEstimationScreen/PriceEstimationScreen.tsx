@@ -23,7 +23,8 @@ import {
 } from "../CreateDeliveryScreen/components";
 import { styles as formStyles } from "../CreateDeliveryScreen/CreateDeliveryScreen.styles";
 import type { PackageType } from "../CreateDeliveryScreen/CreateDeliveryScreen.types";
-import { MAX_WEIGHT_KG } from "../CreateDeliveryScreen/validators";
+import { MAX_WEIGHT_KG, validateWeight } from "../CreateDeliveryScreen/validators";
+import { parseWeight } from "../../utils/weight";
 import { pricingApi } from "../../services/pricingApi";
 import type { PriceEstimate } from "@/services/api/types";
 import type { PriceEstimationFormData } from "./pricing";
@@ -58,6 +59,7 @@ export function PriceEstimationScreen() {
   });
 
   const watched = useWatch({ control });
+  const weight = parseWeight(watched.packageWeight ?? "") ?? 0;
   const [apiBreakdown, setApiBreakdown] = useState<PriceEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
 
@@ -78,7 +80,8 @@ export function PriceEstimationScreen() {
       setApiBreakdown(null);
       return;
     }
-    const weight = parseFloat(watched.packageWeight ?? "0") || 0;
+    // An answer for what was typed a moment ago must not replace the current one.
+    let cancelled = false;
     setEstimating(true);
     pricingApi
       .estimate({
@@ -88,14 +91,23 @@ export function PriceEstimationScreen() {
         fromAddress: watched.from || undefined,
         toAddress: watched.to || undefined,
       })
-      .then(setApiBreakdown)
+      .then((quote) => {
+        if (!cancelled) setApiBreakdown(quote);
+      })
       // Left null on failure: the UI shows a retry-able empty state rather than a
       // fabricated number.
-      .catch(() => setApiBreakdown(null))
-      .finally(() => setEstimating(false));
+      .catch(() => {
+        if (!cancelled) setApiBreakdown(null);
+      })
+      .finally(() => {
+        if (!cancelled) setEstimating(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [
     watched.packageSize,
-    watched.packageWeight,
+    weight,
     watched.packageTypes,
     watched.from,
     watched.to,
@@ -198,17 +210,8 @@ export function PriceEstimationScreen() {
               control={control}
               name="packageWeight"
               rules={{
-                validate: (value) => {
-                  if (!value) return true;
-                  const num = parseFloat(value);
-                  if (isNaN(num) || num <= 0)
-                    return "Enter a valid weight greater than 0";
-                  const size = getValues("packageSize");
-                  const max = MAX_WEIGHT_KG[size];
-                  if (max !== undefined && num > max)
-                    return `${num} kg exceeds the ${max} kg limit for ${size} packages`;
-                  return true;
-                },
+                validate: (value) =>
+                  !value || validateWeight(value, getValues("packageSize")),
               }}
               render={({
                 field: { onChange, onBlur, value },
@@ -264,7 +267,7 @@ export function PriceEstimationScreen() {
                 />
                 {breakdown.weightFee > 0 && (
                   <BreakdownRow
-                    label={`Weight, ${watched.packageWeight} kg`}
+                    label={`Weight, ${weight} kg`}
                     value={breakdown.weightFee}
                   />
                 )}

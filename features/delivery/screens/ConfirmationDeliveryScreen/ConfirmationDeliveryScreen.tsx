@@ -30,6 +30,7 @@ import {
   formatWireDate,
   formatWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
+import { parseWeight } from "@/features/delivery/utils/weight";
 import { formatCurrency } from "@/utils/currency";
 
 // ==================== MAIN SCREEN ====================
@@ -55,6 +56,8 @@ export function ConfirmationDeliveryScreen() {
     pickupTime: string;
     packageTypes: string;
   }>();
+
+  const weight = parseWeight(params.packageWeight ?? "");
 
   const [fromCoord, setFromCoord] = useState<Coord | null>(null);
   const [toCoord, setToCoord] = useState<Coord | null>(null);
@@ -88,7 +91,7 @@ export function ConfirmationDeliveryScreen() {
     pricingApi
       .estimate({
         packageSize: params.packageSize,
-        packageWeight: parseFloat(params.packageWeight ?? "0") || 0,
+        packageWeight: weight ?? 0,
         packageTypes: types,
         fromAddress: params.from ?? undefined,
         toAddress: params.to ?? undefined,
@@ -178,7 +181,7 @@ export function ConfirmationDeliveryScreen() {
         receiver: params.receiver ?? "",
         packages: params.packages ?? "",
         packageSize: params.packageSize ?? "",
-        packageWeight: parseFloat(params.packageWeight ?? "0") || 0,
+        packageWeight: weight ?? 0,
         packageTypes,
         pickupDate: params.pickupDate ?? "",
         pickupTime: params.pickupTime ?? "",
@@ -223,7 +226,7 @@ export function ConfirmationDeliveryScreen() {
 
   const packageSummary = [
     params.packageSize,
-    params.packageWeight ? `${params.packageWeight} kg` : null,
+    weight ? `${weight} kg` : null,
     ...packageTypes.map((id) => PACKAGE_LABELS[id] ?? id),
   ]
     .filter(Boolean)

@@ -4,6 +4,7 @@ import {
   parseWireDate,
   parseWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
+import { parseWeight } from "@/features/delivery/utils/weight";
 
 // Mirrors the backend's MAX_WEIGHT_KG (src/common/constants/index.ts). Kept in sync
 // by hand today — if these ever diverge, the server rejects what this form allowed.
@@ -20,8 +21,8 @@ export const MAX_WEIGHT_KG: Record<string, number> = {
  * @param packageSize - The currently selected package size
  */
 export function validateWeight(value: string, packageSize: string): true | string {
-  const num = parseFloat(value);
-  if (isNaN(num) || num <= 0) return "Enter a valid weight greater than 0";
+  const num = parseWeight(value);
+  if (num === null || num <= 0) return "Enter a valid weight greater than 0";
   const max = MAX_WEIGHT_KG[packageSize];
   if (max !== undefined && num > max)
     return `${num} kg exceeds the ${max} kg limit for ${packageSize} packages`;
