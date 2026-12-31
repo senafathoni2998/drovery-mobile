@@ -9,6 +9,7 @@ import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
 import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDateTime';
+import { palette } from '@/styles/common';
 
 jest.mock('@/features/delivery/hooks/useDelivery', () => ({ useDelivery: jest.fn() }));
 jest.mock('@/features/delivery/hooks/useRating', () => ({ useRating: jest.fn() }));
@@ -221,11 +222,95 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.getByText('id: d-1')).toBeOnTheScreen();
   });
 
+  it('names the day and time the customer booked in the first step', async () => {
+    mockDelivery({ status: 'SCHEDULED', pickupDate: '2027-01-02T00:00:00.000Z', pickupTime: '10:30', tracking: null });
+    await render(<DeliveryDetailScreen />);
+    expect(
+      screen.getByText('The pickup starts on Jan 2, 2027, 10:30 AM. A drone will come to the pickup location.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/2025/)).toBeNull();
+  });
+
+  describe('a canceled delivery', () => {
+    const canceled = { status: 'CANCELED', tracking: null, payment: { status: 'REFUNDED', amount: 14.53 } };
+
+    it('does not look like one that is still going to happen', async () => {
+      mockDelivery(canceled);
+      await render(<DeliveryDetailScreen />);
+      // Neither the timeline with its "A drone will come", nor a map to follow, nor a time.
+      expect(screen.queryByRole('header', { name: 'Status' })).toBeNull();
+      expect(screen.queryByText(/drone will come to/)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Track on map' })).toBeNull();
+      expect(screen.queryByText('Pickup')).toBeNull();
+      expect(screen.getByText(/This delivery is not going ahead\./)).toBeOnTheScreen();
+    });
+
+    it('is not drawn in the green of a delivery that is on its way', async () => {
+      mockDelivery(canceled);
+      await render(<DeliveryDetailScreen />);
+      const card = StyleSheet.flatten(screen.getByTestId('delivery-hero').props.style);
+      expect(card.backgroundColor).not.toBe(palette.green);
+      const [pill] = screen.getAllByText('Canceled');
+      expect(StyleSheet.flatten(pill.props.style).color).toBe(palette.red);
+    });
+
+    // Without the amount: support can refund a part, and the delivery only knows its full price.
+    it('says where the refund went', async () => {
+      mockDelivery(canceled);
+      await render(<DeliveryDetailScreen />);
+      expect(
+        screen.getByText('This delivery is not going ahead. Your refund is in your Drovery wallet.'),
+      ).toBeOnTheScreen();
+    });
+
+    it.each([
+      ['the payment was never made', { status: 'PENDING', amount: 14.53 }],
+      ['the payment failed', { status: 'FAILED', amount: 14.53 }],
+      ['there is no payment on record', null],
+    ])('says nothing was charged when %s', async (_why, payment) => {
+      mockDelivery({ ...canceled, payment });
+      await render(<DeliveryDetailScreen />);
+      expect(screen.getByText(/You were not charged\./)).toBeOnTheScreen();
+      expect(screen.getByText('Not charged')).toBeOnTheScreen();
+      expect(screen.queryByText('Pending')).toBeNull();
+    });
+
+    it('sends the customer to support when the money has not come back', async () => {
+      mockDelivery({ ...canceled, payment: { status: 'COMPLETED', amount: 14.53 } });
+      await render(<DeliveryDetailScreen />);
+      expect(screen.getByText(/has not been returned yet\. Please contact support\./)).toBeOnTheScreen();
+    });
+
+    it('can be ordered again', async () => {
+      mockDelivery(canceled);
+      await render(<DeliveryDetailScreen />);
+      expect(screen.getByRole('button', { name: 'Order again' })).toBeOnTheScreen();
+    });
+  });
+
+  it('keeps the green card and the map for a delivery that is on its way', async () => {
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByTestId('delivery-hero')).toHaveStyle({ backgroundColor: palette.green });
+    expect(screen.getByRole('button', { name: 'Track on map' })).toBeOnTheScreen();
+  });
+
   it('explains why a delivery failed', async () => {
     mockDelivery({ status: 'DELIVERY_FAILED', failureReason: 'WEATHER_ABORT' });
     await render(<DeliveryDetailScreen />);
     expect(screen.getByText('The flight was aborted due to unsafe weather.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Unload package' })).toBeNull();
+  });
+
+  it('says where the refund of a failed delivery went', async () => {
+    mockDelivery({
+      status: 'DELIVERY_FAILED',
+      failureReason: 'WEATHER_ABORT',
+      payment: { status: 'REFUNDED', amount: 14.53 },
+    });
+    await render(<DeliveryDetailScreen />);
+    expect(
+      screen.getByText('The flight was aborted due to unsafe weather. Your refund is in your Drovery wallet.'),
+    ).toBeOnTheScreen();
   });
 
   it('shows the proof of delivery with its details and the photo button', async () => {

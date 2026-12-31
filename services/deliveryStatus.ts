@@ -26,7 +26,7 @@ export interface DeliveryStatusMeta {
   bg: string; // chip background
   /** 0–100 for the home progress bar. */
   progressPct: number;
-  /** Index into the detail-screen STEPS timeline (happy path). */
+  /** Index into the detail screen's timeline, deliverySteps() (happy path). */
   step: number;
   /** Settled outcome — no further transitions. */
   terminal: boolean;
