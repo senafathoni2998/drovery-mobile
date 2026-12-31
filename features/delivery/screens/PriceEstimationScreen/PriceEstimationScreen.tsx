@@ -10,7 +10,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Animated, BottomBar, Button, Card, Text } from "@/components/ui";
+import { Animated, BottomBar, Button, Card, Notice, Text } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
 import {
   FormHeader,
@@ -24,6 +24,7 @@ import {
 import { styles as formStyles } from "../CreateDeliveryScreen/CreateDeliveryScreen.styles";
 import type { PackageType } from "../CreateDeliveryScreen/CreateDeliveryScreen.types";
 import { MAX_WEIGHT_KG, validateWeight } from "../CreateDeliveryScreen/validators";
+import { routeProblem } from "../../utils/routeProblem";
 import { parseWeight } from "../../utils/weight";
 import { pricingApi } from "../../services/pricingApi";
 import type { PriceEstimate } from "@/services/api/types";
@@ -122,7 +123,10 @@ export function PriceEstimationScreen() {
   // have come back from the server. This was previously true the moment a size was
   // picked, which is what let the local fallback's distance-free total render as if
   // it were a real quote.
-  const hasEstimate = !!watched.packageSize && breakdown !== null;
+  // And not for a route that cannot be flown: the server still puts a total on it.
+  const problem = breakdown ? routeProblem(breakdown) : null;
+  const refused = !!problem && !problem.temporary;
+  const hasEstimate = !!watched.packageSize && breakdown !== null && !refused;
 
   const handleCreateDelivery = () => {
     router.push({
@@ -191,6 +195,14 @@ export function PriceEstimationScreen() {
                 )}
               />
             </View>
+            {problem ? (
+              <Notice
+                tone={problem.temporary ? "warning" : "error"}
+                icon={problem.temporary ? "cloud-outline" : "alert-circle-outline"}
+              >
+                {problem.reason}
+              </Notice>
+            ) : null}
           </FormSection>
 
           {/* Package */}
@@ -311,7 +323,9 @@ export function PriceEstimationScreen() {
               color={colors.text.placeholder}
             />
             <Text style={s.emptyEstimateText}>
-              Select a package size to see the estimate
+              {refused
+                ? "Choose another address to see the estimate"
+                : "Select a package size to see the estimate"}
             </Text>
           </View>
         )}

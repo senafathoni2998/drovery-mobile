@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { BottomBar, Button, Card, Chip, DetailRow, HeaderIconButton, Text } from "@/components/ui";
+import { BottomBar, Button, Card, Chip, DetailRow, HeaderIconButton, Notice, Text } from "@/components/ui";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deliveryApi } from "../../services/deliveryApi";
@@ -29,6 +29,7 @@ import {
   formatWireDate,
   formatWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
+import { routeProblem, type RouteProblem } from "@/features/delivery/utils/routeProblem";
 import { parseWeight } from "@/features/delivery/utils/weight";
 import { formatCurrency } from "@/utils/currency";
 
@@ -73,6 +74,7 @@ export function ConfirmationDeliveryScreen() {
   const [price, setPrice] = useState<number | null>(null);
   const [priceError, setPriceError] = useState(false);
   const [priceLoading, setPriceLoading] = useState(true);
+  const [problem, setProblem] = useState<RouteProblem | null>(null);
   // An applied promo preview (advisory); the backend re-validates at create().
   const [promo, setPromo] = useState<PromoPreview | null>(null);
 
@@ -102,6 +104,15 @@ export function ConfirmationDeliveryScreen() {
       .then((res) => {
         if (cancelled) return;
         setPriceLoading(false);
+
+        // A route the server will not fly still comes with a total. Showing it would offer
+        // something that create() is going to refuse.
+        const refusal = routeProblem(res);
+        setProblem(refusal);
+        if (refusal && !refusal.temporary) {
+          setPrice(null);
+          return;
+        }
 
         // A quote with no distance is an INCOMPLETE quote, not a cheap one. It means
         // neither side could resolve the route, and create() will reject it with
@@ -160,10 +171,12 @@ export function ConfirmationDeliveryScreen() {
     })();
   }, []);
 
+  const unavailable = !!problem && !problem.temporary;
+
   // Never let the user commit against a price we could not fetch — that is how the
   // screen used to promise one number and charge another.
   const canConfirm =
-    !confirming && price != null && !priceError && !priceLoading;
+    !confirming && price != null && !priceError && !priceLoading && !problem;
 
   const handleConfirm = async () => {
     if (!canConfirm) return;
@@ -296,6 +309,19 @@ export function ConfirmationDeliveryScreen() {
           </View>
 
           <RouteBlock from={params.from ?? "—"} to={params.to ?? "—"} />
+          {problem ? (
+            <Notice
+              tone={problem.temporary ? "warning" : "error"}
+              icon={problem.temporary ? "cloud-outline" : "alert-circle-outline"}
+              style={s.problem}
+            >
+              {`${problem.reason} ${
+                problem.temporary
+                  ? "Please try again later."
+                  : "Go back and choose another address."
+              }`}
+            </Notice>
+          ) : null}
 
           <View style={s.rows}>
             <DetailRow label="Sender" value="You" />
@@ -341,14 +367,16 @@ export function ConfirmationDeliveryScreen() {
       <BottomBar>
         <View style={s.priceBlock}>
           <Text style={textStyles.small}>
-            {priceError
-              ? "Price unavailable"
-              : priceLoading || price == null
-                ? "Getting price…"
-                : "Total"}
+            {unavailable
+              ? "Not available"
+              : priceError
+                ? "Price unavailable"
+                : priceLoading || price == null
+                  ? "Getting price…"
+                  : "Total"}
           </Text>
           <Text style={s.priceValue}>
-            {priceError
+            {unavailable || priceError
               ? "—"
               : formatCurrency(
                   promo?.valid && promo.finalTotal != null
@@ -441,6 +469,9 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     marginBottom: 14,
+  },
+  problem: {
+    marginTop: 14,
   },
   rows: {
     marginTop: 14,
