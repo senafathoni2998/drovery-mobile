@@ -89,11 +89,15 @@ describe('HomeScreen', () => {
     expect(StyleSheet.flatten(line.props.style).height).toBeUndefined();
   });
 
-  it('keeps the name clear of the notification bell', async () => {
+  it('keeps the greeting and the name clear of the notification bell', async () => {
     await render(<HomeScreen />);
+    const greeting = screen.getByText('Good day,');
     const name = screen.getByRole('header', { name: 'Mika Ratna' });
+    // Both lines run beside the bell, and one that reaches under it takes its taps.
     // The bell is 44 wide and 16 from the edge; the header pads 16 already.
-    expect(StyleSheet.flatten(name.props.style).marginRight).toBeGreaterThanOrEqual(44);
+    for (const line of [greeting, name]) {
+      expect(StyleSheet.flatten(line.props.style).marginRight).toBeGreaterThanOrEqual(44);
+    }
     expect(name).toHaveProp('numberOfLines', 1);
   });
 
