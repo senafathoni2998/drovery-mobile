@@ -1,11 +1,6 @@
 // ==================== HELPERS ====================
 
 import { geoApi } from "@/features/delivery/services/geoApi";
-import {
-  formatWireTime,
-  parseWireTime,
-  toWireTime,
-} from "@/features/delivery/utils/pickupDateTime";
 
 export interface Coord {
   latitude: number;
@@ -22,20 +17,9 @@ export async function geocodeAddress(address: string): Promise<Coord | null> {
   }
 }
 
-/**
- * A crude arrival estimate: pickup + 2 hours, flat, regardless of distance, size
- * or weather. Kept only so the screen has something to show. The real fix is the
- * backend populating `estimatedDelivery`, which is declared on the model and never
- * written.
- *
- * Takes the wire time ("HH:MM") and returns a human one ("11:30 AM").
- */
-export function estimateDelivery(_dateStr: string, timeStr: string): string {
-  const parsed = parseWireTime(timeStr);
-  if (!parsed) return timeStr;
-  const hours = (parsed.hours + 2) % 24;
-  return formatWireTime(toWireTime(hours, parsed.minutes));
-}
+// `estimateDelivery` used to live here: the pickup time plus 2 hours, whatever the distance,
+// shown as the arrival. Deleted deliberately. Nobody knows the arrival before the booking; the
+// server sends one once the delivery is confirmed (see features/delivery/utils/deliveryTime).
 
 // `calcPrice` used to live here — a client-side guess at the total (base + weight,
 // no distance) that the confirm screen showed while the server charged something

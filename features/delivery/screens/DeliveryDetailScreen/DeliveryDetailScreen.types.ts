@@ -8,7 +8,6 @@ export interface Delivery {
   sender: string;
   receiver: string;
   pickupAt: string;
-  eta: string;
   pkg: {
     name: string;
     size: string;
@@ -35,7 +34,6 @@ export const MOCK_DELIVERY: Delivery = {
   sender: "Mika Ratna",
   receiver: "Moko diska",
   pickupAt: "25 March 2025, 09:00 AM",
-  eta: "25 March 2025, 11:00 AM",
   pkg: {
     name: "Aspirin (Healthcare)",
     size: "12 cm × 24 cm × 40 cm",

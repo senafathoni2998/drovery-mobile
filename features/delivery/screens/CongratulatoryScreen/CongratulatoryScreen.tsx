@@ -15,7 +15,7 @@ import {
   Text,
 } from "@/components/ui";
 import { RouteBlock } from "@/features/delivery/components/RouteBlock";
-import { formatWireDate } from "@/features/delivery/utils/pickupDateTime";
+import { formatWireDate, formatWireTime } from "@/features/delivery/utils/pickupDateTime";
 import { formatCurrency } from "@/utils/currency";
 
 export function CongratulatoryScreen() {
@@ -29,7 +29,7 @@ export function CongratulatoryScreen() {
     to: string;
     receiver: string;
     pickupDate: string;
-    estTime: string;
+    pickupTime: string;
     price: string;
     handoffCode: string;
   }>();
@@ -113,7 +113,11 @@ export function CongratulatoryScreen() {
               label="Pickup date"
               value={params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
             />
-            <InfoCell style={s.cell} label="Est. time" value={params.estTime ?? "—"} />
+            <InfoCell
+              style={s.cell}
+              label="Pickup time"
+              value={params.pickupTime ? formatWireTime(params.pickupTime) : "—"}
+            />
           </View>
 
           <View style={s.totalRow}>

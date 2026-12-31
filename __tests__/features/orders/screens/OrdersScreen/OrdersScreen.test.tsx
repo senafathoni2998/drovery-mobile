@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { OrdersScreen } from '@/features/orders/screens/OrdersScreen/OrdersScreen';
 import { useDeliveries } from '@/features/orders/hooks/useDeliveries';
+import { toWireDate } from '@/features/delivery/utils/pickupDateTime';
 
 jest.mock('@/features/orders/hooks/useDeliveries', () => ({ useDeliveries: jest.fn() }));
 
@@ -14,7 +15,7 @@ const refetch = jest.fn();
 const base = {
   userId: 'user-1',
   failureReason: null,
-  pickupDate: '2026-12-16',
+  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
   updatedAt: '2026-12-12T08:00:00.000Z',
 };
 const transit = {
@@ -71,7 +72,9 @@ describe('OrdersScreen', () => {
     expect(screen.getByText('Aspirin (Healthcare)')).toBeOnTheScreen();
     expect(screen.getByText('ID A3F9C1B2')).toBeOnTheScreen();
     expect(screen.getByText('In Transit')).toBeOnTheScreen();
-    expect(screen.getByText('ETA: 11:00 AM')).toBeOnTheScreen();
+    // The list comes without an arrival, so the time is the pickup and says so.
+    expect(screen.getByText('Pickup 11:00 AM')).toBeOnTheScreen();
+    expect(screen.queryByText(/ETA/)).not.toBeOnTheScreen();
     expect(screen.getByText('Drone Assigned')).toBeOnTheScreen();
   });
 
@@ -145,6 +148,13 @@ describe('OrdersScreen', () => {
     await render(<OrdersScreen />);
     expect(screen.getByLabelText('Loading deliveries')).toBeOnTheScreen();
     expect(screen.queryByText('No deliveries found')).not.toBeOnTheScreen();
+  });
+
+  it('shows the booked day of a scheduled delivery the way every other screen does', async () => {
+    // Far off, so that it is never today: today's pickup is shown without its day.
+    load([{ ...transit, status: 'SCHEDULED', pickupDate: '2099-01-03T00:00:00.000Z', pickupTime: '09:00' }]);
+    await render(<OrdersScreen />);
+    expect(screen.getByText('Pickup Jan 3, 2099, 09:00 AM')).toBeOnTheScreen();
   });
 
   it('explains a failed delivery instead of showing a time', async () => {

@@ -14,15 +14,15 @@ interface CurrentDeliveryProps {
 const KNOB = 28;
 
 /** "11:00 AM" -> the time and the period, so the period can be set smaller. */
-function splitEta(eta: string): { time: string; period?: string } {
-  const match = /^(.+?)\s*(AM|PM)$/i.exec(eta);
-  return match ? { time: match[1], period: match[2] } : { time: eta };
+function splitPeriod(value: string): { time: string; period?: string } {
+  const match = /^(.+?)\s*(AM|PM)$/i.exec(value);
+  return match ? { time: match[1], period: match[2] } : { time: value };
 }
 
 /** The first active delivery, with its way points and the two ways into it. */
 export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
   const router = useRouter();
-  const { time, period } = splitEta(delivery.eta);
+  const { time, period } = splitPeriod(delivery.when?.time ?? "");
   // An exception (e.g. returning to base) must not read as normal progress.
   const progressColor = delivery.exception ? colors.warning : palette.greenGraphic;
   const knobColor = delivery.exception ? colors.warning : colors.primary.DEFAULT;
@@ -50,8 +50,9 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
         </Svg>
       </View>
 
-      <View style={styles.etaBlock}>
-        <Text style={styles.eta}>
+      <View style={styles.timeBlock}>
+        <Text style={styles.small}>{delivery.when?.label}</Text>
+        <Text style={styles.time}>
           {time}
           {period ? <Text style={styles.period}> {period}</Text> : null}
         </Text>
@@ -165,11 +166,11 @@ const styles = StyleSheet.create({
     height: 112,
   },
   // Tall enough that the progress bar starts below the drone picture.
-  etaBlock: {
+  timeBlock: {
     minHeight: 86,
     marginTop: 16,
   },
-  eta: {
+  time: {
     fontSize: 48,
     lineHeight: 52,
     fontWeight: "800",

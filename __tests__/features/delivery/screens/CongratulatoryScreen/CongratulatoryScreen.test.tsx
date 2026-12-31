@@ -14,7 +14,7 @@ const PARAMS = {
   to: 'Jl. Otto Iskandar Dinata No. 21',
   receiver: 'Moko Diska',
   pickupDate: '2026-12-15',
-  estTime: '11:00 AM',
+  pickupTime: '09:00',
   price: '14.53',
   handoffCode: '482913',
 };
@@ -56,8 +56,9 @@ describe('CongratulatoryScreen', () => {
     expect(screen.getByText('Jl. Otto Iskandar Dinata No. 21')).toBeOnTheScreen();
     expect(screen.getByText('Pickup date')).toBeOnTheScreen();
     expect(screen.getByText('Dec 15, 2026')).toBeOnTheScreen();
-    expect(screen.getByText('Est. time')).toBeOnTheScreen();
-    expect(screen.getByText('11:00 AM')).toBeOnTheScreen();
+    expect(screen.getByText('Pickup time')).toBeOnTheScreen();
+    expect(screen.getByText('09:00 AM')).toBeOnTheScreen();
+    expect(screen.queryByText('Est. time')).toBeNull();
     expect(screen.getByText('Total price')).toBeOnTheScreen();
     expect(screen.getByText('$14.53')).toBeOnTheScreen();
   });

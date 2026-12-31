@@ -8,6 +8,7 @@ import { useActiveDeliveries } from '@/features/home/hooks/useActiveDeliveries';
 import { useRecentDeliveries } from '@/features/home/hooks/useRecentDeliveries';
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount';
 import { useAuth } from '@/contexts/AuthContext';
+import { toWireDate } from '@/features/delivery/utils/pickupDateTime';
 
 jest.mock('@/features/home/hooks/useActiveDeliveries', () => ({ useActiveDeliveries: jest.fn() }));
 jest.mock('@/features/home/hooks/useRecentDeliveries', () => ({ useRecentDeliveries: jest.fn() }));
@@ -25,6 +26,7 @@ const current = {
   receiver: 'Moko Diska',
   fromAddress: 'Jl. Padjajaran Raya No. 21',
   toAddress: 'Jl. Otto Iskandar Dinata No. 21',
+  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
   pickupTime: '11:00',
   updatedAt: '2026-12-15T08:00:00.000Z',
 };
@@ -81,6 +83,22 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Moko Diska')).toBeOnTheScreen();
     expect(screen.getByText('Jl. Padjajaran Raya No. 21')).toBeOnTheScreen();
     expect(screen.getByText('Jl. Otto Iskandar Dinata No. 21')).toBeOnTheScreen();
+  });
+
+  it('calls the pickup time a pickup time: the list comes without an arrival', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByText('Pickup')).toBeOnTheScreen();
+    expect(screen.getByText('Pickup 12:30 PM')).toBeOnTheScreen();
+    expect(screen.queryByText(/ETA|Arrives/)).not.toBeOnTheScreen();
+  });
+
+  it('shows the arrival when the list does bring one', async () => {
+    const eta = new Date();
+    eta.setHours(13, 5, 0, 0);
+    load([{ ...current, tracking: { eta: eta.toISOString() } }]);
+    await render(<HomeScreen />);
+    expect(screen.getByText('Arrives by')).toBeOnTheScreen();
+    expect(screen.getByText(/^01:05/)).toBeOnTheScreen();
   });
 
   it('joins From and To with the shared dotted line, which forces no height', async () => {
