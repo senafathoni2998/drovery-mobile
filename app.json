@@ -61,6 +61,7 @@
       ],
       "./plugins/withAndroidSigning",
       "./plugins/withStripeReleaseFixes",
+      "./plugins/withReleaseKeepRules",
       "expo-font",
       "expo-image",
       "expo-web-browser",
