@@ -20,4 +20,20 @@ module.exports = defineConfig([
       'react-hooks/incompatible-library': 'off',
     },
   },
+  {
+    // Reanimated's own Animated can leave a view invisible on Android when the phone has
+    // animations turned off; components/ui/Animated.tsx explains why.
+    files: ['app/**', 'components/**', 'features/**'],
+    ignores: ['components/ui/Animated.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          name: 'react-native-reanimated',
+          importNames: ['default'],
+          message: 'Import { Animated } from "@/components/ui" instead.',
+        },
+      ],
+    },
+  },
 ]);

@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
-import { Card, ScreenHeader, ScreenScroll, Text, Toggle } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, Card, ScreenHeader, ScreenScroll, Text, Toggle } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 
 import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { useNotificationPreferences } from "@/features/notifications/hooks/useNotificationPreferences";

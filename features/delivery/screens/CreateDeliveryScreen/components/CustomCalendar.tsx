@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { Button, Text } from "@/components/ui";
-import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { Animated, Button, Text } from "@/components/ui";
+import { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, commonStyles, radius, selectionColors, textStyles } from "@/styles/common";

@@ -3,8 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
-import { Card, MenuRow, ScreenHeader, ScreenScroll, Text, TextField } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, Card, MenuRow, ScreenHeader, ScreenScroll, Text, TextField } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 import { useFAQ } from "@/features/profile/hooks/useFAQ";
 
 // ── Fallback FAQ data (used while loading from API) ──────────────────────────

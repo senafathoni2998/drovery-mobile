@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, MenuRow, Text, renderIcon } from "@/components/ui";
+import { Animated, Button, MenuRow, Text, renderIcon } from "@/components/ui";
 import { colors, commonStyles, radius, textStyles } from "@/styles/common";
 import type { QuickAction, QuickActionKey } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";

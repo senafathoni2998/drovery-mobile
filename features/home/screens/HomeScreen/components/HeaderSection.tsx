@@ -3,8 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { Animated, Text } from "@/components/ui";
+import { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnreadCount } from "@/features/notifications/hooks/useUnreadCount";
 

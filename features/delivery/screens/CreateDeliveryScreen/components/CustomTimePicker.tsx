@@ -10,8 +10,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Button, Text } from "@/components/ui";
-import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { Animated, Button, Text } from "@/components/ui";
+import { SlideInDown, SlideOutDown } from "react-native-reanimated";
 
 import {
   parseWireTime,

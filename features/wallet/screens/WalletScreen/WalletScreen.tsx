@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import {
+  Animated,
   Card,
   EmptyState,
   IconBubble,
@@ -17,7 +18,7 @@ import {
   ScreenScroll,
   Text,
 } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useWallet } from "@/features/wallet/hooks/useWallet";
 import type {
   WalletTransaction,

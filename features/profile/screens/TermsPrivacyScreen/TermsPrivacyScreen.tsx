@@ -3,8 +3,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Card, PillTabs, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Animated, Card, PillTabs, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
+import { FadeInDown } from "react-native-reanimated";
 import { formatEffectiveDate, LEGAL_META, PRIVACY_SECTIONS, TERMS_SECTIONS } from "./content";
 
 type Tab = "terms" | "privacy";

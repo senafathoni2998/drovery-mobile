@@ -2,8 +2,8 @@ import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
-import { Button, Card, DottedLine, Chip, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { Animated, Button, Card, DottedLine, Chip, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useRecurringDeliveries } from "@/features/recurring/hooks/useRecurringDeliveries";
 import type { RecurringDelivery } from "@/features/recurring/services/recurringApi";
 

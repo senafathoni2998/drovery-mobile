@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Button, IconBubble, Notice, Text, TextField } from '@/components/ui';
+import { FadeInDown } from 'react-native-reanimated';
+import { Animated, Button, IconBubble, Notice, Text, TextField } from '@/components/ui';
 import { colors, radius, textStyles } from '@/styles/common';
 import { usePromoValidate } from '@/features/promo/hooks/usePromoValidate';
 import type { PromoPreview } from '@/features/promo/services/promoApi';

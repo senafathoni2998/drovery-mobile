@@ -1,8 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { IconBubble, StatusChip, Text } from "@/components/ui";
+import { Animated, IconBubble, StatusChip, Text } from "@/components/ui";
 import { colors, palette, radius } from "@/styles/common";
 import type { Delivery } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";

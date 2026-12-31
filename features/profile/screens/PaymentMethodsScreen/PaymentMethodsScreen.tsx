@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import {
+  Animated,
   BottomBar,
   Button,
   EmptyState,
@@ -19,7 +20,7 @@ import {
   Text,
   TextField,
 } from "@/components/ui";
-import Animated, { FadeInDown, FadeInRight } from "react-native-reanimated";
+import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePaymentMethods } from "@/features/profile/hooks/usePaymentMethods";
 import { paymentApi } from "@/features/profile/services/paymentApi";
