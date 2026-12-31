@@ -8,6 +8,9 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnreadCount } from "@/features/notifications/hooks/useUnreadCount";
 
+// The greeting and the name run beside the bell: 44 wide, 16 from the edge, which the
+// header's own 16 padding already covers; the rest plus a gap is kept clear. A line that
+// reaches under the bell is drawn over it and takes its taps.
 const BELL_CLEARANCE = 52;
 
 interface HeaderSectionProps {
@@ -137,15 +140,14 @@ const styles = StyleSheet.create({
   },
   greeting: {
     marginTop: 18,
-    marginHorizontal: 4,
+    marginLeft: 4,
+    marginRight: BELL_CLEARANCE,
     fontSize: 15,
     lineHeight: 20,
     color: colors.text.muted,
   },
   name: {
     marginLeft: 4,
-    // The bell sits over this line: 44 wide, 16 from the edge, which the header's own
-    // 16 padding already covers; the rest plus a gap is kept clear.
     marginRight: BELL_CLEARANCE,
     fontSize: 30,
     lineHeight: 36,
