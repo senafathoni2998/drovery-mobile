@@ -26,25 +26,11 @@ export interface Step {
   action?: StepAction;
 }
 
-export const MOCK_DELIVERY: Delivery = {
-  id: "124213152",
-  status: "On Progress",
-  from: "Jl. Padjajaran Raya No. 21",
-  to: "Jl. Otto Iskandar Dinata No.21",
-  sender: "Mika Ratna",
-  receiver: "Moko diska",
-  pickupAt: "25 March 2025, 09:00 AM",
-  pkg: {
-    name: "Aspirin (Healthcare)",
-    size: "12 cm × 24 cm × 40 cm",
-    weight: "0.7 kg",
-  },
-};
-
-export const STEPS: Step[] = [
+/** The way of a delivery that goes well. `pickupAt` is the day and time the customer booked. */
+export const deliverySteps = (pickupAt: string): Step[] => [
   {
     title: "Pickup Scheduled",
-    desc: "The pickup process will start on 25 March 2025, 09:00 AM. A drone will come to the pickup location.",
+    desc: `The pickup starts on ${pickupAt}. A drone will come to the pickup location.`,
   },
   {
     title: "Drone on the Way to Pickup",
@@ -69,5 +55,3 @@ export const STEPS: Step[] = [
     desc: "The drone has successfully delivered the package to the destination point.",
   },
 ];
-
-export const CURRENT_STEP_INDEX = 2;

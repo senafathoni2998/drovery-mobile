@@ -25,7 +25,7 @@ import { HandoffConfirmCard } from "./components/HandoffConfirmCard";
 import { RateDeliverySheet } from "../../components/RateDeliverySheet";
 import { RouteBlock } from "../../components/RouteBlock";
 import {
-  STEPS,
+  deliverySteps,
   type Delivery,
 } from "./DeliveryDetailScreen.types";
 import { FooterActions } from "./components/FooterActions";
@@ -139,16 +139,41 @@ export function DeliveryDetailScreen() {
 
   const meta = apiDelivery ? statusMeta(apiDelivery.status) : null;
   const CURRENT_STEP_INDEX = meta ? meta.step : 0;
-  const exceptionNote =
-    meta?.exception && apiDelivery
-      ? failureReasonMessage(apiDelivery.failureReason)
-      : null;
+  const canceled = meta?.kind === "canceled";
+  // Ended without arriving: canceled, failed or returned. Not the green of a delivery that is
+  // on its way or has made it.
+  const ended = !!meta?.terminal && meta.kind !== "success";
+  const offTrack = ended || !!meta?.exception;
 
   const payment = apiDelivery?.payment ?? null;
-  const paymentLabel = payment ? PAYMENT_LABEL[payment.status] ?? payment.status : "Pending";
+  const uncharged =
+    canceled && (!payment || payment.status === "PENDING" || payment.status === "FAILED");
+  // No amount: support can refund a part of the price, and the payment does not say how much.
+  const moneyNote =
+    payment?.status === "REFUNDED"
+      ? "Your refund is in your Drovery wallet."
+      : uncharged
+        ? "You were not charged."
+        : canceled
+          ? "Your payment has not been returned yet. Please contact support."
+          : null;
+  const offTrackNote = [
+    canceled
+      ? "This delivery is not going ahead."
+      : failureReasonMessage(apiDelivery?.failureReason),
+    moneyNote,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const paymentLabel = uncharged
+    ? "Not charged"
+    : payment
+      ? PAYMENT_LABEL[payment.status] ?? payment.status
+      : "Pending";
   const paymentAmount = payment?.amount ?? apiDelivery?.estimatedPrice ?? 0;
-  const paymentTone =
-    payment?.status === "COMPLETED"
+  const paymentTone = uncharged
+    ? "neutral"
+    : payment?.status === "COMPLETED"
       ? "success"
       : payment?.status === "FAILED"
         ? "danger"
@@ -216,11 +241,11 @@ export function DeliveryDetailScreen() {
         contentContainerStyle={commonStyles.screenContent}
       >
         {/* Summary: status, package and when it arrives */}
-        <View style={styles.hero}>
+        <View testID="delivery-hero" style={[styles.hero, ended && styles.heroEnded]}>
           <View style={styles.heroTop}>
             <View style={styles.statusPill}>
-              <View style={styles.statusDot} />
-              <Text numberOfLines={1} style={styles.statusPillText}>
+              <View style={[styles.statusDot, offTrack && { backgroundColor: meta.color }]} />
+              <Text numberOfLines={1} style={[styles.statusPillText, offTrack && { color: meta.color }]}>
                 {delivery.status}
               </Text>
             </View>
@@ -229,34 +254,39 @@ export function DeliveryDetailScreen() {
           <Text accessibilityRole="header" style={styles.heroTitle}>
             {delivery.pkg.name}
           </Text>
-          <View style={styles.heroBottom}>
-            {when ? (
-              <View style={styles.heroArrival}>
-                <Text style={styles.heroLabel}>{when.label}</Text>
-                <Text style={styles.heroTime}>{when.time}</Text>
-              </View>
-            ) : null}
-            <Button
-              label="Track on map"
-              variant="onPrimary"
-              size="sm"
-              icon="map-outline"
-              onPress={handleTrackMap}
-              style={styles.heroButton}
-            />
-          </View>
+          {/* A canceled delivery has no arrival to wait for and no flight to follow. */}
+          {canceled ? null : (
+            <View style={styles.heroBottom}>
+              {when ? (
+                <View style={styles.heroArrival}>
+                  <Text style={styles.heroLabel}>{when.label}</Text>
+                  <Text style={styles.heroTime}>{when.time}</Text>
+                </View>
+              ) : null}
+              <Button
+                label="Track on map"
+                variant="onPrimary"
+                size="sm"
+                icon="map-outline"
+                onPress={handleTrackMap}
+                style={styles.heroButton}
+              />
+            </View>
+          )}
         </View>
 
-        {/* Exception banner — why a returning / failed / returned delivery ended */}
-        {meta?.exception && (
+        {/* Why a canceled / returning / failed / returned delivery did not arrive */}
+        {meta && offTrack && (
           <View style={[styles.exceptionBanner, { backgroundColor: meta.bg }]}>
             <MaterialIcons
               name={
-                meta.kind === "failed"
-                  ? "error-outline"
-                  : meta.kind === "returned"
-                    ? "home"
-                    : "undo"
+                canceled
+                  ? "block"
+                  : meta.kind === "failed"
+                    ? "error-outline"
+                    : meta.kind === "returned"
+                      ? "home"
+                      : "undo"
               }
               size={22}
               color={meta.color}
@@ -265,53 +295,55 @@ export function DeliveryDetailScreen() {
               <Text style={[styles.exceptionTitle, { color: meta.color }]}>
                 {delivery.status}
               </Text>
-              {exceptionNote && (
+              {offTrackNote ? (
                 <Text style={[styles.exceptionText, { color: meta.color }]}>
-                  {exceptionNote}
+                  {offTrackNote}
                 </Text>
-              )}
+              ) : null}
             </View>
           </View>
         )}
 
-        {/* Status */}
-        <Card>
-          <Text accessibilityRole="header" style={styles.cardTitle}>
-            Status
-          </Text>
-          {STEPS.map((step, index) => {
-            // On an exception (returning/failed/returned) NO step is "current":
-            // the red/amber banner above carries the narrative, and marking a
-            // happy-path step "current" would show an in-progress mark
-            // AND surface its action button (e.g. "Unload Package" on a
-            // failed delivery). StepItem gates its action on state==="current".
-            const state: "done" | "current" | "upcoming" = meta?.exception
-              ? index < CURRENT_STEP_INDEX
-                ? "done"
-                : "upcoming"
-              : index < CURRENT_STEP_INDEX
-                ? "done"
-                : index === CURRENT_STEP_INDEX
-                  ? "current"
-                  : "upcoming";
-            return (
-              <StepItem
-                key={step.title}
-                step={step}
-                index={index}
-                state={state}
-                isLast={index === STEPS.length - 1}
-                onAction={handleAction}
-                // At AWAITING_HANDOFF the confirm card below is the single primary
-                // action — suppress the step's "Unload Package" workflow CTA.
-                hideAction={
-                  apiDelivery.status === "AWAITING_HANDOFF" &&
-                  index === CURRENT_STEP_INDEX
-                }
-              />
-            );
-          })}
-        </Card>
+        {/* Status. A canceled delivery takes none of the steps still to come. */}
+        {canceled ? null : (
+          <Card>
+            <Text accessibilityRole="header" style={styles.cardTitle}>
+              Status
+            </Text>
+            {deliverySteps(delivery.pickupAt).map((step, index, steps) => {
+              // On an exception (returning/failed/returned) NO step is "current":
+              // the red/amber banner above carries the narrative, and marking a
+              // happy-path step "current" would show an in-progress mark
+              // AND surface its action button (e.g. "Unload Package" on a
+              // failed delivery). StepItem gates its action on state==="current".
+              const state: "done" | "current" | "upcoming" = meta?.exception
+                ? index < CURRENT_STEP_INDEX
+                  ? "done"
+                  : "upcoming"
+                : index < CURRENT_STEP_INDEX
+                  ? "done"
+                  : index === CURRENT_STEP_INDEX
+                    ? "current"
+                    : "upcoming";
+              return (
+                <StepItem
+                  key={step.title}
+                  step={step}
+                  index={index}
+                  state={state}
+                  isLast={index === steps.length - 1}
+                  onAction={handleAction}
+                  // At AWAITING_HANDOFF the confirm card below is the single primary
+                  // action — suppress the step's "Unload Package" workflow CTA.
+                  hideAction={
+                    apiDelivery.status === "AWAITING_HANDOFF" &&
+                    index === CURRENT_STEP_INDEX
+                  }
+                />
+              );
+            })}
+          </Card>
+        )}
 
         {/* Recipient handoff — finalize the delivery with the 6-digit code */}
         {apiDelivery.status === "AWAITING_HANDOFF" && (
@@ -461,6 +493,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: radius.card,
     backgroundColor: palette.green,
+  },
+  heroEnded: {
+    backgroundColor: palette.inkMuted,
   },
   heroTop: {
     flexDirection: "row",
