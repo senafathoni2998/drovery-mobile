@@ -34,23 +34,11 @@ import {
 import { statusMeta } from "@/services/deliveryStatus";
 import { useDeliveryTracking } from "../../hooks/useDeliveryTracking";
 import { RouteBlock } from "../../components/RouteBlock";
-import { formatWireTime } from "../../utils/pickupDateTime";
+import { deliveryTime } from "../../utils/deliveryTime";
 
 /** 6.9173° S, 107.6090° E */
 function formatPosition(lat: number, lng: number): string {
   return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? "E" : "W"}`;
-}
-
-/**
- * The backend sends the arrival as an ISO timestamp; the panel only has room for the
- * time of day, as on the detail screen. The pickup time fallback is a 24-hour "HH:MM"
- * and is shown the way Home and Orders show it. Anything else (a dash) is shown as is.
- */
-function arrivalText(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return formatWireTime(value);
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 /** Map padding under the route before the panel has been measured. */
@@ -125,7 +113,7 @@ export function TrackOnMapScreen() {
     status: apiDelivery ? meta.label : "Loading",
     from: apiDelivery?.fromAddress ?? "",
     to: apiDelivery?.toAddress ?? "",
-    eta: !apiDelivery || meta.terminal ? "—" : arrivalText(tracking?.eta ?? apiDelivery.pickupTime ?? ""),
+    when: apiDelivery ? deliveryTime(apiDelivery) : null,
     droneStatus: tracking?.droneStatus ?? (apiDelivery ? meta.label : ""),
   };
 
@@ -294,8 +282,8 @@ export function TrackOnMapScreen() {
         {/* Arrival and receiver */}
         <View style={styles.facts}>
           <View style={styles.fact}>
-            <Text style={styles.factLabel}>Arrives by</Text>
-            <Text style={styles.arrival}>{DELIVERY_INFO.eta}</Text>
+            <Text style={styles.factLabel}>{DELIVERY_INFO.when?.label ?? "Arrives by"}</Text>
+            <Text style={styles.arrival}>{DELIVERY_INFO.when?.time ?? "—"}</Text>
           </View>
           <View style={styles.fact}>
             <Text style={styles.factLabel}>Receiver</Text>

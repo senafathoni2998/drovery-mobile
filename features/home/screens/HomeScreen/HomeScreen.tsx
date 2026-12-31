@@ -19,7 +19,7 @@ import { HeaderSection } from "./components/HeaderSection";
 import { QuickActions } from "./components/QuickActions";
 import { RecentDeliveries } from "./components/RecentDeliveries";
 import type { Delivery, QuickAction, RecentItem } from "./HomeScreen.types";
-import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
+import { deliveryTime } from "@/features/delivery/utils/deliveryTime";
 
 // ==================== DATA ====================
 const quickActions: QuickAction[] = [
@@ -51,7 +51,7 @@ export function HomeScreen() {
       status: d.status,
       exception: meta.exception,
       progress: meta.progressPct,
-      eta: d.pickupTime ? formatWireTime(d.pickupTime) : "Pending",
+      when: deliveryTime(d),
       receiver: d.receiver,
       fromAddress: d.fromAddress,
       toAddress: d.toAddress,

@@ -30,8 +30,8 @@ function DeliveryRow({ delivery }: { delivery: Delivery }) {
         </View>
         <View style={styles.statusRow}>
           <StatusChip status={delivery.status} />
-          <Text style={styles.eta} numberOfLines={1}>
-            ETA {delivery.eta}
+          <Text style={styles.time} numberOfLines={1}>
+            {delivery.when?.text}
           </Text>
         </View>
         <View style={styles.progressBg}>
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 6,
   },
-  eta: {
+  time: {
     flexShrink: 1,
     fontSize: 13,
     lineHeight: 18,

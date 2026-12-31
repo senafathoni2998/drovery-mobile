@@ -9,7 +9,7 @@ import { useDeliveries } from "../../hooks/useDeliveries";
 import { DeliveryCard } from "./components/DeliveryCard";
 import { OrdersHeader } from "./components/OrdersHeader";
 import { Tabs } from "./components/Tabs";
-import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
+import { deliveryTime } from "@/features/delivery/utils/deliveryTime";
 import {
   TABS,
   type DeliveryItem,
@@ -59,10 +59,7 @@ export function OrdersScreen() {
         ? d.status === "DELIVERED"
           ? `Delivered ${new Date(d.updatedAt).toLocaleDateString()}`
           : (failureReasonMessage(d.failureReason) ?? meta.label)
-        : d.status === "SCHEDULED"
-          ? // A scheduled delivery hasn't started — show the pickup window, not an ETA.
-            `Scheduled: ${new Date(d.pickupDate).toLocaleDateString()}${d.pickupTime ? `, ${formatWireTime(d.pickupTime)}` : ""}`
-          : `ETA: ${d.pickupTime ? formatWireTime(d.pickupTime) : "Pending"}`,
+        : deliveryTime(d)?.text,
     };
   });
 

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { TrackOnMapScreen } from '@/features/delivery/screens/TrackOnMapScreen/TrackOnMapScreen';
 import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracking';
-import { formatWireTime } from '@/features/delivery/utils/pickupDateTime';
+import { formatWireTime, toWireDate } from '@/features/delivery/utils/pickupDateTime';
 
 jest.mock('@/features/delivery/hooks/useDeliveryTracking', () => ({ useDeliveryTracking: jest.fn() }));
 
@@ -44,6 +44,13 @@ jest.mock('react-native-maps', () => {
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn() };
 
+/** Today at this time, the way the server sends an arrival. */
+function todayAt(hours: number, minutes: number): string {
+  const date = new Date();
+  date.setHours(hours, minutes, 9, 0);
+  return date.toISOString();
+}
+
 const delivery = {
   id: 'd-1',
   trackingId: 'A3F9C1B2',
@@ -55,12 +62,13 @@ const delivery = {
   toLat: -6.92,
   toLng: 107.61,
   receiver: 'Raka Contoh',
+  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
   pickupTime: '09:00',
   tracking: {
     droneLat: -6.9173,
     droneLng: 107.609,
     droneStatus: 'In flight',
-    eta: '11:00 AM',
+    eta: todayAt(11, 0),
   },
 };
 
@@ -135,23 +143,22 @@ describe('TrackOnMapScreen', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('shows an ISO arrival as the time of day, the way the detail screen does', async () => {
-    const iso = '2026-12-15T07:05:09.000Z';
-    mockTracking({ tracking: { ...delivery.tracking, eta: iso } });
+  it('shows the arrival in the same clock as every other time in the app', async () => {
+    mockTracking({ tracking: { ...delivery.tracking, eta: todayAt(14, 5) } });
     await render(<TrackOnMapScreen />);
-    const expected = new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    expect(screen.getByText(expected)).toBeOnTheScreen();
-    expect(screen.queryByText(iso)).toBeNull();
+    expect(screen.getByText('02:05 PM')).toBeOnTheScreen();
   });
 
-  it('shows the 24-hour pickup time the way Home and Orders do when the tracking has no arrival', async () => {
+  it('shows the pickup, and calls it that, when the tracking has no arrival', async () => {
     mockTracking({ pickupTime: '14:30', tracking: { ...delivery.tracking, eta: null } });
     await render(<TrackOnMapScreen />);
+    // The map also names its pickup marker, but not as text.
+    expect(screen.getByText('Pickup')).toBeOnTheScreen();
     expect(screen.getByText(formatWireTime('14:30'))).toBeOnTheScreen();
-    expect(screen.queryByText('14:30')).toBeNull();
+    expect(screen.queryByText('Arrives by')).toBeNull();
   });
 
-  it('shows an unrecognised arrival as it is', async () => {
+  it('shows an unrecognised pickup time as it is', async () => {
     mockTracking({ pickupTime: 'soon', tracking: { ...delivery.tracking, eta: null } });
     await render(<TrackOnMapScreen />);
     expect(screen.getByText('soon')).toBeOnTheScreen();

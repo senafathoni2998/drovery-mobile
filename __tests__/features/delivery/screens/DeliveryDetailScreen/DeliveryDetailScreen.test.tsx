@@ -8,6 +8,7 @@ import { useDelivery } from '@/features/delivery/hooks/useDelivery';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
+import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDateTime';
 
 jest.mock('@/features/delivery/hooks/useDelivery', () => ({ useDelivery: jest.fn() }));
 jest.mock('@/features/delivery/hooks/useRating', () => ({ useRating: jest.fn() }));
@@ -22,6 +23,10 @@ jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const refetch = jest.fn();
 
+const TODAY = toWireDate(new Date());
+const eta = new Date();
+eta.setHours(11, 0, 0, 0);
+
 const delivery = {
   id: 'd-1',
   trackingId: 'A3F9C1B2',
@@ -35,9 +40,10 @@ const delivery = {
   packageSize: 'Medium',
   packageWeight: 0.7,
   packageTypes: ['Healthcare'],
-  pickupDate: '2026-12-15',
+  pickupDate: `${TODAY}T00:00:00.000Z`,
   pickupTime: '09:00',
-  estimatedDelivery: new Date(2026, 11, 15, 11, 0).toISOString(),
+  estimatedDelivery: null,
+  tracking: { eta: eta.toISOString() },
   estimatedPrice: 14.53,
   payment: { status: 'COMPLETED', amount: 14.53 },
   proofOfDelivery: null,
@@ -91,6 +97,16 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.getByText('11:00 AM')).toBeOnTheScreen();
   });
 
+  it('says Pickup, not Arrives by, while the arrival is not known', async () => {
+    mockDelivery({ status: 'PENDING', tracking: null });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('Pickup')).toBeOnTheScreen();
+    expect(screen.getByText('09:00 AM')).toBeOnTheScreen();
+    expect(screen.queryByText('Arrives by')).toBeNull();
+    // The row that used to repeat the pickup time as an estimate.
+    expect(screen.queryByText('Estimated date')).toBeNull();
+  });
+
   it('opens the map from the summary card', async () => {
     await render(<DeliveryDetailScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Track on map' }));
@@ -117,7 +133,9 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.getByText('Receiver')).toBeOnTheScreen();
     expect(screen.getByText('Raka Contoh')).toBeOnTheScreen();
     expect(screen.getByText('Pickup date')).toBeOnTheScreen();
+    expect(screen.getByText(`${formatWireDate(TODAY)}, 09:00 AM`)).toBeOnTheScreen();
     expect(screen.getByText('Estimated date')).toBeOnTheScreen();
+    expect(screen.getByText(`${formatWireDate(TODAY)}, 11:00 AM`)).toBeOnTheScreen();
     expect(screen.getByText('Package')).toBeOnTheScreen();
     expect(screen.getByText('Medium, 0.7 kg')).toBeOnTheScreen();
     expect(screen.getByText('Payment')).toBeOnTheScreen();

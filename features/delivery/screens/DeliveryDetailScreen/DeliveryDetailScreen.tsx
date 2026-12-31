@@ -30,7 +30,7 @@ import {
 } from "./DeliveryDetailScreen.types";
 import { FooterActions } from "./components/FooterActions";
 import { StepItem } from "./components/StepItem";
-import { formatWireTime } from "@/features/delivery/utils/pickupDateTime";
+import { deliveryTime, expectedArrival, formatMoment, formatPickup } from "../../utils/deliveryTime";
 
 // Mirrors the backend: only these statuses can be canceled.
 const CANCELABLE_STATUSES = ["SCHEDULED", "PENDING", "CONFIRMED"];
@@ -119,10 +119,7 @@ export function DeliveryDetailScreen() {
         to: apiDelivery.toAddress,
         sender: "You",
         receiver: apiDelivery.receiver,
-        pickupAt: `${new Date(apiDelivery.pickupDate).toLocaleDateString()}, ${formatWireTime(apiDelivery.pickupTime ?? "")}`,
-        eta: apiDelivery.estimatedDelivery
-          ? new Date(apiDelivery.estimatedDelivery).toLocaleString()
-          : formatWireTime(apiDelivery.pickupTime ?? ""),
+        pickupAt: formatPickup(apiDelivery),
         pkg: {
           name: apiDelivery.packages,
           size: apiDelivery.packageSize,
@@ -137,7 +134,6 @@ export function DeliveryDetailScreen() {
         sender: "",
         receiver: "",
         pickupAt: "",
-        eta: "",
         pkg: { name: "", size: "", weight: "" },
       };
 
@@ -158,14 +154,8 @@ export function DeliveryDetailScreen() {
         ? "danger"
         : "warning";
 
-  // The summary card only has room for the time of day; the full date stays in
-  // the details below.
-  const arrivalTime = apiDelivery?.estimatedDelivery
-    ? new Date(apiDelivery.estimatedDelivery).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : formatWireTime(apiDelivery?.pickupTime ?? "");
+  const when = apiDelivery ? deliveryTime(apiDelivery) : null;
+  const arrival = apiDelivery ? expectedArrival(apiDelivery) : null;
 
   const proof = apiDelivery?.proofOfDelivery ?? null;
 
@@ -240,12 +230,12 @@ export function DeliveryDetailScreen() {
             {delivery.pkg.name}
           </Text>
           <View style={styles.heroBottom}>
-            {meta?.terminal ? null : (
+            {when ? (
               <View style={styles.heroArrival}>
-                <Text style={styles.heroLabel}>Arrives by</Text>
-                <Text style={styles.heroTime}>{arrivalTime}</Text>
+                <Text style={styles.heroLabel}>{when.label}</Text>
+                <Text style={styles.heroTime}>{when.time}</Text>
               </View>
-            )}
+            ) : null}
             <Button
               label="Track on map"
               variant="onPrimary"
@@ -342,7 +332,9 @@ export function DeliveryDetailScreen() {
             <DetailRow first label="Sender" value={delivery.sender} />
             <DetailRow label="Receiver" value={delivery.receiver} />
             <DetailRow label="Pickup date" value={delivery.pickupAt} />
-            <DetailRow label="Estimated date" value={delivery.eta} />
+            {arrival ? (
+              <DetailRow label="Estimated date" value={formatMoment(arrival)} />
+            ) : null}
             <DetailRow
               label="Package"
               value={

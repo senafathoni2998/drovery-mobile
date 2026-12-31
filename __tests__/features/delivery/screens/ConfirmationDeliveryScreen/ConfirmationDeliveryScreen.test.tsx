@@ -86,9 +86,12 @@ describe('ConfirmationDeliveryScreen', () => {
     expect(screen.getByText('Jl. Padjajaran Raya No. 21')).toBeOnTheScreen();
     expect(screen.getByText('To')).toBeOnTheScreen();
     expect(screen.getByText('Jl. Otto Iskandar Dinata No. 21')).toBeOnTheScreen();
-    for (const label of ['Sender', 'Receiver', 'Pickup date', 'Est. delivery', 'Packages']) {
+    for (const label of ['Sender', 'Receiver', 'Pickup date', 'Packages']) {
       expect(screen.getByText(label)).toBeOnTheScreen();
     }
+    expect(screen.getByText('Dec 15, 2026, 09:00 AM')).toBeOnTheScreen();
+    // Nobody knows the arrival before the booking, so the screen does not name one.
+    expect(screen.queryByText(/^Est/)).not.toBeOnTheScreen();
     expect(screen.getByText('You')).toBeOnTheScreen();
     expect(screen.getByText('Moko Diska')).toBeOnTheScreen();
     expect(screen.getByText('Aspirin')).toBeOnTheScreen();
@@ -132,6 +135,7 @@ describe('ConfirmationDeliveryScreen', () => {
         deliveryId: 'd-1',
         orderId: 'DRV-90001',
         receiver: 'Moko Diska',
+        pickupTime: '09:00',
         price: '14.53',
         handoffCode: '4821',
       }),

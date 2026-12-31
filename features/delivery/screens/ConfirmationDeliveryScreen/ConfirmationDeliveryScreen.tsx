@@ -22,7 +22,6 @@ import type { PromoPreview } from "@/features/promo/services/promoApi";
 
 import {
   geocodeAddress,
-  estimateDelivery,
   PACKAGE_LABELS,
   type Coord,
 } from "./helpers";
@@ -130,10 +129,6 @@ export function ConfirmationDeliveryScreen() {
       cancelled = true;
     };
   }, [fromCoord, toCoord]);
-  const estTime = estimateDelivery(
-    params.pickupDate ?? "",
-    params.pickupTime ?? "",
-  );
   const packageTypes: string[] = JSON.parse(params.packageTypes ?? "[]");
 
   const fitMap = () => {
@@ -212,7 +207,7 @@ export function ConfirmationDeliveryScreen() {
           to: params.to,
           receiver: params.receiver ?? "",
           pickupDate: params.pickupDate,
-          estTime,
+          pickupTime: params.pickupTime,
           price: String(delivery.estimatedPrice ?? price),
           handoffCode: delivery.handoffCode,
         },
@@ -312,10 +307,6 @@ export function ConfirmationDeliveryScreen() {
                   ? `${pickupDate}, ${formatWireTime(params.pickupTime ?? "")}`
                   : "—"
               }
-            />
-            <DetailRow
-              label="Est. delivery"
-              value={params.pickupDate ? `${pickupDate}, ${estTime}` : "—"}
             />
             <DetailRow
               label="Packages"

@@ -1,4 +1,5 @@
 import type { IoniconName } from "@/components/ui";
+import type { DeliveryTime } from "@/features/delivery/utils/deliveryTime";
 
 export interface Delivery {
   id: string;         // trackingId — displayed to user
@@ -7,7 +8,7 @@ export interface Delivery {
   status: string;     // the API status (IN_TRANSIT, …) — the shared StatusChip turns it into a label and tone
   exception: boolean; // RETURNING etc.: the progress bar must not read as normal happy-path progress
   progress: number;
-  eta: string;
+  when: DeliveryTime | null; // the arrival if known, else the pickup; its label says which
   receiver: string;
   fromAddress: string;
   toAddress: string;
