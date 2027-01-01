@@ -346,19 +346,120 @@ describe('401 token refresh flow', () => {
     expect(onLogout).toHaveBeenCalled();
   });
 
-  it('clears tokens and calls onLogout when refresh endpoint returns non-ok', async () => {
+  it('clears tokens and calls onLogout when the server refuses the refresh token', async () => {
     mockGetRefreshToken.mockResolvedValue('stale-refresh');
     const onLogout = jest.fn();
     setOnLogout(onLogout);
 
     (fetch as jest.Mock)
       .mockResolvedValueOnce(mockResponse({}, 401, false))     // original
-      .mockResolvedValueOnce(mockResponse({}, 401, false));    // refresh fails
+      .mockResolvedValueOnce(mockResponse({}, 401, false));    // refresh refused
 
     await expect(api.get('/protected')).rejects.toMatchObject({ status: 401 });
 
     expect(mockClearTokens).toHaveBeenCalled();
     expect(onLogout).toHaveBeenCalled();
+  });
+
+  // Only the server's "no" (401) ends a session. These say nothing about it.
+  it.each([429, 500, 502, 503])('keeps the session when the refresh is answered with %i', async (status) => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    const onLogout = jest.fn();
+    setOnLogout(onLogout);
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({ message: 'Busy' }, status, false));
+
+    await expect(api.get('/protected')).rejects.toMatchObject({ status, message: 'Busy' });
+
+    expect(mockClearTokens).not.toHaveBeenCalled();
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it('keeps the session when the refresh gets no answer', async () => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    const onLogout = jest.fn();
+    setOnLogout(onLogout);
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(api.get('/protected')).rejects.toMatchObject({
+      status: 0,
+      message: 'Network error. Please check your connection.',
+    });
+
+    expect(mockClearTokens).not.toHaveBeenCalled();
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it('does not wait for a refresh longer than for any other request', async () => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockImplementationOnce(
+        (_url, { signal }) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () =>
+              reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+            );
+          }),
+      );
+    jest.useFakeTimers();
+
+    const answer = expect(api.get('/protected')).rejects.toMatchObject({
+      status: 0,
+      message: 'Request timed out',
+    });
+    await jest.advanceTimersByTimeAsync(5000);
+    await answer;
+    jest.useRealTimers();
+
+    expect(mockClearTokens).not.toHaveBeenCalled();
+  });
+
+  it('refreshes once for requests that are refused together', async () => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    mockSaveTokens.mockImplementation(async (access) => mockGetAccessToken.mockResolvedValue(access));
+    (fetch as jest.Mock).mockImplementation(async (url, { headers }) =>
+      url.endsWith('/auth/refresh')
+        ? mockResponse({ accessToken: 'new-access', refreshToken: 'new-refresh' })
+        : headers.Authorization === 'Bearer new-access'
+          ? mockResponse({ data: 'ok' })
+          : mockResponse({}, 401, false),
+    );
+
+    await expect(Promise.all([api.get('/a'), api.get('/b'), api.get('/c')])).resolves.toEqual(['ok', 'ok', 'ok']);
+
+    const refreshes = (fetch as jest.Mock).mock.calls.filter(([url]) => url.endsWith('/auth/refresh'));
+    expect(refreshes).toHaveLength(1);
+  });
+
+  it('tries the refresh again with the next request after it failed for a moment', async () => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({}, 502, false))
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({ accessToken: 'new-access', refreshToken: 'new-refresh' }))
+      .mockResolvedValueOnce(mockResponse({ data: 'ok' }));
+
+    await expect(api.get('/protected')).rejects.toMatchObject({ status: 502 });
+
+    await expect(api.get('/protected')).resolves.toBe('ok');
+  });
+
+  it('repeats a request only once, also when it is refused again', async () => {
+    mockGetRefreshToken.mockResolvedValue('refresh-token');
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({ accessToken: 'new-access', refreshToken: 'new-refresh' }))
+      .mockResolvedValue(mockResponse({ message: 'Not yours' }, 401, false));
+
+    await expect(api.get('/protected')).rejects.toMatchObject({ status: 401, message: 'Not yours' });
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(mockClearTokens).not.toHaveBeenCalled();
   });
 
   it('does not trigger refresh flow when skipAuth is true', async () => {

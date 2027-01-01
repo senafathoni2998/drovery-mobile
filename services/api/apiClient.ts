@@ -26,33 +26,35 @@ export class ApiError extends Error {
   }
 }
 
-let isRefreshing = false;
-let refreshPromise: Promise<boolean> | null = null;
+/** The refresh that is running. Every request that is refused meanwhile waits for the same one. */
+let refreshing: Promise<boolean> | null = null;
 let onLogout: (() => void) | null = null;
 
 export function setOnLogout(callback: () => void) {
   onLogout = callback;
 }
 
+/**
+ * Swaps the refresh token for a new pair. False when the server refuses it: the session is over.
+ * Anything else that goes wrong (no signal, a timeout, 429, 5xx) throws, because it says nothing
+ * about the session. The stored tokens then stay for the next request to try again.
+ */
 async function refreshAccessToken(): Promise<boolean> {
   const refreshToken = await getRefreshToken();
   if (!refreshToken) return false;
 
   try {
-    const res = await fetch(`${ENV.API_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!res.ok) return false;
-
-    const json = await res.json();
-    const data = json.data ?? json;
-    await saveTokens(data.accessToken, data.refreshToken);
+    const tokens = await request<{ accessToken: string; refreshToken: string }>(
+      'POST',
+      '/auth/refresh',
+      { refreshToken },
+      { skipAuth: true },
+    );
+    await saveTokens(tokens.accessToken, tokens.refreshToken);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return false;
+    throw error;
   }
 }
 
@@ -93,21 +95,16 @@ async function request<T>(
     // Handle 401 - try refresh (unless this endpoint opts out, because a 401 is a
     // legitimate domain response there rather than an expired session).
     if (res.status === 401 && !options.skipAuth && !options.noAuthRetry) {
-      if (!isRefreshing) {
-        isRefreshing = true;
-        refreshPromise = refreshAccessToken();
+      refreshing ??= refreshAccessToken().finally(() => {
+        refreshing = null;
+      });
+
+      if (await refreshing) {
+        // Retry with new token, once: a 401 with a fresh token is not about the session.
+        return request<T>(method, path, body, { ...options, noAuthRetry: true });
       }
 
-      const refreshed = await refreshPromise;
-      isRefreshing = false;
-      refreshPromise = null;
-
-      if (refreshed) {
-        // Retry with new token
-        return request<T>(method, path, body, options);
-      }
-
-      // Refresh failed - logout
+      // Refresh refused - logout
       await clearTokens();
       onLogout?.();
       throw new ApiError(401, { message: 'Session expired. Please login again.' });

@@ -37,3 +37,5 @@ export type { DetailRowProps, InfoCellProps } from './DetailRow';
 export { AuthHero, BrandMark, DroneArt, DroneGroup, DroneIcon } from './DroneArt';
 export type { AuthHeroProps, DroneArtProps, DroneGroupProps, DronePayload } from './DroneArt';
 export { LaunchView } from './LaunchView';
+export { UnreachableView } from './UnreachableView';
+export type { UnreachableViewProps } from './UnreachableView';

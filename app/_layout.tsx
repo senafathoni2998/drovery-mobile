@@ -3,6 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
 import { LaunchView } from "@/components/ui/LaunchView";
+import { UnreachableView } from "@/components/ui/UnreachableView";
 import { useAppFonts } from "@/components/ui/useAppFonts";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { PushRegistrar } from "@/features/notifications/PushRegistrar";
@@ -48,14 +49,15 @@ const AUTH_ONLY_SEGMENTS = new Set(["", "login", "signup"]);
  * current route disagree, the route moves.
  */
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isUnreachable, restoreSession, logout } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
     // Deciding before hydration finishes would bounce a signed-in user to /login
-    // for a frame, which is the very thing this gate exists to prevent.
-    if (isLoading) return;
+    // for a frame, which is the very thing this gate exists to prevent. The same goes
+    // for a stored session that the server could not be asked about.
+    if (isLoading || isUnreachable) return;
 
     const first = segments[0] ?? "";
     const isPublic = PUBLIC_SEGMENTS.has(first);
@@ -65,10 +67,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     } else if (isAuthenticated && AUTH_ONLY_SEGMENTS.has(first)) {
       router.replace("/(tabs)");
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isLoading, isUnreachable, segments, router]);
 
   if (isLoading) {
     return <LaunchView />;
+  }
+  if (isUnreachable) {
+    return <UnreachableView onRetry={restoreSession} onLogout={logout} />;
   }
 
   return <>{children}</>;
