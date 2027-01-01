@@ -1,8 +1,17 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import RootLayout from '@/app/_layout';
 import { useAppFonts } from '@/components/ui/useAppFonts';
+
+const mockReplace = jest.fn();
+const mockAuth = {
+  isAuthenticated: true,
+  isLoading: false,
+  isUnreachable: false,
+  restoreSession: jest.fn().mockResolvedValue(undefined),
+  logout: jest.fn(),
+};
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn().mockResolvedValue(true),
@@ -15,13 +24,13 @@ jest.mock('expo-router', () => ({
     const { View: V } = require('react-native');
     return <V testID="stack" />;
   },
-  useRouter: () => ({ replace: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace }),
   useSegments: () => ['(tabs)'],
 }));
 jest.mock('@/components/ui/useAppFonts', () => ({ useAppFonts: jest.fn() }));
 jest.mock('@/contexts/AuthContext', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuth: () => ({ isAuthenticated: true, isLoading: false }),
+  useAuth: () => mockAuth,
 }));
 jest.mock('@/features/notifications/PushRegistrar', () => ({ PushRegistrar: () => null }));
 
@@ -30,6 +39,8 @@ const preventedAtLoad = (SplashScreen.preventAutoHideAsync as jest.Mock).mock.ca
 
 beforeEach(() => {
   (SplashScreen.hideAsync as jest.Mock).mockClear();
+  mockReplace.mockClear();
+  Object.assign(mockAuth, { isAuthenticated: true, isUnreachable: false });
 });
 
 describe('RootLayout', () => {
@@ -53,5 +64,27 @@ describe('RootLayout', () => {
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
     await view.rerender(<RootLayout />);
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends somebody without a session to the login screen', async () => {
+    (useAppFonts as jest.Mock).mockReturnValue(true);
+    mockAuth.isAuthenticated = false;
+    await render(<RootLayout />);
+    expect(mockReplace).toHaveBeenCalledWith('/login');
+  });
+
+  it('stays out of the login screen while a stored session cannot be checked', async () => {
+    (useAppFonts as jest.Mock).mockReturnValue(true);
+    Object.assign(mockAuth, { isAuthenticated: false, isUnreachable: true });
+    await render(<RootLayout />);
+
+    expect(screen.getByText("Couldn't reach Drovery")).toBeOnTheScreen();
+    expect(screen.queryByTestId('stack')).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+    expect(mockAuth.logout).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockAuth.restoreSession).toHaveBeenCalledTimes(1);
   });
 });

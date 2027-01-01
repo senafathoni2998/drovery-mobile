@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, setOnLogout } from '@/services/api/apiClient';
+import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import { saveTokens, getTokens, clearTokens } from '@/services/api/tokenStorage';
 import type { AuthResponse, ApiUser } from '@/services/api/types';
 
@@ -7,23 +7,31 @@ interface AuthState {
   user: ApiUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** There is a stored session, but the server could not be asked about it. */
+  isUnreachable: boolean;
 }
+
+const SIGNED_OUT: AuthState = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  isUnreachable: false,
+};
+const signedIn = (user: ApiUser): AuthState => ({ ...SIGNED_OUT, user, isAuthenticated: true });
 
 interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Picks up the stored session: on start, and again after `isUnreachable`. */
+  restoreSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    isAuthenticated: false,
-    isLoading: true,
-  });
+  const [state, setState] = useState<AuthState>({ ...SIGNED_OUT, isLoading: true });
 
   const logout = useCallback(async () => {
     // Revoke the refresh token server-side (best-effort), then always clear locally.
@@ -36,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore — logout must succeed locally regardless
     }
     await clearTokens();
-    setState({ user: null, isAuthenticated: false, isLoading: false });
+    setState(SIGNED_OUT);
   }, []);
 
   // Register logout callback for apiClient to call on token expiry
@@ -46,24 +54,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, [logout]);
 
-  // Hydrate auth state from persisted tokens on mount
-  useEffect(() => {
-    (async () => {
-      try {
-        const { accessToken } = await getTokens();
-        if (!accessToken) {
-          setState({ user: null, isAuthenticated: false, isLoading: false });
-          return;
-        }
-
-        const user = await api.get<ApiUser>('/users/me');
-        setState({ user, isAuthenticated: true, isLoading: false });
-      } catch {
-        await clearTokens();
-        setState({ user: null, isAuthenticated: false, isLoading: false });
+  const restoreSession = useCallback(async () => {
+    try {
+      const { accessToken } = await getTokens();
+      if (!accessToken) {
+        setState(SIGNED_OUT);
+        return;
       }
-    })();
+
+      setState(signedIn(await api.get<ApiUser>('/users/me')));
+    } catch (error) {
+      // Only the server's "no" ends a session. Without a signal, or with the server in
+      // trouble, the tokens stay and the app offers to try again.
+      if (error instanceof ApiError && error.status !== 401) {
+        setState({ ...SIGNED_OUT, isUnreachable: true });
+        return;
+      }
+      await clearTokens();
+      setState(SIGNED_OUT);
+    }
   }, []);
+
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
@@ -72,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Fetch full user profile
       const user = await api.get<ApiUser>('/users/me');
-      setState({ user, isAuthenticated: true, isLoading: false });
+      setState(signedIn(user));
       return { success: true };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Login failed';
@@ -86,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await saveTokens(res.accessToken, res.refreshToken);
 
       const user = await api.get<ApiUser>('/users/me');
-      setState({ user, isAuthenticated: true, isLoading: false });
+      setState(signedIn(user));
       return { success: true };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Signup failed';
@@ -104,7 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ ...state, login, signup, logout, refreshUser }}>
+    <AuthContext.Provider value={{ ...state, login, signup, logout, refreshUser, restoreSession }}>
       {children}
     </AuthContext.Provider>
   );

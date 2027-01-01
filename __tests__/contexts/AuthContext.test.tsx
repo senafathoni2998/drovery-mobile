@@ -1,11 +1,12 @@
 import React from 'react';
 import { renderHook, act } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { api, setOnLogout } from '@/services/api/apiClient';
+import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import * as tokenStorage from '@/services/api/tokenStorage';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 jest.mock('@/services/api/apiClient', () => ({
+  ...jest.requireActual('@/services/api/apiClient'),
   api: { get: jest.fn(), post: jest.fn() },
   setOnLogout: jest.fn(),
 }));
@@ -85,9 +86,9 @@ describe('hydration on mount', () => {
     expect(result.current.isLoading).toBe(false);
   });
 
-  it('clears tokens and sets unauthenticated when /users/me throws', async () => {
+  it('clears tokens and sets unauthenticated when the server refuses the session', async () => {
     mockGetTokens.mockResolvedValue({ accessToken: 'bad-token', refreshToken: null });
-    mockGet.mockRejectedValue(new Error('Unauthorized'));
+    mockGet.mockRejectedValue(new ApiError(401, { message: 'Session expired. Please login again.' }));
 
     const { result } = await renderHook(() => useAuth(), { wrapper });
 
@@ -95,7 +96,37 @@ describe('hydration on mount', () => {
 
     expect(mockClearTokens).toHaveBeenCalled();
     expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.isUnreachable).toBe(false);
     expect(result.current.isLoading).toBe(false);
+  });
+
+  // 0 is no answer at all: no signal, or a timeout.
+  it.each([0, 429, 500, 502])('keeps the stored session when the answer is %i', async (status) => {
+    mockGetTokens.mockResolvedValue({ accessToken: 'token-abc', refreshToken: 'refresh' });
+    mockGet.mockRejectedValue(new ApiError(status, {}));
+
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await act(async () => {});
+
+    expect(mockClearTokens).not.toHaveBeenCalled();
+    expect(result.current.isUnreachable).toBe(true);
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('picks the stored session up again once the server can be reached', async () => {
+    mockGetTokens.mockResolvedValue({ accessToken: 'token-abc', refreshToken: 'refresh' });
+    mockGet.mockRejectedValueOnce(new ApiError(0, {})).mockResolvedValue(mockUser);
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await act(async () => {});
+
+    await act(async () => {
+      await result.current.restoreSession();
+    });
+
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.user).toEqual(mockUser);
+    expect(result.current.isUnreachable).toBe(false);
   });
 
   it('starts with isLoading true before hydration completes', async () => {

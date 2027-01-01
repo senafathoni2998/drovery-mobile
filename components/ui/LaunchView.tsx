@@ -6,6 +6,20 @@ import { colors, palette } from '@/styles/common';
 import { DroneGroup } from './DroneArt';
 import { Text } from './Text';
 
+/** The opening picture. Decoration: screen readers skip it. */
+export function LaunchArt() {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={240} height={240} viewBox="0 0 240 240">
+        <Circle cx={120} cy={120} r={120} fill={palette.mint} />
+        <Circle cx={186} cy={64} r={20} fill={palette.white} fillOpacity={0.7} />
+        <Rect x={22} y={158} width={76} height={22} rx={11} fill={palette.white} fillOpacity={0.8} />
+        <DroneGroup x={120} y={72} payload="parcel" />
+      </Svg>
+    </View>
+  );
+}
+
 /**
  * The full-screen view shown while the app gets ready (fonts, stored session) and
  * on the entry route while the auth gate decides where to go.
@@ -15,14 +29,7 @@ export function LaunchView({ testID }: { testID?: string }) {
   return (
     <View testID={testID} style={styles.root}>
       <View style={styles.middle}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Svg width={240} height={240} viewBox="0 0 240 240">
-            <Circle cx={120} cy={120} r={120} fill={palette.mint} />
-            <Circle cx={186} cy={64} r={20} fill={palette.white} fillOpacity={0.7} />
-            <Rect x={22} y={158} width={76} height={22} rx={11} fill={palette.white} fillOpacity={0.8} />
-            <DroneGroup x={120} y={72} payload="parcel" />
-          </Svg>
-        </View>
+        <LaunchArt />
         <Text accessibilityRole="header" style={styles.name}>
           Drovery
         </Text>
