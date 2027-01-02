@@ -1,11 +1,9 @@
 import { api } from '@/services/api/apiClient';
 import type { ApiProofOfDelivery } from '@/services/api/types';
 
+/** What the customer adds. Where, when and to whom is recorded at the handoff. */
 export interface SubmitProofBody {
   photoBase64?: string;
-  recipientName?: string;
-  lat?: number;
-  lng?: number;
   notes?: string;
 }
 
