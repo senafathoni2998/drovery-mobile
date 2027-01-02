@@ -83,10 +83,22 @@ describe('UnreachableView', () => {
     expect(announce).toHaveBeenCalledTimes(2);
   });
 
-  it('logs out when asked', async () => {
-    const onLogout = jest.fn();
-    await render(<UnreachableView onRetry={jest.fn()} onLogout={onLogout} />);
+  it('logs out when asked, and stops trying while that is going on', async () => {
+    const onRetry = jest.fn().mockResolvedValue(undefined);
+    // The server is told first, and it may not answer for a while.
+    let finish = () => {};
+    const onLogout = jest.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    await render(<UnreachableView onRetry={onRetry} onLogout={onLogout} />);
+
     await fireEvent.press(logOut());
+    expect(logOut()).toBeBusy();
+    expect(tryAgain()).toBeDisabled();
+    await pass(30_000);
     expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+
+    finish();
+    await pass(0);
+    expect(logOut()).not.toBeBusy();
   });
 });

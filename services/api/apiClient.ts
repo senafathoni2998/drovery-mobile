@@ -43,20 +43,26 @@ async function refreshAccessToken(): Promise<boolean> {
   const refreshToken = await getRefreshToken();
   if (!refreshToken) return false;
 
-  try {
-    const tokens = await request<{ accessToken: string; refreshToken: string }>(
-      'POST',
-      '/auth/refresh',
-      { refreshToken },
-      { skipAuth: true },
-    );
-    await saveTokens(tokens.accessToken, tokens.refreshToken);
-    return true;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return false;
+  const tokens = await request<{ accessToken: string; refreshToken: string }>(
+    'POST',
+    '/auth/refresh',
+    { refreshToken },
+    { skipAuth: true },
+  ).catch((error) => {
+    if (error instanceof ApiError && error.status === 401) return null;
     throw error;
-  }
+  });
+
+  // Signed out while this was on its way, and maybe signed in again as somebody else. The
+  // answer is about the old session: storing it would bring that one back.
+  if ((await getRefreshToken()) !== refreshToken) throw sessionExpired();
+
+  if (!tokens) return false;
+  await saveTokens(tokens.accessToken, tokens.refreshToken);
+  return true;
 }
+
+const sessionExpired = () => new ApiError(401, { message: 'Session expired. Please login again.' });
 
 async function request<T>(
   method: HttpMethod,
@@ -107,7 +113,7 @@ async function request<T>(
       // Refresh refused - logout
       await clearTokens();
       onLogout?.();
-      throw new ApiError(401, { message: 'Session expired. Please login again.' });
+      throw sessionExpired();
     }
 
     // Handle no-content responses
