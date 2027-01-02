@@ -8,6 +8,7 @@ WHAT YOU CAN DO
 • Order a delivery — now or at a time of your choice, with the price before you
   confirm.
 • Track the flight live — a real-time map shows exactly where your package is.
+• Tell the receiver — they can follow the delivery with a link, without an account.
 • Hand over with a code — six digits prove that it is the right person.
 • Get proof of delivery — when, where and to whom, and your own photo of it.
 • Review your orders — current, scheduled, completed, and canceled, all filterable.
@@ -18,6 +19,8 @@ WHAT YOU CAN DO
 • Invite friends — you both get credit.
 • Get support — write to us in the app, or look in the FAQ.
 • Stay notified — push updates as your delivery changes status.
+
+The app speaks English and Indonesian.
 
 HOW A DELIVERY MOVES
 

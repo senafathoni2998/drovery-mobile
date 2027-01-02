@@ -6,7 +6,7 @@ step depends on Python being installed.
 
 Run: python3 scripts/generate-assets.py
 """
-import cairo, math, os
+import cairo, math, os, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMAGES = os.path.join(ROOT, "assets", "images")
@@ -16,6 +16,13 @@ SHOTS = os.path.join(ROOT, "store", "screenshots")
 # Brand palette — mirrors styles/common.ts colors.gradient.primary
 TEAL = (0x14 / 255, 0xB8 / 255, 0xA6 / 255)
 CYAN = (0x06 / 255, 0xB6 / 255, 0xD4 / 255)
+
+# The green of the screens (styles/palette.ts), around a picture of one.
+GREEN = (0x0A / 255, 0x85 / 255, 0x37 / 255)
+
+# The listing in the store has one set of pictures per language. English is the default of the
+# listing, and has no folder of its own.
+LANGUAGES = ("", "id")
 
 # ── Mark geometry, in an arbitrary design space centred on the origin ────────
 # A side-view drone carrying a package. Stroke weights were set by the 48 px
@@ -162,70 +169,86 @@ def store_assets():
     write(surf, STORE, "feature-graphic.png")
 
 
-def screenshots():
+def find_app_font():
+    """Let cairo find Figtree, the font of the app, which npm installs."""
+    folder = os.path.join(ROOT, "node_modules", "@expo-google-fonts", "figtree", "700Bold")
+    conf = os.path.join(tempfile.mkdtemp(prefix="drovery-fonts-"), "fonts.conf")
+    with open(conf, "w", encoding="utf-8") as fh:
+        fh.write(
+            '<?xml version="1.0"?><fontconfig>'
+            '<include ignore_missing="yes">/etc/fonts/fonts.conf</include>'
+            f"<dir>{folder}</dir></fontconfig>"
+        )
+    os.environ["FONTCONFIG_FILE"] = conf
+    return os.path.isdir(folder)
+
+
+def read_captions(path):
+    captions = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if "|" in line:
+                key, text = line.strip().split("|", 1)
+                captions[key.strip()] = text.strip()
+    return captions
+
+
+def screenshots(language):
     """Composite raw captures into captioned 1080x1920 store screenshots.
 
-    Skipped silently when no raw captures exist, so `python3
-    scripts/generate-assets.py` stays runnable before Task 10 has been done.
+    Skipped when there are no raw captures: they are not in git, so
+    `python3 scripts/generate-assets.py` stays runnable without them.
     """
-    raw_dir = os.path.join(SHOTS, "raw")
-    caption_file = os.path.join(ROOT, "store", "listing", "screenshot-captions.txt")
-    if not os.path.isdir(raw_dir) or not os.path.isfile(caption_file):
-        print("skipping screenshots — no raw captures yet")
-        return
+    raw_dir = os.path.join(SHOTS, "raw", language)
+    captions = read_captions(
+        os.path.join(ROOT, "store", "listing", language, "screenshot-captions.txt")
+    )
 
-    captions = {}
-    with open(caption_file, encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or "|" not in line:
-                continue
-            key, text = line.split("|", 1)
-            captions[key.strip()] = text.strip()
-
-    W, H, BAND = 1080, 1920, 210
+    W, H, BAND, MARGIN, RADIUS = 1080, 1920, 230, 40, 44
     for key in sorted(captions):
         src_path = os.path.join(raw_dir, f"{key}.png")
         if not os.path.isfile(src_path):
-            print(f"skipping {key} — no raw/{key}.png")
+            print(f"skipping {os.path.join(language, key)}: no raw capture")
             continue
 
         src = cairo.ImageSurface.create_from_png(src_path)
-        out = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+        out = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
         cr = cairo.Context(out)
-
-        g = cairo.LinearGradient(0, 0, W, H)
-        g.add_color_stop_rgb(0, *TEAL)
-        g.add_color_stop_rgb(1, *CYAN)
-        cr.set_source(g)
+        cr.set_source_rgb(*GREEN)
         cr.paint()
 
-        # Caption band across the top.
-        cr.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-        cr.set_font_size(52)
-        cr.set_source_rgb(1, 1, 1)
-        text = captions[key]
+        # Caption band across the top. A long one gets smaller instead of running off the edge.
+        text, size = captions[key], 60
+        cr.select_font_face("Figtree", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(size)
+        widest = W - 2 * MARGIN
+        if cr.text_extents(text).width > widest:
+            cr.set_font_size(size * widest / cr.text_extents(text).width)
         extents = cr.text_extents(text)
-        cr.move_to((W - extents.width) / 2 - extents.x_bearing, 128)
+        cr.set_source_rgb(1, 1, 1)
+        cr.move_to((W - extents.width) / 2 - extents.x_bearing, 138)
         cr.show_text(text)
 
         # Device capture below it, scaled to fit the remaining height.
-        avail_h = H - BAND - 40
-        scale = min((W - 120) / src.get_width(), avail_h / src.get_height())
+        scale = min((W - 2 * MARGIN) / src.get_width(), (H - BAND - MARGIN) / src.get_height())
         dw, dh = src.get_width() * scale, src.get_height() * scale
         x, y = (W - dw) / 2, BAND
-
-        cr.save()
+        rrect(cr, x, y, dw, dh, RADIUS)
+        cr.clip()
         cr.translate(x, y)
         cr.scale(scale, scale)
         cr.set_source_surface(src, 0, 0)
+        cr.get_source().set_filter(cairo.FILTER_BEST)
         cr.paint()
-        cr.restore()
 
-        write(out, SHOTS, f"{key}.png")
+        write(out, SHOTS, language, f"{key}.png")
 
 
 def main():
+    # Before the first text is drawn: cairo reads the list of fonts once.
+    if not find_app_font():
+        raise SystemExit("Run npm install first: the captions are set in the font of the app.")
+
     # icon.png — full-bleed gradient, seam punched in teal. Used by iOS and as
     # the Play listing icon source.
     s, cr = surface(1024)
@@ -270,7 +293,8 @@ def main():
     write(s, IMAGES, "favicon.png")
 
     store_assets()
-    screenshots()
+    for language in LANGUAGES:
+        screenshots(language)
 
 
 if __name__ == "__main__":

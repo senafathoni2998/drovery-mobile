@@ -4,6 +4,7 @@
 #   ./scripts/capture-screenshots.sh boot [avd]   boot an emulator at 1080x1920
 #   ./scripts/capture-screenshots.sh install      build + install the release APK
 #   ./scripts/capture-screenshots.sh shot 03      capture the CURRENT screen as raw/03.png
+#   ./scripts/capture-screenshots.sh shot id/03   the same for the Indonesian listing
 #   ./scripts/capture-screenshots.sh list         show which shots are captured
 #
 # Navigate the app by hand between `shot` calls — scripted UI walkthroughs are
@@ -59,11 +60,10 @@ case "${1:-}" in
     cd "$ROOT"
     # app.config.ts reads GOOGLE_MAPS_API_KEY from the environment. CI passes it
     # from a secret; a local build only gets it if you export it first. Without
-    # it the map screens render grey — including shot 03, "Watch the flight
-    # live" — and you would not find out until the screenshots were composited.
+    # it the map screens stay blank. None of the six pictures shows a map today.
     if [ -z "${GOOGLE_MAPS_API_KEY:-}" ]; then
       echo "WARNING: GOOGLE_MAPS_API_KEY is not set." >&2
-      echo "         Map screens will be blank in this build, including shot 03." >&2
+      echo "         Map screens will be blank in this build." >&2
       echo "         Abort, then:  export GOOGLE_MAPS_API_KEY=<your key>" >&2
       # Actually open the terminal rather than testing /dev/tty with -r: the
       # node is readable even with no controlling terminal, and only the open
@@ -98,9 +98,9 @@ case "${1:-}" in
     ;;
 
   shot)
-    N="${2:?usage: shot NN}"
-    mkdir -p "$RAW"
-    TMP="$RAW/.$N.png.tmp"
+    N="${2:?usage: shot NN, or shot id/NN}"
+    TMP="$RAW/$N.png.tmp"
+    mkdir -p "$(dirname "$TMP")"
     rm -f "$TMP"
     if ! adb exec-out screencap -p > "$TMP"; then
       rm -f "$TMP"
@@ -116,11 +116,11 @@ case "${1:-}" in
     ;;
 
   list)
-    ls -1 "$RAW" 2>/dev/null || echo "nothing captured yet"
+    (cd "$RAW" 2>/dev/null && find . -name "*.png" | sort) || echo "nothing captured yet"
     ;;
 
   *)
-    sed -n '2,12p' "${BASH_SOURCE[0]}"
+    sed -n '2,11p' "${BASH_SOURCE[0]}"
     exit 1
     ;;
 esac

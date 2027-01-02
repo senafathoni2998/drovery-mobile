@@ -1,0 +1,6 @@
+01|Tahu kapan drone Anda tiba
+02|Lihat harga sebelum memesan
+03|Ikuti setiap langkahnya
+04|Penerima bisa ikut memantau
+05|Semua kiriman di satu tempat
+06|Kiriman berulang tanpa repot
