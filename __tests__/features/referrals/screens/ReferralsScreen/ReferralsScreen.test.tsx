@@ -84,7 +84,8 @@ describe('ReferralsScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
     expect(shareSpy).toHaveBeenCalledWith({
       message:
-        'Join me on Drovery and get $10.00 off your first delivery! Use my referral code: TEST-7Q2D',
+        // Not "off your first delivery": the credit is there after that one.
+        'Join me on Drovery. Sign up with my referral code TEST-7Q2D, and you get $10.00 in credit once your first delivery has arrived.',
     });
   });
 
@@ -99,7 +100,7 @@ describe('ReferralsScreen', () => {
   it('shows the load error with a Try again button', async () => {
     mockReferrals({ data: null, error: 'Network down' });
     await render(<ReferralsScreen />);
-    expect(screen.getByText("Couldn't load referrals")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your referrals")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -109,7 +110,7 @@ describe('ReferralsScreen', () => {
     mockReferrals({ data: null, loading: true });
     await render(<ReferralsScreen />);
     expect(screen.queryByText('Your referral code')).not.toBeOnTheScreen();
-    expect(screen.queryByText("Couldn't load referrals")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load your referrals")).not.toBeOnTheScreen();
   });
 
   it('keeps the last invite clear of the navigation bar', async () => {

@@ -1,62 +1,74 @@
 import { Ionicons } from "@expo/vector-icons";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { CameraView } from "expo-camera";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, IconBubble, Text } from "@/components/ui";
+import { Button, IconBubble, InlineError, Text } from "@/components/ui";
+import { CameraGate } from "@/features/delivery/components/CameraGate";
+import { readDeliveryQR } from "@/features/delivery/utils/readDeliveryQR";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import type { QRScanStepData } from "../../../workflow/types";
 
 interface Props {
   step: QRScanStepData;
-  onScanned: () => void; // called when QR is successfully scanned
+  deliveryId: string;
+  /** The server says that this drone is there for this delivery. */
+  onVerified: () => void;
+  /** Goes on without knowing that. */
+  onSkip: () => void;
 }
 
-export function QRScanStep({ step, onScanned }: Props) {
-  const [permission, requestPermission] = useCameraPermissions();
-  const [scanning, setScanning] = useState(false);
-  const [scanned, setScanned] = useState(false);
+type Scan = "idle" | "scanning" | "checking" | "verified" | { problem: string };
 
-  const handleBarcodeScanned = ({ data }: { data: string }) => {
-    if (scanned) return;
-    setScanned(true);
-    setScanning(false);
-    onScanned();
+/**
+ * Checks that this is the right drone. Any QR code used to do, with "Drone identity verified"
+ * below it.
+ */
+export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
+  const [scan, setScan] = useState<Scan>("idle");
+
+  const handleBarcodeScanned = async ({ data }: { data: string }) => {
+    if (scan !== "scanning") return;
+    setScan("checking");
+    const found = await readDeliveryQR(data);
+    if (found.problem !== undefined) setScan({ problem: found.problem });
+    else if (found.deliveryId !== deliveryId) setScan({ problem: "This drone is for another delivery." });
+    else {
+      setScan("verified");
+      onVerified();
+    }
   };
 
-  if (scanning) {
-    if (!permission?.granted) {
-      requestPermission();
-      return null;
-    }
-
+  if (scan === "scanning") {
     return (
-      <View style={styles.cameraContainer}>
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          onBarcodeScanned={handleBarcodeScanned}
-          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-        />
-        {/* Viewfinder overlay */}
-        <View style={styles.cameraOverlay}>
-          <View style={styles.viewfinder}>
-            <View style={[styles.corner, styles.cornerTL]} />
-            <View style={[styles.corner, styles.cornerTR]} />
-            <View style={[styles.corner, styles.cornerBL]} />
-            <View style={[styles.corner, styles.cornerBR]} />
+      <CameraGate reason="scan the QR code of the drone">
+        <View style={styles.cameraContainer}>
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            onBarcodeScanned={handleBarcodeScanned}
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+          />
+          {/* Viewfinder overlay */}
+          <View style={styles.cameraOverlay}>
+            <View style={styles.viewfinder}>
+              <View style={[styles.corner, styles.cornerTL]} />
+              <View style={[styles.corner, styles.cornerTR]} />
+              <View style={[styles.corner, styles.cornerBL]} />
+              <View style={[styles.corner, styles.cornerBR]} />
+            </View>
+            <Text style={styles.cameraHint}>Point at the drone&apos;s QR code</Text>
           </View>
-          <Text style={styles.cameraHint}>Point at the drone&apos;s QR code</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+            style={styles.cancelScan}
+            onPress={() => setScan("idle")}
+          >
+            <Ionicons name="close" size={20} color="#fff" />
+            <Text style={styles.cancelScanText}>Cancel</Text>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cancel"
-          style={styles.cancelScan}
-          onPress={() => setScanning(false)}
-        >
-          <Ionicons name="close" size={20} color="#fff" />
-          <Text style={styles.cancelScanText}>Cancel</Text>
-        </Pressable>
-      </View>
+      </CameraGate>
     );
   }
 
@@ -64,46 +76,32 @@ export function QRScanStep({ step, onScanned }: Props) {
     <View>
       <Text style={styles.instruction}>{step.instruction}</Text>
 
-      {scanned ? (
+      {scan === "verified" ? (
         // Success state
         <View style={styles.successBox}>
           <View style={styles.successIcon}>
             <Ionicons name="checkmark" size={28} color={palette.white} />
           </View>
           <Text accessibilityLiveRegion="polite" style={styles.successTitle}>
-            QR code scanned
+            The right drone
           </Text>
-          <Text style={styles.successDesc}>
-            Drone identity verified. Press the button below to continue.
-          </Text>
-          <Button
-            label="Scan again"
-            variant="text"
-            size="sm"
-            onPress={() => {
-              setScanned(false);
-              setScanning(true);
-            }}
-          />
+          <Text style={styles.successDesc}>It is here for your delivery.</Text>
         </View>
       ) : (
         // Idle state — prompt to scan
         <View style={styles.scanPrompt}>
           <IconBubble icon="qr-code-outline" size={88} iconSize={44} tone="mint" />
           <Text style={styles.hint}>{step.hint}</Text>
+          {typeof scan === "object" ? <InlineError message={scan.problem} style={styles.problem} /> : null}
           <Button
-            label="Open scanner"
+            label={typeof scan === "object" ? "Scan again" : "Open scanner"}
             size="md"
             icon="camera-outline"
             style={styles.scanButton}
-            onPress={async () => {
-              if (!permission?.granted) {
-                const result = await requestPermission();
-                if (!result.granted) return;
-              }
-              setScanning(true);
-            }}
+            loading={scan === "checking"}
+            onPress={() => setScan("scanning")}
           />
+          <Button label="Continue without scanning" variant="text" size="sm" onPress={onSkip} />
         </View>
       )}
     </View>
@@ -189,6 +187,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: "center",
     color: colors.text.muted,
+  },
+  problem: {
+    marginTop: 12,
   },
   scanButton: {
     alignSelf: "center",

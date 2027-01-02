@@ -12,6 +12,10 @@ describe('notificationRoute', () => {
     });
   });
 
+  it('leads to the schedules when one of them could not be ordered', () => {
+    expect(notificationRoute({ recurringDeliveryId: 'r-1' })).toEqual({ pathname: '/recurring-deliveries' });
+  });
+
   it.each([[undefined], [null], ['d-1'], [{}], [{ deliveryId: 7 }], [{ ticketId: null }]])(
     'leads nowhere for %p',
     (data) => expect(notificationRoute(data)).toBeNull(),

@@ -258,19 +258,26 @@ describe('signup', () => {
     expect(response!.error).toBe('Email already taken');
   });
 
-  it('returns "Signup failed" error for non-Error throws', async () => {
-    mockPost.mockRejectedValue(42);
-
+  it('hands over the referral code, and the name of what the server has against it', async () => {
+    mockPost.mockRejectedValue(
+      new ApiError(400, { code: 'REFERRAL_UNKNOWN', message: 'Nobody has this referral code.' }),
+    );
+    const password = 'x'.repeat(8);
     const { result } = await renderHook(() => useAuth(), { wrapper });
-    await act(async () => {});
-
-    let response: { success: boolean; error?: string };
+    let response: unknown;
     await act(async () => {
-      response = await result.current.signup('Ahmad', 'ahmad@test.com', 'pass');
+      response = await result.current.signup('Ahmad', 'ahmad@test.com', password, 'WRONG');
     });
-
-    expect(response!.success).toBe(false);
-    expect(response!.error).toBe('Signup failed');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/auth/signup',
+      { name: 'Ahmad', email: 'ahmad@test.com', password, referralCode: 'WRONG' },
+      { skipAuth: true },
+    );
+    expect(response).toEqual({
+      success: false,
+      code: 'REFERRAL_UNKNOWN',
+      error: 'Nobody has this referral code.',
+    });
   });
 });
 

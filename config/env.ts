@@ -39,8 +39,13 @@ export const ENV = {
   MOCK_EMAIL: 'demo@drovery.com',
   MOCK_PASSWORD: 'demo123',
 
+  // How customers reach us. Without a WhatsApp number (like "+62 812 …") the app does not offer
+  // WhatsApp: the one that used to be in here was made up, and could be anybody's.
+  SUPPORT_EMAIL: process.env.EXPO_PUBLIC_SUPPORT_EMAIL || 'support@drovery.com',
+  SUPPORT_WHATSAPP: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP || '',
+
   // Stripe publishable key — enables the native card-entry PaymentSheet.
-  // Leave empty to hide the Stripe flow and use the manual card form.
+  // Without it the app does not take cards.
   STRIPE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || '',
 } as const;
 

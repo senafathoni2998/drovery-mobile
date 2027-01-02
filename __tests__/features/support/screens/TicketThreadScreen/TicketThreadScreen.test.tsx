@@ -5,10 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { TicketThreadScreen } from '@/features/support/screens/TicketThreadScreen/TicketThreadScreen';
 import { useTicketThread } from '@/features/support/hooks/useTicketThread';
+import { ticketsApi } from '@/features/support/services/ticketsApi';
 
 jest.mock('@/features/support/hooks/useTicketThread', () => ({ useTicketThread: jest.fn() }));
 
-const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
+jest.mock('@/features/support/services/ticketsApi', () => ({ ticketsApi: { create: jest.fn() } }));
+
+const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), setParams: jest.fn() };
+const create = ticketsApi.create as jest.Mock;
 const send = jest.fn();
 
 const msg = (over: Record<string, unknown>) => ({
@@ -242,5 +246,40 @@ describe('TicketThreadScreen', () => {
     await render(<TicketThreadScreen />);
     const bar = screen.getByTestId('thread-composer');
     expect(StyleSheet.flatten(bar.props.style).paddingBottom).toBeGreaterThanOrEqual(24);
+  });
+
+  describe('a talk that has not started', () => {
+    beforeEach(() => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({});
+      mockThread({ messages: [], isKnown: false, loading: false });
+    });
+
+    it('starts with the first message', async () => {
+      create.mockResolvedValue({ ticketId: 't-9' });
+      await render(<TicketThreadScreen />);
+      expect(screen.getByText('How can we help?')).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByLabelText('Message'), ' Where is my parcel? ');
+      await fireEvent.press(screen.getByRole('button', { name: 'Send message' }));
+      expect(create).toHaveBeenCalledWith('Where is my parcel?');
+      expect(send).not.toHaveBeenCalled();
+      expect(router.setParams).toHaveBeenCalledWith({ ticketId: 't-9', about: '' });
+    });
+
+    it('keeps the message when it did not arrive', async () => {
+      create.mockRejectedValue(new Error('No internet connection'));
+      await render(<TicketThreadScreen />);
+      await fireEvent.changeText(screen.getByLabelText('Message'), 'Where is my parcel?');
+      await fireEvent.press(screen.getByRole('button', { name: 'Send message' }));
+      expect(screen.getByLabelText('Message')).toHaveProp('value', 'Where is my parcel?');
+      expect(
+        screen.getByRole('alert', { name: 'Your message was not sent. No internet connection' }),
+      ).toBeOnTheScreen();
+    });
+
+    it('names the delivery that it is about', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ about: 'A3F9C1B2' });
+      await render(<TicketThreadScreen />);
+      expect(screen.getByLabelText('Message')).toHaveProp('value', 'About delivery A3F9C1B2: ');
+    });
   });
 });

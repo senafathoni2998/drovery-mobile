@@ -1,31 +1,19 @@
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
-import { Animated, Button, Card, DottedLine, Chip, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
+import { Animated, Button, Card, DottedLine, Chip, EmptyState, IconBubble, LoadProblem, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useRecurringDeliveries } from "@/features/recurring/hooks/useRecurringDeliveries";
 import type { RecurringDelivery } from "@/features/recurring/services/recurringApi";
-
-// ── Helpers ─────────────────────────────────────────────────────────────────
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function formatCadence(item: RecurringDelivery): string {
-  if (item.freq === "WEEKLY") {
-    const days = [...item.daysOfWeek]
-      .sort((a, b) => a - b)
-      .map((d) => DAY_LABELS[d] ?? "")
-      .filter(Boolean)
-      .join(", ");
-    return `Weekly · ${days || "—"} · ${item.timeOfDay}`;
-  }
-  return `Daily · ${item.timeOfDay}`;
-}
+import { cadenceOf, nextRunOf } from "@/features/recurring/utils/cadence";
+import { reasonOf } from "@/hooks/useLoaded";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function RecurringDeliveriesScreen() {
+  const router = useRouter();
   const bottom = useBottomPadding();
   const { data, loading, error, refetch, pause, resume, remove } =
     useRecurringDeliveries();
@@ -37,12 +25,8 @@ export function RecurringDeliveriesScreen() {
       } else {
         await resume(item.id);
       }
-    } catch (err: any) {
-      Alert.alert(
-        "Error",
-        err?.message ??
-          `Failed to ${item.active ? "pause" : "resume"} this schedule`,
-      );
+    } catch (failure) {
+      Alert.alert(`Couldn't ${item.active ? "pause" : "resume"} it`, reasonOf(failure));
     }
   };
 
@@ -58,8 +42,8 @@ export function RecurringDeliveriesScreen() {
           onPress: async () => {
             try {
               await remove(id);
-            } catch {
-              Alert.alert("Error", "Failed to delete this schedule");
+            } catch (failure) {
+              Alert.alert("Couldn't delete it", reasonOf(failure));
             }
           },
         },
@@ -81,21 +65,15 @@ export function RecurringDeliveriesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Couldn't load schedules"
-              message={error}
-              actionLabel="Try again"
-              onAction={refetch}
-            />
-          </Animated.View>
+          <LoadProblem what="your recurring deliveries" reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon="repeat"
               title="No recurring deliveries"
-              message="Scheduled deliveries you set up will appear here."
+              message="Open a delivery and choose Repeat this delivery, and it is ordered by itself."
+              actionLabel="See my deliveries"
+              onAction={() => router.push("/orders?tab=completed")}
             />
           </Animated.View>
         ) : (
@@ -166,7 +144,10 @@ function RecurringCard({
       {/* Cadence */}
       <View style={s.cadence}>
         <MaterialIcons name="schedule" size={18} color={palette.greenDark} />
-        <Text style={s.cadenceText}>{formatCadence(item)}</Text>
+        <View style={s.cadenceBody}>
+          <Text style={s.cadenceText}>{cadenceOf(item)}</Text>
+          <Text style={s.next}>{nextRunOf(item)}</Text>
+        </View>
       </View>
 
       <View style={s.cardActions}>
@@ -280,10 +261,11 @@ const s = StyleSheet.create({
     borderRadius: radius.note,
     backgroundColor: palette.ground,
   },
-  cadenceText: {
-    ...textStyles.label,
+  cadenceBody: {
     flex: 1,
   },
+  next: textStyles.small,
+  cadenceText: textStyles.label,
   cardActions: {
     flexDirection: "row",
     alignItems: "center",

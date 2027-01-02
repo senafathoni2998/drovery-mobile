@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Animated, Text } from "@/components/ui";
 import { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
@@ -55,10 +55,13 @@ export function ProfileScreen() {
   // back, not quit the app — and because tab screens never unmount, the old
   // mount-scoped exitApp() handler stayed live across every other screen too.
 
-  const handleLogout = async () => {
-    // No manual navigation: clearing auth state makes AuthGate (app/_layout.tsx)
-    // redirect. Doing both dispatched two REPLACEs for the same transition.
-    await authLogout();
+  const handleLogout = () => {
+    Alert.alert("Log out?", "You need your password to log in again.", [
+      { text: "Cancel", style: "cancel" },
+      // No manual navigation: clearing auth state makes AuthGate (app/_layout.tsx)
+      // redirect. Doing both dispatched two REPLACEs for the same transition.
+      { text: "Log out", style: "destructive", onPress: () => void authLogout() },
+    ]);
   };
 
   const handleEditProfile = () => {

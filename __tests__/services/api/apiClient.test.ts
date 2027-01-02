@@ -41,6 +41,8 @@ beforeEach(() => {
 
 describe('ApiError', () => {
   it('extracts message from body.message when present', () => {
+    const both = new ApiError(400, { message: ['The size is wrong', 'The weight is missing'] });
+    expect(both.message).toBe('The size is wrong\nThe weight is missing');
     const err = new ApiError(400, { message: 'Bad request' });
     expect(err.message).toBe('Bad request');
   });

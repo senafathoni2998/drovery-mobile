@@ -4,8 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +17,7 @@ import {
   Button,
   EmptyState,
   InlineError,
+  KeyboardSpace,
   LoadProblem,
   ScreenHeader,
   Text,
@@ -26,7 +25,7 @@ import {
 } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
 import { useTicketThread } from "@/features/support/hooks/useTicketThread";
-import type { Message } from "@/features/support/services/ticketsApi";
+import { ticketsApi, type Message } from "@/features/support/services/ticketsApi";
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
@@ -40,11 +39,12 @@ function formatTime(iso: string): string {
 
 export function TicketThreadScreen() {
   const router = useRouter();
-  const { ticketId } = useLocalSearchParams<{ ticketId: string }>();
+  // Without a ticket it is a talk that has not started: the first message starts it.
+  const { ticketId, about } = useLocalSearchParams<{ ticketId?: string; about?: string }>();
   const { messages, isKnown, hasMore, loading, loadingEarlier, error, refetch, loadEarlier, send } =
     useTicketThread(ticketId ?? "");
 
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(ticketId || !about ? "" : `About delivery ${about}: `);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -72,7 +72,8 @@ export function TicketThreadScreen() {
     setProblem(null);
     try {
       setSending(true);
-      await send(trimmed);
+      if (ticketId) await send(trimmed);
+      else router.setParams({ ticketId: (await ticketsApi.create(trimmed)).ticketId, about: "" });
     } catch (reason) {
       // Back in the field, to send it again.
       setDraft((typed) => [trimmed, typed].filter(Boolean).join("\n"));
@@ -85,14 +86,19 @@ export function TicketThreadScreen() {
   const canSend = !!draft.trim() && !sending;
 
   return (
-    <KeyboardAvoidingView
-      style={s.flex}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardSpace style={s.flex}>
       <View style={s.root}>
         <ScreenHeader title="Conversation" onBack={() => router.back()} />
 
-        {loading ? (
+        {!ticketId ? (
+          <View style={s.flex}>
+            <EmptyState
+              icon="chatbubble-outline"
+              title="How can we help?"
+              message="Write to us below. The answer comes here, and as a notification."
+            />
+          </View>
+        ) : loading ? (
           <View testID="thread-loading" style={s.loadingState}>
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
@@ -160,7 +166,7 @@ export function TicketThreadScreen() {
             onChangeText={setDraft}
             maxLength={2000}
             multiline
-            editable={!loading}
+            editable={!loading || !ticketId}
             containerStyle={s.composerField}
             boxStyle={s.composerBox}
             style={s.composerInput}
@@ -181,7 +187,7 @@ export function TicketThreadScreen() {
           </Pressable>
         </BottomBar>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { AuthHero, ScreenScroll, Button, Text, TextField } from "@/components/ui";
+import { StyleSheet, View } from "react-native";
+import { AuthHero, Button, KeyboardSpace, ScreenScroll, Text, TextField } from "@/components/ui";
 import { passwordApi } from "@/features/auth/services/passwordApi";
 import { reasonOf } from "@/hooks/useLoaded";
 import { authStyles } from "../LoginScreen/LoginScreen.styles";
@@ -36,10 +36,7 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={authStyles.page}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <KeyboardSpace style={authStyles.page}>
       <ScreenScroll testID="auth-scroll" bottom={20}>
         <AuthHero payload="lock" onBack={() => router.replace("/login")} backLabel="Back to login" />
 
@@ -99,7 +96,7 @@ export function ForgotPasswordScreen() {
           )}
         </View>
       </ScreenScroll>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 

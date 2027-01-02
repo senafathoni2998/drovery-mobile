@@ -3,6 +3,7 @@ import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import { saveTokens, getTokens, clearTokens } from '@/services/api/tokenStorage';
 import type { AuthResponse, ApiUser } from '@/services/api/types';
 import { registeredPushToken } from '@/services/notifications/push';
+import { reasonOf } from '@/hooks/useLoaded';
 
 interface AuthState {
   user: ApiUser | null;
@@ -22,7 +23,12 @@ const signedIn = (user: ApiUser): AuthState => ({ ...SIGNED_OUT, user, isAuthent
 
 interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (
+    name: string,
+    email: string,
+    password: string,
+    referralCode?: string,
+  ) => Promise<{ success: true } | { success: false; error: string; code?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   /** Picks up the stored session: on start, and again after `isUnreachable`. */
@@ -101,17 +107,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signup = useCallback(async (name: string, email: string, password: string) => {
+  const signup = useCallback<AuthContextValue['signup']>(async (name, email, password, referralCode) => {
     try {
-      const res = await api.post<AuthResponse>('/auth/signup', { name, email, password }, { skipAuth: true });
+      const res = await api.post<AuthResponse>(
+        '/auth/signup',
+        { name, email, password, ...(referralCode && { referralCode }) },
+        { skipAuth: true },
+      );
       await saveTokens(res.accessToken, res.refreshToken);
 
       const user = await api.get<ApiUser>('/users/me');
       setState(signedIn(user));
       return { success: true };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Signup failed';
-      return { success: false, error: message };
+      const code = error instanceof ApiError ? error.code : undefined;
+      return { success: false, error: reasonOf(error), code };
     }
   }, []);
 

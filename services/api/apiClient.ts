@@ -19,10 +19,9 @@ export class ApiError extends Error {
     public status: number,
     public body: unknown,
   ) {
-    const msg = typeof body === 'object' && body && 'message' in body
-      ? (body as { message: string }).message
-      : `Request failed with status ${status}`;
-    super(msg);
+    // Several things can be wrong with a request, and then it is a list.
+    const message = (body as { message?: string | string[] } | null)?.message;
+    super([message ?? `Request failed with status ${status}`].flat().join('\n'));
     this.name = 'ApiError';
     this.code = (body as { code?: string } | null)?.code;
   }

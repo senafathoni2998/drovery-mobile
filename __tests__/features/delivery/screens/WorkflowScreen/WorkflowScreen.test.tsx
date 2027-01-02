@@ -3,15 +3,34 @@ import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { WorkflowScreen } from '@/features/delivery/screens/WorkflowScreen/WorkflowScreen';
+import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { workflowApi } from '@/features/delivery/services/workflowApi';
 
 jest.mock('@/features/delivery/services/workflowApi', () => ({
   workflowApi: { completeStep: jest.fn(), generateQR: jest.fn(), validateQR: jest.fn() },
 }));
 
-const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
+jest.mock('@/features/delivery/services/deliveryApi', () => ({ deliveryApi: { list: jest.fn() } }));
+
+const router = {
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  dismissTo: jest.fn(),
+  setParams: jest.fn(),
+};
 const completeStep = workflowApi.completeStep as jest.Mock;
 const generateQR = workflowApi.generateQR as jest.Mock;
+const validateQR = workflowApi.validateQR as jest.Mock;
+const list = deliveryApi.list as jest.Mock;
+
+/** Scans a QR code that the server has this to say about. */
+async function scan(answer: unknown) {
+  if (answer instanceof Error) validateQR.mockRejectedValueOnce(answer);
+  else validateQR.mockResolvedValueOnce(answer);
+  await fireEvent.press(screen.getByRole('button', { name: /Open scanner|Scan again/ }));
+  await act(async () => screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'drone' }));
+}
 
 const CONDITIONS = ['Drone is on the ground', 'Propeller has completely stopped', 'Drone LED is showing yellow'];
 
@@ -26,7 +45,7 @@ const next = (label: string) => screen.getByRole('button', { name: label });
 beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
-  (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId: 'load_package' });
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId: 'load_package', deliveryId: 'D-1' });
   completeStep.mockResolvedValue({});
   generateQR.mockResolvedValue({ payload: 'signed-payload' });
 });
@@ -65,13 +84,12 @@ describe('WorkflowScreen', () => {
     expect(next('All conditions met')).toBeEnabled();
   });
 
-  it('moves to the next step and back again without calling the API when there is no delivery', async () => {
+  it('moves to the next step and back again', async () => {
     await render(<WorkflowScreen />);
     await tickAll();
     await fireEvent.press(next('All conditions met'));
     expect(screen.getByText('Step 2 of 7')).toBeOnTheScreen();
     expect(screen.getByText('Show your QR code')).toBeOnTheScreen();
-    expect(completeStep).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Previous step' }));
     expect(screen.getByText('Step 1 of 7')).toBeOnTheScreen();
@@ -79,7 +97,6 @@ describe('WorkflowScreen', () => {
   });
 
   it('records the step on the backend before moving on', async () => {
-    (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId: 'load_package', deliveryId: 'D-1' });
     await render(<WorkflowScreen />);
     await tickAll();
     await fireEvent.press(next('All conditions met'));
@@ -91,7 +108,6 @@ describe('WorkflowScreen', () => {
   it('stays on the step and tells the user when the backend refuses it', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     completeStep.mockRejectedValue(new Error('Offline'));
-    (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId: 'load_package', deliveryId: 'D-1' });
     await render(<WorkflowScreen />);
     await tickAll();
     await fireEvent.press(next('All conditions met'));
@@ -109,12 +125,8 @@ describe('WorkflowScreen', () => {
     // Step 3: the scan gates the next button.
     expect(screen.getByText('Scan drone QR code')).toBeOnTheScreen();
     expect(next("I've scanned the QR")).toBeDisabled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Open scanner' }));
-    await act(async () => {
-      screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'drone' });
-    });
-    expect(screen.getByText('QR code scanned')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
+    await scan({ valid: true, deliveryId: 'D-1' });
+    expect(screen.getByText('The right drone')).toBeOnTheScreen();
     expect(next("I've scanned the QR")).toBeEnabled();
     await fireEvent.press(next("I've scanned the QR"));
 
@@ -127,7 +139,131 @@ describe('WorkflowScreen', () => {
 
     expect(screen.getByText('Step 7 of 7')).toBeOnTheScreen();
     await fireEvent.press(next('Done'));
-    expect(router.back).toHaveBeenCalledTimes(1);
+    // Where the code of the receiver goes.
+    expect(router.dismissTo).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'D-1' } });
+    expect(completeStep).toHaveBeenCalledTimes(7);
+  });
+
+  describe('the QR code of the drone', () => {
+    const toScan = async () => {
+      await render(<WorkflowScreen />);
+      await tickAll();
+      await fireEvent.press(next('All conditions met'));
+      await fireEvent.press(next('Box is open'));
+    };
+
+    it.each([
+      ['a drone of another delivery', { valid: true, deliveryId: 'D-2' }, 'This drone is for another delivery.'],
+      ['any other QR code', { valid: false, reason: 'malformed' }, 'This is not the QR code of a Drovery delivery.'],
+      ['one from before', { valid: false, reason: 'expired' }, 'This QR code is too old. Ask for a new one.'],
+      ['no answer', new Error('No connection'), 'No connection'],
+    ])('is not taken for the right one with %s', async (_what, answer, problem) => {
+      await toScan();
+      await scan(answer);
+      expect(screen.getByRole('alert', { name: problem })).toBeOnTheScreen();
+      expect(screen.queryByText('The right drone')).toBeNull();
+      expect(next("I've scanned the QR")).toBeDisabled();
+      await scan({ valid: true, deliveryId: 'D-1' });
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(next("I've scanned the QR")).toBeEnabled();
+    });
+
+    it('can be left out, which is not recorded as a scan', async () => {
+      await toScan();
+      await fireEvent.press(screen.getByRole('button', { name: 'Continue without scanning' }));
+      expect(screen.getByText('Step 4 of 7')).toBeOnTheScreen();
+      expect(completeStep).not.toHaveBeenCalledWith('D-1', 'load_package', 'scan_drone_qr');
+    });
+
+    it('can be put off while the camera is open', async () => {
+      await toScan();
+      await fireEvent.press(screen.getByRole('button', { name: 'Open scanner' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByTestId('mock-camera')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Open scanner' })).toBeOnTheScreen();
+    });
+  });
+
+  describe('the QR code of the customer', () => {
+    const toCode = async () => {
+      await render(<WorkflowScreen />);
+      await tickAll();
+      await fireEvent.press(next('All conditions met'));
+    };
+
+    it('says so when it cannot be made, instead of drawing one that means nothing', async () => {
+      generateQR.mockRejectedValueOnce(new Error('No connection'));
+      await toCode();
+      expect(screen.getByText("Couldn't load your QR code")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(screen.queryByText("Couldn't load your QR code")).toBeNull();
+      expect(generateQR).toHaveBeenCalledTimes(2);
+    });
+
+    it('is renewed before it runs out', async () => {
+      jest.useFakeTimers();
+      try {
+        await toCode();
+        expect(generateQR).toHaveBeenCalledTimes(1);
+        // The server takes it for five minutes.
+        await act(async () => jest.advanceTimersByTime(4.5 * 60 * 1000));
+        expect(generateQR).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  describe('opened without a delivery', () => {
+    const delivery = (id: string, status: string) => ({
+      id,
+      status,
+      trackingId: `TRACK${id}`,
+      packages: `Package ${id}`,
+      receiver: 'Raka Contoh',
+    });
+    const open = (workflowId: string, items: unknown[]) => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId });
+      list.mockResolvedValue({ items, total: items.length });
+      return render(<WorkflowScreen />);
+    };
+    const all = [
+      delivery('1', 'AWAITING_HANDOFF'),
+      delivery('2', 'AWAITING_HANDOFF'),
+      delivery('3', 'PICKUP_IN_PROGRESS'),
+      delivery('4', 'IN_TRANSIT'),
+    ];
+
+    it('asks which one, out of those that a drone is there for', async () => {
+      await open('unload_package', all);
+      expect(list).toHaveBeenCalledWith({ status: 'current', sort: 'progress', limit: 20 });
+      expect(screen.queryByText('Package 3')).toBeNull();
+      expect(screen.queryByText('Package 4')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: /Package 2/ }));
+      expect(router.setParams).toHaveBeenCalledWith({ deliveryId: '2' });
+    });
+
+    it('does not ask when there is only one', async () => {
+      await open('load_package', all);
+      expect(router.setParams).toHaveBeenCalledWith({ deliveryId: '3' });
+      expect(screen.queryByText('Which delivery is it for?')).toBeNull();
+    });
+
+    it('says when a package can be loaded, while there is none', async () => {
+      await open('load_package', [delivery('4', 'IN_TRANSIT')]);
+      expect(screen.getByText('No drone to load yet')).toBeOnTheScreen();
+      expect(router.setParams).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'See my deliveries' }));
+      expect(router.replace).toHaveBeenCalledWith('/orders?tab=current');
+    });
+
+    it('says so when the deliveries cannot be loaded', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ workflowId: 'load_package' });
+      list.mockRejectedValue(new Error('No connection'));
+      await render(<WorkflowScreen />);
+      expect(screen.getByText("Couldn't load your deliveries")).toBeOnTheScreen();
+      expect(screen.queryByText('No drone to load yet')).toBeNull();
+    });
   });
 
   // States the artboard omits
@@ -146,11 +282,8 @@ describe('WorkflowScreen data copy and footer', () => {
     await tickAll();
     await fireEvent.press(next('All conditions met'));
     await fireEvent.press(next('Box is open'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Open scanner' }));
-    await act(async () => {
-      screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'drone' });
-    });
-    expect(screen.getByText('QR code scanned')).toHaveProp('accessibilityLiveRegion', 'polite');
+    await scan({ valid: true, deliveryId: 'D-1' });
+    expect(screen.getByText('The right drone')).toHaveProp('accessibilityLiveRegion', 'polite');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -202,10 +335,7 @@ describe('WorkflowScreen data copy and footer', () => {
     await tickAll();
     await fireEvent.press(next('All conditions met'));
     await fireEvent.press(next('Box is open'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Open scanner' }));
-    await act(async () => {
-      screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'drone' });
-    });
+    await scan({ valid: true, deliveryId: 'D-1' });
     await fireEvent.press(next("I've scanned the QR"));
     await fireEvent.press(next('Package is in the box'));
     await fireEvent.press(next('Button pressed'));

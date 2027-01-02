@@ -5,6 +5,8 @@ import React, { useCallback, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
   Animated,
+  BottomBar,
+  Button,
   Chip,
   EmptyState,
   IconBubble,
@@ -82,7 +84,7 @@ export function TicketsScreen() {
             <EmptyState
               icon="chatbubbles-outline"
               title="No support tickets"
-              message="When you contact support, your conversations will appear here."
+              message="Your conversations with support appear here."
             />
           </Animated.View>
         ) : (
@@ -104,13 +106,18 @@ export function TicketsScreen() {
                 />
               </Animated.View>
             ))}
-            <View style={s.note}>
-              <Ionicons name="information-circle-outline" size={16} color={palette.inkMuted} style={s.noteIcon} />
-              <Text style={s.noteText}>When you contact support, your conversations appear here.</Text>
-            </View>
           </>
         )}
       </ScreenScroll>
+
+      <BottomBar>
+        <Button
+          label="Message support"
+          icon="chatbubble-outline"
+          onPress={() => router.push("/support-ticket")}
+          style={s.write}
+        />
+      </BottomBar>
     </View>
   );
 }
@@ -192,18 +199,7 @@ const s = StyleSheet.create({
     marginTop: 10,
   },
   cardMeta: textStyles.small,
-  note: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    marginTop: spacing.lg,
-    marginHorizontal: 20,
-  },
-  noteIcon: {
-    marginTop: 1,
-  },
-  noteText: {
-    ...textStyles.small,
+  write: {
     flex: 1,
   },
 });

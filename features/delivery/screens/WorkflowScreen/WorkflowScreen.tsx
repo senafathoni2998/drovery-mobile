@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -15,9 +15,11 @@ import {
 } from "@/components/ui";
 import { colors, palette, textStyles } from "@/styles/common";
 import { WORKFLOWS } from "../../workflow/data";
+import { reasonOf } from "@/hooks/useLoaded";
 import { workflowApi } from "../../services/workflowApi";
 import type { WorkflowStep } from "../../workflow/types";
 import { ChecklistStep } from "./components/ChecklistStep";
+import { ChooseDelivery } from "./components/ChooseDelivery";
 import { DroneButtonStep } from "./components/DroneButtonStep";
 import { InstructionStep } from "./components/InstructionStep";
 import { QRDisplayStep } from "./components/QRDisplayStep";
@@ -51,6 +53,7 @@ export function WorkflowScreen() {
   const firstStepGated = firstStep?.type === "checklist" || firstStep?.type === "qr_scan";
   const [currentIndex, setCurrentIndex] = useState(0);
   const [nextEnabled, setNextEnabled] = useState(!firstStepGated);
+  const choose = useCallback((id: string) => router.setParams({ deliveryId: id }), [router]);
 
   if (!workflow) {
     return (
@@ -65,6 +68,10 @@ export function WorkflowScreen() {
     );
   }
 
+  if (!deliveryId) {
+    return <ChooseDelivery workflowId={workflow.id} title={workflow.title} onChoose={choose} />;
+  }
+
   const step = workflow.steps[currentIndex];
   const isLast = currentIndex === workflow.steps.length - 1;
   const progress = (currentIndex + 1) / workflow.steps.length;
@@ -76,25 +83,22 @@ export function WorkflowScreen() {
 
   const handleNext = async () => {
     // Record step completion on the backend
-    if (deliveryId && workflowId) {
-      try {
-        await workflowApi.completeStep(deliveryId, workflowId, step.id);
-      } catch (err) {
-        // NOT best-effort. This is the record that the handoff steps actually
-        // happened; swallowing it let the user walk the whole flow collecting green
-        // ticks while nothing was written. Stop on the step that failed.
-        Alert.alert(
-          "Couldn't save this step",
-          err instanceof Error
-            ? err.message
-            : "Check your connection and try again.",
-        );
-        return;
-      }
+    try {
+      await workflowApi.completeStep(deliveryId, workflow.id, step.id);
+    } catch (failure) {
+      // NOT best-effort. This is the record that the handoff steps actually
+      // happened; swallowing it let the user walk the whole flow collecting green
+      // ticks while nothing was written. Stop on the step that failed.
+      Alert.alert("Couldn't save this step", reasonOf(failure));
+      return;
     }
+    goOn();
+  };
 
+  const goOn = () => {
     if (isLast) {
-      router.back();
+      // Where the code of the receiver goes, once the package is out.
+      router.dismissTo({ pathname: "/delivery-detail", params: { id: deliveryId } });
       return;
     }
     const nextIndex = currentIndex + 1;
@@ -190,7 +194,9 @@ export function WorkflowScreen() {
           {step.type === "qr_scan" && (
             <QRScanStep
               step={step}
-              onScanned={() => setNextEnabled(true)}
+              deliveryId={deliveryId}
+              onVerified={() => setNextEnabled(true)}
+              onSkip={goOn}
             />
           )}
           {step.type === "instruction" && <InstructionStep step={step} />}

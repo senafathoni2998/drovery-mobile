@@ -1,8 +1,6 @@
 import { colors, commonStyles, radius, selectionColors } from "@/styles/common";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
-  Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -10,8 +8,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Animated, Button, Text } from "@/components/ui";
-import { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { Button, Sheet, Text } from "@/components/ui";
 
 import {
   parseWireTime,
@@ -62,7 +59,6 @@ export function CustomTimePicker({
   onConfirm,
   onCancel,
 }: Props) {
-  const insets = useSafeAreaInsets();
   const init = parse(value);
   const [hIdx, setHIdx] = useState(init.h);
   const [mIdx, setMIdx] = useState(init.m);
@@ -80,18 +76,6 @@ export function CustomTimePicker({
     }
   }, [visible]);
 
-  const snap = (
-    e: NativeSyntheticEvent<NativeScrollEvent>,
-    count: number,
-    setter: (i: number) => void,
-  ) => {
-    const idx = Math.min(
-      Math.max(Math.round(e.nativeEvent.contentOffset.y / ITEM_H), 0),
-      count - 1,
-    );
-    setter(idx);
-  };
-
   const handleConfirm = () => {
     // 12-hour wheel -> 24-hour wire value.
     const h12 = Number(HOURS[hIdx]);
@@ -100,102 +84,123 @@ export function CustomTimePicker({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="none">
-      <View style={commonStyles.scrim}>
-        <Animated.View
-          entering={SlideInDown}
-          exiting={SlideOutDown}
-          style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
-        >
-          <View style={commonStyles.sheetHandle} />
-
-          {/* Header */}
-          <View style={ts.headerBar}>
-            <Button
-              label="Cancel"
-              variant="text"
-              size="sm"
-              flush
-              color={colors.text.muted}
-              onPress={onCancel}
-            />
-            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-              Select time
-            </Text>
-            <Button label="Done" variant="text" size="sm" flush onPress={handleConfirm} />
-          </View>
-
-          {/* Pickers row */}
-          <View style={ts.pickerRow}>
-            {/* Rollers + band scoped together */}
-            <View style={ts.rollersContainer}>
-              <View style={ts.band} pointerEvents="none" />
-              <Roller
-                ref={hRef}
-                items={HOURS}
-                onSnap={(e) => snap(e, HOURS.length, setHIdx)}
-              />
-              <Text style={ts.colon}>:</Text>
-              <Roller
-                ref={mRef}
-                items={MINUTES}
-                onSnap={(e) => snap(e, MINUTES.length, setMIdx)}
-              />
-            </View>
-
-            {/* AM / PM toggle */}
-            <View style={ts.ampm}>
-              {(["AM", "PM"] as const).map((p) => {
-                const active = isAm === (p === "AM");
-                const paint = selectionColors(active);
-                return (
-                  <Pressable
-                    key={p}
-                    accessibilityRole="radio"
-                    accessibilityLabel={p}
-                    accessibilityState={{ checked: active }}
-                    style={[
-                      ts.ampmBtn,
-                      { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor },
-                    ]}
-                    onPress={() => setIsAm(p === "AM")}
-                  >
-                    <Text style={[ts.ampmTxt, { color: paint.color }]}>{p}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        </Animated.View>
+    <Sheet visible={visible} onClose={onCancel}>
+      {/* Header */}
+      <View style={ts.headerBar}>
+        <Button
+          label="Cancel"
+          variant="text"
+          size="sm"
+          flush
+          color={colors.text.muted}
+          onPress={onCancel}
+        />
+        <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
+          Select time
+        </Text>
+        <Button label="Done" variant="text" size="sm" flush onPress={handleConfirm} />
       </View>
-    </Modal>
+
+      {/* Pickers row */}
+      <View style={ts.pickerRow}>
+        {/* Rollers + band scoped together */}
+        <View style={ts.rollersContainer}>
+          <View style={ts.band} pointerEvents="none" />
+          <Roller
+            ref={hRef}
+            label="Hour"
+            items={HOURS}
+            index={hIdx}
+            onChange={setHIdx}
+          />
+          <Text style={ts.colon}>:</Text>
+          <Roller
+            ref={mRef}
+            label="Minute"
+            items={MINUTES}
+            index={mIdx}
+            onChange={setMIdx}
+          />
+        </View>
+
+        {/* AM / PM toggle */}
+        <View style={ts.ampm}>
+          {(["AM", "PM"] as const).map((p) => {
+            const active = isAm === (p === "AM");
+            const paint = selectionColors(active);
+            return (
+              <Pressable
+                key={p}
+                accessibilityRole="radio"
+                accessibilityLabel={p}
+                accessibilityState={{ checked: active }}
+                style={[
+                  ts.ampmBtn,
+                  { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor },
+                ]}
+                onPress={() => setIsAm(p === "AM")}
+              >
+                <Text style={[ts.ampmTxt, { color: paint.color }]}>{p}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </Sheet>
   );
 }
 
-const Roller = React.forwardRef<
-  ScrollView,
-  {
-    items: string[];
-    onSnap: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  }
->(function Roller({ items, onSnap }, ref) {
+interface RollerProps {
+  label: string;
+  items: string[];
+  index: number;
+  onChange: (index: number) => void;
+}
+
+/** A wheel to spin. For a screen reader it is one thing with a value, that goes up and down. */
+const Roller = React.forwardRef<ScrollView, RollerProps>(function Roller(
+  { label, items, index, onChange },
+  ref,
+) {
+  const wheel = useRef<ScrollView>(null);
+  useImperativeHandle(ref, () => wheel.current as ScrollView);
+
+  const nearest = (position: number) => Math.min(Math.max(Math.round(position), 0), items.length - 1);
+  const handleSnap = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    onChange(nearest(e.nativeEvent.contentOffset.y / ITEM_H));
+  const turn = (by: number) => {
+    const next = nearest(index + by);
+    wheel.current?.scrollTo({ y: next * ITEM_H, animated: true });
+    onChange(next);
+  };
+
   const padded = [...Array(PAD).fill(null), ...items, ...Array(PAD).fill(null)];
   return (
-    <ScrollView
-      ref={ref}
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: items[index] }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(e) => turn(e.nativeEvent.actionName === "increment" ? 1 : -1)}
       style={ts.roller}
-      showsVerticalScrollIndicator={false}
-      snapToInterval={ITEM_H}
-      decelerationRate="fast"
-      onMomentumScrollEnd={onSnap}
-      onScrollEndDrag={onSnap}
     >
-      {padded.map((item, i) => (
-        <View key={i} style={ts.rollerCell}>
-          <Text style={[ts.rollerTxt, !item && ts.ghost]}>{item ?? "00"}</Text>
-        </View>
-      ))}
-    </ScrollView>
+      <ScrollView
+        ref={wheel}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_H}
+        decelerationRate="fast"
+        onMomentumScrollEnd={handleSnap}
+        onScrollEndDrag={handleSnap}
+      >
+        {padded.map((item, i) => (
+          <View key={i} style={ts.rollerCell}>
+            <Text style={[ts.rollerTxt, !item && ts.ghost]}>{item ?? "00"}</Text>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 });
 

@@ -37,6 +37,7 @@ const weekly = {
   daysOfWeek: [5, 1, 3],
   timeOfDay: '09:00',
   active: true,
+  nextRunAt: '2027-01-04T02:00:00.000Z',
 };
 const daily = {
   ...weekly,
@@ -80,8 +81,10 @@ describe('RecurringDeliveriesScreen', () => {
     expect(screen.getByText('Bento Contoh')).toBeOnTheScreen();
     expect(screen.getAllByText('From')).toHaveLength(2);
     expect(screen.getAllByText('Jl. Percobaan No. 17')).toHaveLength(2);
-    expect(screen.getByText('Weekly · Mon, Wed, Fri · 09:00')).toBeOnTheScreen();
-    expect(screen.getByText('Daily · 11:30')).toBeOnTheScreen();
+    expect(screen.getByText('Mon, Wed, Fri at 09:00 AM')).toBeOnTheScreen();
+    expect(screen.getByText('Next: Mon, Jan 4, 2027')).toBeOnTheScreen();
+    expect(screen.getByText('Every day at 11:30 AM')).toBeOnTheScreen();
+    expect(screen.getByText('Paused: no deliveries until you resume it')).toBeOnTheScreen();
     // Sentence-case status chips, not all caps.
     expect(screen.getByText('Active')).toBeOnTheScreen();
     expect(screen.getByText('Paused')).toBeOnTheScreen();
@@ -114,7 +117,9 @@ describe('RecurringDeliveriesScreen', () => {
     mockRecurring({ data: [] });
     await render(<RecurringDeliveriesScreen />);
     expect(screen.getByText('No recurring deliveries')).toBeOnTheScreen();
-    expect(screen.getByText('Scheduled deliveries you set up will appear here.')).toBeOnTheScreen();
+    expect(screen.getByText(/choose Repeat this delivery/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'See my deliveries' }));
+    expect(router.push).toHaveBeenCalledWith('/orders?tab=completed');
   });
 
   // Behaviour that must survive
@@ -131,7 +136,7 @@ describe('RecurringDeliveriesScreen', () => {
     actions.pause.mockRejectedValue(new Error('Server said no'));
     await render(<RecurringDeliveriesScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Pause' }));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Error', 'Server said no'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Couldn't pause it", 'Server said no'));
     alert.mockRestore();
   });
 
@@ -155,7 +160,7 @@ describe('RecurringDeliveriesScreen', () => {
   it('shows the load error with a Try again button', async () => {
     mockRecurring({ data: [], error: 'Network down' });
     await render(<RecurringDeliveriesScreen />);
-    expect(screen.getByText("Couldn't load schedules")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your recurring deliveries")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(actions.refetch).toHaveBeenCalledTimes(1);
@@ -165,7 +170,7 @@ describe('RecurringDeliveriesScreen', () => {
     mockRecurring({ data: [], loading: true });
     await render(<RecurringDeliveriesScreen />);
     expect(screen.queryByText('No recurring deliveries')).not.toBeOnTheScreen();
-    expect(screen.queryByText("Couldn't load schedules")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load your recurring deliveries")).not.toBeOnTheScreen();
   });
 
   it('keeps the last card clear of the navigation bar', async () => {

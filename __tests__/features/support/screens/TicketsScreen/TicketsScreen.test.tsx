@@ -67,9 +67,10 @@ describe('TicketsScreen', () => {
     expect(screen.getAllByText('Updated 2h ago')).toHaveLength(4);
   });
 
-  it('adds the note about where conversations appear under the list', async () => {
+  it('starts a new conversation', async () => {
     await render(<TicketsScreen />);
-    expect(screen.getByText('When you contact support, your conversations appear here.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Message support' }));
+    expect(router.push).toHaveBeenCalledWith('/support-ticket');
   });
 
   // Behaviour that must survive
@@ -95,7 +96,7 @@ describe('TicketsScreen', () => {
     mockTickets({ data: [] });
     await render(<TicketsScreen />);
     expect(screen.getByText('No support tickets')).toBeOnTheScreen();
-    expect(screen.getByText('When you contact support, your conversations will appear here.')).toBeOnTheScreen();
+    expect(screen.getByText('Your conversations with support appear here.')).toBeOnTheScreen();
   });
 
   it('shows the error and retries from the button', async () => {

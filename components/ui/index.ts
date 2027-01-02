@@ -24,6 +24,8 @@ export type { PillOption, PillTabsProps } from './PillTabs';
 export { DottedLine } from './DottedLine';
 export type { DottedLineProps } from './DottedLine';
 export { EmptyState } from './EmptyState';
+export { KeyboardSpace } from './KeyboardSpace';
+export type { KeyboardSpaceProps } from './KeyboardSpace';
 export { LoadProblem } from './LoadProblem';
 export type { LoadProblemProps } from './LoadProblem';
 export type { EmptyStateProps } from './EmptyState';
@@ -41,3 +43,6 @@ export type { AuthHeroProps, DroneArtProps, DroneGroupProps, DronePayload } from
 export { LaunchView } from './LaunchView';
 export { UnreachableView } from './UnreachableView';
 export type { UnreachableViewProps } from './UnreachableView';
+export { Sheet } from './Sheet';
+export type { SheetProps } from './Sheet';
+export { useFieldInView } from './useFieldInView';

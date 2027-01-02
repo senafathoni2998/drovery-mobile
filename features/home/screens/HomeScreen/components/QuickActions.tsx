@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Animated, Button, MenuRow, Text, renderIcon } from "@/components/ui";
-import { colors, commonStyles, radius, textStyles } from "@/styles/common";
+import { Animated, Button, MenuRow, Sheet, Text, renderIcon } from "@/components/ui";
+import { colors, radius, textStyles } from "@/styles/common";
 import type { QuickAction, QuickActionKey } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";
 
@@ -14,7 +13,6 @@ interface QuickActionsProps {
 
 export function QuickActions({ actions }: QuickActionsProps) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [packageModalVisible, setPackageModalVisible] = useState(false);
 
   const handleActionPress = (key: QuickActionKey) => {
@@ -70,49 +68,36 @@ export function QuickActions({ actions }: QuickActionsProps) {
       </Animated.View>
 
       {/* Package workflow picker modal */}
-      <Modal
+      <Sheet
         visible={packageModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPackageModalVisible(false)}
+        onClose={() => setPackageModalVisible(false)}
+        title="Package workflow"
       >
-        <Pressable style={commonStyles.scrim} onPress={() => setPackageModalVisible(false)}>
-          <Pressable
-            style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
-            onPress={() => {}}
-          >
-            <View style={commonStyles.sheetHandle} />
+        <Text style={styles.sheetSubtitle}>Choose the workflow for your package</Text>
 
-            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-              Package workflow
-            </Text>
-            <Text style={styles.sheetSubtitle}>Choose the workflow for your package</Text>
+        <View style={styles.options}>
+          <MenuRow
+            first
+            icon="arrow-up-circle-outline"
+            title="Load package"
+            subtitle="Load your package into the drone"
+            onPress={() => handleWorkflow("load_package")}
+          />
+          <MenuRow
+            icon="arrow-down-circle-outline"
+            title="Unload package"
+            subtitle="Collect your package from the drone"
+            onPress={() => handleWorkflow("unload_package")}
+          />
+        </View>
 
-            <View style={styles.options}>
-              <MenuRow
-                first
-                icon="arrow-up-circle-outline"
-                title="Load package"
-                subtitle="Load your package into the drone"
-                onPress={() => handleWorkflow("load_package")}
-              />
-              <MenuRow
-                icon="arrow-down-circle-outline"
-                title="Unload package"
-                subtitle="Collect your package from the drone"
-                onPress={() => handleWorkflow("unload_package")}
-              />
-            </View>
-
-            <Button
-              label="Cancel"
-              variant="secondary"
-              size="md"
-              onPress={() => setPackageModalVisible(false)}
-            />
-          </Pressable>
-        </Pressable>
-      </Modal>
+        <Button
+          label="Cancel"
+          variant="secondary"
+          size="md"
+          onPress={() => setPackageModalVisible(false)}
+        />
+      </Sheet>
     </>
   );
 }

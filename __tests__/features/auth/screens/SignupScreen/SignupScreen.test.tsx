@@ -48,17 +48,47 @@ describe('SignupScreen', () => {
     expect(screen.getByRole('button', { name: 'Log in' })).toBeOnTheScreen();
   });
 
-  it('draws Google and Apple as plain decoration, hidden from screen readers, because they do nothing', async () => {
+  // Google and Apple were drawn, and did nothing.
+  it('offers nothing that does not work', async () => {
     await render(<SignupScreen />);
-    expect(screen.queryByRole('button', { name: 'Google' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Apple' })).toBeNull();
-    expect(screen.queryByText('or')).toBeNull();
-    expect(screen.queryByText('Google')).toBeNull();
-    expect(screen.queryByText('Apple')).toBeNull();
-    // Still drawn, as before.
-    expect(screen.getByText('or', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('Google', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('Apple', { includeHiddenElements: true })).toBeOnTheScreen();
+    for (const name of ['or', 'Google', 'Apple']) {
+      expect(screen.queryByText(name, { includeHiddenElements: true })).toBeNull();
+    }
+  });
+
+  it('opens the terms that it asks to agree with', async () => {
+    await render(<SignupScreen />);
+    await fireEvent.press(screen.getByRole('link', { name: 'Terms and Privacy Policy' }));
+    expect(router.push).toHaveBeenCalledWith('/terms-privacy');
+  });
+
+  describe('the code of the friend who invited them', () => {
+    const create = () => fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+
+    it('goes along, in the spelling of the server', async () => {
+      await render(<SignupScreen />);
+      await fillIn('Mika Sato', 'mika@example.com', 'secret1', 'secret1');
+      await fireEvent.changeText(screen.getByLabelText('Referral code (optional)'), ' ab12cd34 ');
+      await create();
+      expect(signup).toHaveBeenCalledWith('Mika Sato', 'mika@example.com', 'secret1', 'AB12CD34');
+    });
+
+    it('says so at the field when nobody has it', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      const error = 'Nobody has this referral code.';
+      signup.mockResolvedValue({ success: false, code: 'REFERRAL_UNKNOWN', error });
+      await render(<SignupScreen />);
+      await fillIn('Mika Sato', 'mika@example.com', 'secret1', 'secret1');
+      await fireEvent.changeText(screen.getByLabelText('Referral code (optional)'), 'WRONG');
+      await create();
+      expect(screen.getByText(error)).toBeOnTheScreen();
+      expect(alert).not.toHaveBeenCalled();
+      await fireEvent.changeText(screen.getByLabelText('Referral code (optional)'), '');
+      expect(screen.queryByText(error)).toBeNull();
+      await create();
+      expect(signup).toHaveBeenLastCalledWith('Mika Sato', 'mika@example.com', 'secret1', undefined);
+      alert.mockRestore();
+    });
   });
 
   it('shows and hides each password on its own eye', async () => {
@@ -71,17 +101,14 @@ describe('SignupScreen', () => {
   });
 
   // Behaviour that must survive
-  it('signs up with the typed details and offers to go on to the tabs', async () => {
+  it('signs up with the typed details, and leaves the way to Home to the auth gate', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await render(<SignupScreen />);
-    await fillIn('Mika Sato', 'mika@example.com', 'secret1', 'secret1');
+    await fillIn(' Mika Sato ', 'mika@example.com ', 'secret1', 'secret1');
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
-    expect(signup).toHaveBeenCalledWith('Mika Sato', 'mika@example.com', 'secret1');
-    expect(alert).toHaveBeenCalledWith('Success', 'Account created successfully!', [
-      { text: 'OK', onPress: expect.any(Function) },
-    ]);
-    alert.mock.calls[0][2]?.[0].onPress?.();
-    expect(router.replace).toHaveBeenCalledWith('/(tabs)');
+    expect(signup).toHaveBeenCalledWith('Mika Sato', 'mika@example.com', 'secret1', undefined);
+    expect(alert).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
     alert.mockRestore();
   });
 
@@ -111,7 +138,7 @@ describe('SignupScreen', () => {
     await render(<SignupScreen />);
     await fillIn('Mika Sato', 'mika@example.com', 'secret1', 'secret1');
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
-    expect(alert).toHaveBeenCalledWith('Signup Failed', 'Email already in use');
+    expect(alert).toHaveBeenCalledWith("Couldn't create your account", 'Email already in use');
     alert.mockRestore();
   });
 

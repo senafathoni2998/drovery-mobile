@@ -1,16 +1,23 @@
 import { colors, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import { Animated, BottomBar, Button, Card, Notice, Text } from "@/components/ui";
+import {
+  Animated,
+  BottomBar,
+  Button,
+  Card,
+  KeyboardSpace,
+  Notice,
+  Text,
+  useFieldInView,
+} from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
 import {
   FormHeader,
@@ -38,6 +45,8 @@ const TYPING_PAUSE_MS = 400;
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function PriceEstimationScreen() {
+  const scroll = useRef<ScrollView>(null);
+  const field = useFieldInView(scroll);
   const router = useRouter();
 
   const { control, getValues, setValue } = useForm<PriceEstimationFormData>({
@@ -122,13 +131,12 @@ export function PriceEstimationScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={formStyles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <KeyboardSpace style={formStyles.screen}>
       <FormHeader title="Price estimate" onBack={() => router.back()} />
 
       <ScrollView
+        ref={scroll}
+        {...field}
         contentContainerStyle={[formStyles.formCard, formStyles.scrollContent]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -325,7 +333,7 @@ export function PriceEstimationScreen() {
           </View>
         )}
       </BottomBar>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
