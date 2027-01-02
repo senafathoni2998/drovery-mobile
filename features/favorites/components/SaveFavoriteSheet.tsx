@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, Sheet, TextField } from "@/components/ui";
 import { favoriteApi } from "@/features/favorites/services/favoriteApi";
 import { reasonOf } from "@/hooks/useLoaded";
+import { t } from "@/i18n";
 
 interface SaveFavoriteSheetProps {
   deliveryId: string;
@@ -20,7 +21,7 @@ export function SaveFavoriteSheet({ deliveryId, suggestion, onSaved, onClose }: 
 
   const handleSave = async () => {
     const label = name.trim();
-    if (!label) return setError("Give it a name");
+    if (!label) return setError(t("Give it a name"));
     setError(null);
     setSaving(true);
     try {
@@ -33,10 +34,10 @@ export function SaveFavoriteSheet({ deliveryId, suggestion, onSaved, onClose }: 
   };
 
   return (
-    <Sheet visible onClose={onClose} title="Save to favorites">
+    <Sheet visible onClose={onClose} title={t("Save to favorites")}>
       <View style={s.fields}>
         <TextField
-          label="Name"
+          label={t("Name")}
           value={name}
           onChangeText={(text) => {
             setName(text);
@@ -44,11 +45,11 @@ export function SaveFavoriteSheet({ deliveryId, suggestion, onSaved, onClose }: 
           }}
           maxLength={80}
           error={error ?? undefined}
-          hint="The addresses, the receiver and the package are kept with it."
+          hint={t("The addresses, the receiver and the package are kept with it.")}
           returnKeyType="done"
           onSubmitEditing={handleSave}
         />
-        <Button label="Save" icon="heart-outline" loading={saving} onPress={handleSave} />
+        <Button label={t("Save")} icon="heart-outline" loading={saving} onPress={handleSave} />
       </View>
     </Sheet>
   );

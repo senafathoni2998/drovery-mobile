@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -70,11 +71,11 @@ export function PriceEstimationScreen() {
 
   /** What is still needed for a price, in the order of the screen. */
   const missing = !size
-    ? "Select a package size"
+    ? t("Select a package size")
     : validateWeight(watched.packageWeight ?? "", size) !== true
-      ? "Enter the package weight"
+      ? t("Enter the package weight")
       : !types
-        ? "Select a package type"
+        ? t("Select a package type")
         : null;
 
   // The server is the ONLY source. There used to be a local calculation here, without the distance:
@@ -132,7 +133,7 @@ export function PriceEstimationScreen() {
 
   return (
     <KeyboardSpace style={formStyles.screen}>
-      <FormHeader title="Price estimate" onBack={() => router.back()} />
+      <FormHeader title={t("Price estimate")} onBack={() => router.back()} />
 
       <ScrollView
         ref={scroll}
@@ -146,7 +147,7 @@ export function PriceEstimationScreen() {
           style={s.cards}
         >
           {/* Route */}
-          <FormSection title="Route" action={<SwapButton onPress={handleSwap} />}>
+          <FormSection title={t("Route")} action={<SwapButton onPress={handleSwap} />}>
             <View>
               <Controller
                 control={control}
@@ -154,9 +155,9 @@ export function PriceEstimationScreen() {
                 render={({ field: { onChange, value } }) => (
                   <LocationPickerField
                     kind="pickup"
-                    label="Pickup"
-                    modalTitle="Pickup location"
-                    placeholder="Select pickup location"
+                    label={t("Pickup")}
+                    modalTitle={t("Pickup location")}
+                    placeholder={t("Select pickup location")}
                     value={value}
                     onChange={onChange}
                     shortcuts={shortcuts.filter(({ address }) => address !== to)}
@@ -169,9 +170,9 @@ export function PriceEstimationScreen() {
                 render={({ field: { onChange, value } }) => (
                   <LocationPickerField
                     kind="dropoff"
-                    label="Drop-off"
-                    modalTitle="Drop-off location"
-                    placeholder="Select destination"
+                    label={t("Drop-off")}
+                    modalTitle={t("Drop-off location")}
+                    placeholder={t("Select destination")}
                     value={value}
                     onChange={onChange}
                     shortcuts={shortcuts.filter(({ address }) => address !== from)}
@@ -190,7 +191,7 @@ export function PriceEstimationScreen() {
           </FormSection>
 
           {/* Package */}
-          <FormSection title="Package">
+          <FormSection title={t("Package")}>
             <Controller
               control={control}
               name="packageSize"
@@ -214,11 +215,11 @@ export function PriceEstimationScreen() {
                 fieldState: { error },
               }) => (
                 <InputField
-                  label="Package weight"
+                  label={t("Package weight")}
                   placeholder={
                     watched.packageSize
-                      ? `Enter weight (max ${MAX_WEIGHT_KG[watched.packageSize ?? ""]} kg)`
-                      : "Select a size first"
+                      ? t("Enter weight (max {max} kg)", { max: MAX_WEIGHT_KG[watched.packageSize ?? ""] })
+                      : t("Select a size first")
                   }
                   value={value}
                   error={error?.message}
@@ -234,8 +235,8 @@ export function PriceEstimationScreen() {
               name="packageTypes"
               render={({ field: { onChange, value } }) => (
                 <PackageTypeSelector
-                  label="Package type"
-                  hint="Choose all that apply"
+                  label={t("Package type")}
+                  hint={t("Choose all that apply")}
                   types={PACKAGE_TYPES}
                   selected={value}
                   onSelect={(typeId) => {
@@ -253,29 +254,29 @@ export function PriceEstimationScreen() {
           {breakdown && (
             <Card>
               <Text accessibilityRole="header" style={formStyles.sectionTitle}>
-                Estimated price
+                {t("Estimated price")}
               </Text>
               <View style={s.breakdownRows}>
-                <BreakdownRow label="Base fee" value={breakdown.baseFee} />
+                <BreakdownRow label={t("Base fee")} value={breakdown.baseFee} />
                 <BreakdownRow
-                  label={`Size, ${watched.packageSize}`}
+                  label={t("Size, {size}", { size: t(watched.packageSize ?? "") })}
                   value={breakdown.sizeFee}
                 />
                 {breakdown.weightFee > 0 && (
                   <BreakdownRow
-                    label={`Weight, ${weight} kg`}
+                    label={t("Weight, {weight} kg", { weight })}
                     value={breakdown.weightFee}
                   />
                 )}
                 {breakdown.typeFee > 0 && (
                   <BreakdownRow
-                    label="Type surcharge"
+                    label={t("Type surcharge")}
                     value={breakdown.typeFee}
                   />
                 )}
                 {hasDistance && (
                   <BreakdownRow
-                    label={`Distance, ${breakdown.distanceKm.toFixed(2)} km`}
+                    label={t("Distance, {km} km", { km: Number(breakdown.distanceKm.toFixed(2)) })}
                     value={breakdown.distanceFee}
                   />
                 )}
@@ -283,8 +284,8 @@ export function PriceEstimationScreen() {
               {hasDistance ? null : (
                 <Notice icon="navigate-outline" style={s.withoutDistance}>
                   {from && to
-                    ? "We could not work out the distance, so it is not in this price yet."
-                    : "Choose a pickup and a drop-off to add the distance to this price."}
+                    ? t("We could not work out the distance, so it is not in this price yet.")
+                    : t("Choose a pickup and a drop-off to add the distance to this price.")}
                 </Notice>
               )}
             </Card>
@@ -297,20 +298,20 @@ export function PriceEstimationScreen() {
         {breakdown ? (
           <>
             <View style={s.totalBox}>
-              <Text style={textStyles.small}>{hasDistance ? "Estimated total" : "Without the distance"}</Text>
+              <Text style={textStyles.small}>{hasDistance ? t("Estimated total") : t("Without the distance")}</Text>
               <Text style={s.totalValue}>${breakdown.total.toFixed(2)}</Text>
             </View>
             <Button
-              label="Create delivery"
+              label={t("Create delivery")}
               style={formStyles.submit}
               onPress={handleCreateDelivery}
             />
           </>
         ) : failed ? (
           <>
-            <Text style={[s.emptyEstimateText, s.failed]}>We could not get the price</Text>
+            <Text style={[s.emptyEstimateText, s.failed]}>{t("We could not get the price")}</Text>
             <Button
-              label="Try again"
+              label={t("Try again")}
               variant="secondary"
               icon="refresh"
               onPress={() => setAttempt((n) => n + 1)}
@@ -325,10 +326,10 @@ export function PriceEstimationScreen() {
             />
             <Text style={s.emptyEstimateText}>
               {refused
-                ? "Choose another address to see the estimate"
+                ? t("Choose another address to see the estimate")
                 : missing
-                  ? `${missing} to see the estimate`
-                  : "Getting price…"}
+                  ? t("{what} to see the estimate", { what: missing })
+                  : t("Getting price…")}
             </Text>
           </View>
         )}

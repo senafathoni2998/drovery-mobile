@@ -6,6 +6,7 @@ import {
   parseWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
 import { parseWeight } from "@/features/delivery/utils/weight";
+import { t } from "@/i18n";
 
 // Mirrors the backend's MAX_WEIGHT_KG (src/common/constants/index.ts). Kept in sync
 // by hand today — if these ever diverge, the server rejects what this form allowed.
@@ -23,17 +24,17 @@ export const MAX_WEIGHT_KG: Record<string, number> = {
  */
 export function validateWeight(value: string, packageSize: string): true | string {
   const num = parseWeight(value);
-  if (num === null || num <= 0) return "Enter a valid weight greater than 0";
+  if (num === null || num <= 0) return t("Enter a valid weight greater than 0");
   const max = MAX_WEIGHT_KG[packageSize];
   if (max !== undefined && num > max)
-    return `${num} kg exceeds the ${max} kg limit for ${packageSize} packages`;
+    return t("{weight} kg exceeds the {max} kg limit for {size} packages", { weight: num, max, size: t(packageSize) });
   return true;
 }
 
 /** As the server takes it: it can be left out, and what people put between the digits is fine. */
 export function validatePhone(value: string): true | string {
   const digits = value.replace(/[\s().-]/g, "");
-  return !digits || /^\+?\d{7,15}$/.test(digits) || "Check this phone number";
+  return !digits || /^\+?\d{7,15}$/.test(digits) || t("Check this phone number");
 }
 
 /** The server takes a pickup at most this far ahead. */
@@ -46,10 +47,10 @@ const MAX_DAYS_AHEAD = 60;
 export function validatePickupDate(value: string): true | string {
   // Rejecting a malformed value here matters: the backend treats anything it can't
   // parse as "dispatch now", so a bad date must never reach it silently.
-  if (!parseWireDate(value)) return "Choose a pickup date";
-  if (value < jakartaTime().date) return "Pickup date cannot be in the past";
+  if (!parseWireDate(value)) return t("Choose a pickup date");
+  if (value < jakartaTime().date) return t("Pickup date cannot be in the past");
   if (value > jakartaTime(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60_000).date)
-    return `Pickup can be at most ${MAX_DAYS_AHEAD} days ahead`;
+    return t("Pickup can be at most {days} days ahead", { days: MAX_DAYS_AHEAD });
   return true;
 }
 
@@ -59,9 +60,9 @@ export function validatePickupDate(value: string): true | string {
  * @param pickupDate - the currently selected wire date
  */
 export function validatePickupTime(value: string, pickupDate: string): true | string {
-  if (!parseWireTime(value)) return "Choose a pickup time";
+  if (!parseWireTime(value)) return t("Choose a pickup time");
   const now = jakartaTime();
   if (pickupDate === now.date && value <= now.time)
-    return "Pickup time must be later than the current time";
+    return t("Pickup time must be later than the current time");
   return true;
 }

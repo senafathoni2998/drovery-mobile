@@ -1,3 +1,4 @@
+import { localeTag, t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -23,10 +24,10 @@ import type { Ticket, TicketStatus } from "@/features/support/services/ticketsAp
 // ── Status presentation ─────────────────────────────────────────────────────
 
 const STATUS_META: Record<TicketStatus, { label: string; tone: ChipTone; icon?: "checkmark" }> = {
-  OPEN: { label: "Open", tone: "active" },
-  IN_PROGRESS: { label: "In progress", tone: "warning" },
-  RESOLVED: { label: "Resolved", tone: "success", icon: "checkmark" },
-  CLOSED: { label: "Closed", tone: "neutral" },
+  OPEN: { get label() { return t("Open"); }, tone: "active" },
+  IN_PROGRESS: { get label() { return t("In progress"); }, tone: "warning" },
+  RESOLVED: { get label() { return t("Resolved"); }, tone: "success", icon: "checkmark" },
+  CLOSED: { get label() { return t("Closed"); }, tone: "neutral" },
 };
 
 function formatUpdated(iso: string | null): string {
@@ -35,13 +36,13 @@ function formatUpdated(iso: string | null): string {
   if (Number.isNaN(then)) return "";
   const diff = Date.now() - then;
   const min = Math.round(diff / 60000);
-  if (min < 1) return "Just now";
-  if (min < 60) return `${min}m ago`;
+  if (min < 1) return t("Just now");
+  if (min < 60) return t("{n}m ago", { n: min });
   const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr}h ago`;
+  if (hr < 24) return t("{n}h ago", { n: hr });
   const day = Math.round(hr / 24);
-  if (day < 7) return `${day}d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (day < 7) return t("{n}d ago", { n: day });
+  return new Date(iso).toLocaleDateString(localeTag());
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -61,12 +62,12 @@ export function TicketsScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Support tickets" onBack={() => router.back()} />
+      <ScreenHeader title={t("Support tickets")} onBack={() => router.back()} />
 
       <ScreenScroll testID="tickets-scroll">
         {error ? (
           <LoadProblem
-            what="your tickets"
+            what={t("your tickets")}
             reason={error}
             isStale={!!data}
             onRetry={refetch}
@@ -83,8 +84,8 @@ export function TicketsScreen() {
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon="chatbubbles-outline"
-              title="No support tickets"
-              message="Your conversations with support appear here."
+              title={t("No support tickets")}
+              message={t("Your conversations with support appear here.")}
             />
           </Animated.View>
         ) : (
@@ -112,7 +113,7 @@ export function TicketsScreen() {
 
       <BottomBar>
         <Button
-          label="Message support"
+          label={t("Message support")}
           icon="chatbubble-outline"
           onPress={() => router.push("/support-ticket")}
           style={s.write}
@@ -131,7 +132,7 @@ function TicketCard({ item, onPress }: { item: Ticket; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.message}, ${meta.label}${updated ? `, Updated ${updated}` : ""}`}
+      accessibilityLabel={`${item.message}, ${meta.label}${updated ? `, ${t("Updated {when}", { when: updated })}` : ""}`}
       onPress={onPress}
       style={({ pressed }) => [s.card, pressed ? s.pressed : null]}
     >
@@ -142,7 +143,7 @@ function TicketCard({ item, onPress }: { item: Ticket; onPress: () => void }) {
         </Text>
         <View style={s.cardMetaRow}>
           <Chip label={meta.label} tone={meta.tone} icon={meta.icon} />
-          {updated ? <Text style={s.cardMeta}>Updated {updated}</Text> : null}
+          {updated ? <Text style={s.cardMeta}>{t("Updated {when}", { when: updated })}</Text> : null}
         </View>
       </View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

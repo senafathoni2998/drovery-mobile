@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import { AuthHero, Button, KeyboardSpace, ScreenScroll, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
 import { authStyles } from "./LoginScreen.styles";
@@ -26,10 +27,10 @@ const initialFormData: FormData = {
 
 // Validation Rules
 const validationRules = {
-  emailRequired: "Email is required",
-  emailInvalid: "Enter a valid email",
-  passwordRequired: "Password is required",
-  passwordMinLength: "Min. 6 characters",
+  get emailRequired() { return t("Email is required"); },
+  get emailInvalid() { return t("Enter a valid email"); },
+  get passwordRequired() { return t("Password is required"); },
+  get passwordMinLength() { return t("Min. 6 characters"); },
 };
 
 export function LoginScreen() {
@@ -94,7 +95,7 @@ export function LoginScreen() {
     if (result.success) {
       router.replace("/(tabs)");
     } else {
-      setErrors({ email: result.error || "Login failed" });
+      setErrors({ email: result.error || t("Login failed") });
     }
   };
 
@@ -108,9 +109,9 @@ export function LoginScreen() {
 
         <View style={authStyles.body}>
           <Text accessibilityRole="header" style={authStyles.heading}>
-            Welcome back
+            {t("Welcome back")}
           </Text>
-          <Text style={authStyles.subline}>Log in to continue</Text>
+          <Text style={authStyles.subline}>{t("Log in to continue")}</Text>
 
           <FormCard
             formData={formData}
@@ -124,8 +125,8 @@ export function LoginScreen() {
           />
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>New to Drovery?</Text>
-            <Button variant="text" size="sm" label="Create an account" onPress={goToSignup} />
+            <Text style={styles.footerText}>{t("New to Drovery?")}</Text>
+            <Button variant="text" size="sm" label={t("Create an account")} onPress={goToSignup} />
           </View>
         </View>
       </ScreenScroll>

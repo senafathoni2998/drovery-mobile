@@ -4,6 +4,7 @@ import { pricingApi } from "@/features/delivery/services/pricingApi";
 import type { Draft } from "@/features/delivery/utils/draft";
 import { routeProblem } from "@/features/delivery/utils/routeProblem";
 import { parseWeight } from "@/features/delivery/utils/weight";
+import { t } from "@/i18n";
 
 export interface Coord {
   latitude: number;
@@ -38,7 +39,7 @@ export function useQuote({ from, to, packageSize, packageWeight, packageTypes }:
     const ask = async (): Promise<Quote> => {
       const [pickup, dropoff] = await Promise.all([geoApi.geocode(from), geoApi.geocode(to)]);
       if (!pickup || !dropoff) {
-        return { state: "refused", reason: `We can't find the ${pickup ? "drop-off" : "pickup"} address.` };
+        return { state: "refused", reason: pickup ? t("We can't find the drop-off address.") : t("We can't find the pickup address.") };
       }
       if (!left) setRoute({ from: pickup, to: dropoff });
 
@@ -57,7 +58,7 @@ export function useQuote({ from, to, packageSize, packageWeight, packageTypes }:
       const problem = routeProblem(answer);
       if (problem?.temporary) return { state: "waiting", total: answer.total, reason: problem.reason };
       if (problem) return { state: "refused", reason: problem.reason };
-      if (!answer.distanceKm) return { state: "refused", reason: "Pickup and drop-off are the same place." };
+      if (!answer.distanceKm) return { state: "refused", reason: t("Pickup and drop-off are the same place.") };
       return { state: "ready", total: answer.total };
     };
 
@@ -65,7 +66,7 @@ export function useQuote({ from, to, packageSize, packageWeight, packageTypes }:
     ask()
       .catch((error): Quote => ({
         state: "failed",
-        reason: error instanceof Error ? error.message : "Something went wrong.",
+        reason: error instanceof Error ? error.message : t("Something went wrong."),
       }))
       .then((next) => {
         if (!left) setQuote(next);

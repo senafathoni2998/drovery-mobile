@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t } from '@/i18n';
 
 export interface Loaded<T> {
   /** Undefined until it was there once. So "nothing" and "not known" are not the same. */
@@ -11,7 +12,7 @@ export interface Loaded<T> {
 
 /** What to tell about a failure: the words of the server or of the phone. */
 export function reasonOf(failure: unknown): string {
-  return failure instanceof Error ? failure.message : 'Something went wrong. Please try again.';
+  return failure instanceof Error ? failure.message : t('Something went wrong. Please try again.');
 }
 
 /**

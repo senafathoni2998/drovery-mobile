@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -19,18 +20,18 @@ export function FavoritesScreen() {
 
   const handleDelete = (id: string) => {
     Alert.alert(
-      "Remove Favorite",
-      "Are you sure you want to remove this saved template?",
+      t("Remove Favorite"),
+      t("Are you sure you want to remove this saved template?"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("Remove"),
           style: "destructive",
           onPress: async () => {
             try {
               await remove(id);
             } catch (failure) {
-              Alert.alert("Couldn't remove it", reasonOf(failure));
+              Alert.alert(t("Couldn't remove it"), reasonOf(failure));
             }
           },
         },
@@ -44,7 +45,7 @@ export function FavoritesScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Favorites" />
+      <ScreenHeader title={t("Favorites")} />
 
       <ScrollView
         testID="favorites-scroll"
@@ -56,14 +57,14 @@ export function FavoritesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <LoadProblem what="your favorites" reason={error} onRetry={refetch} />
+          <LoadProblem what={t("your favorites")} reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon="heart-outline"
-              title="No favorites yet"
-              message="Open a delivery and choose Save to favorites, to order it again without the form."
-              actionLabel="See my deliveries"
+              title={t("No favorites yet")}
+              message={t("Open a delivery and choose Save to favorites, to order it again without the form.")}
+              actionLabel={t("See my deliveries")}
               onAction={() => router.push("/orders?tab=completed")}
             />
           </Animated.View>
@@ -116,7 +117,7 @@ function FavoriteCard({
             <DottedLine testID="route-connector" style={s.routeLine} />
           </View>
           <View style={[s.routeText, s.routeTextFrom]}>
-            <Text style={s.routeCaption}>From</Text>
+            <Text style={s.routeCaption}>{t("From")}</Text>
             <Text style={s.routeAddress}>{item.fromAddress}</Text>
           </View>
         </View>
@@ -125,7 +126,7 @@ function FavoriteCard({
             <Ionicons name="location-outline" size={22} color={colors.orange} />
           </View>
           <View style={s.routeText}>
-            <Text style={s.routeCaption}>To</Text>
+            <Text style={s.routeCaption}>{t("To")}</Text>
             <Text style={s.routeAddress}>{item.toAddress}</Text>
           </View>
         </View>
@@ -133,7 +134,7 @@ function FavoriteCard({
 
       <View style={s.cardActions}>
         <Button
-          label="Order again"
+          label={t("Order again")}
           icon="repeat"
           size="sm"
           onPress={onOrderAgain}
@@ -143,7 +144,7 @@ function FavoriteCard({
           variant="text"
           size="sm"
           danger
-          label="Remove"
+          label={t("Remove")}
           icon="trash-outline"
           onPress={onDelete}
         />

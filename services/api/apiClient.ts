@@ -1,5 +1,6 @@
 import { ENV } from '@/config/env';
 import { getAccessToken, getRefreshToken, saveTokens, clearTokens } from './tokenStorage';
+import { currentLanguage, t } from '@/i18n';
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
@@ -13,9 +14,9 @@ interface RequestOptions {
 
 /** For an answer that did not come from our server, but from what stands in front of it. */
 function withoutWords(status: number): string {
-  if (status >= 500) return 'Drovery has a problem at the moment. Please try again in a few minutes.';
-  if (status === 413) return 'This is too large to send.';
-  return `Request failed with status ${status}`;
+  if (status >= 500) return t('Drovery has a problem at the moment. Please try again in a few minutes.');
+  if (status === 413) return t('This is too large to send.');
+  return t('Request failed with status {status}', { status });
 }
 
 export class ApiError extends Error {
@@ -77,7 +78,7 @@ async function refreshAccessToken(): Promise<boolean> {
   return true;
 }
 
-const sessionExpired = () => new ApiError(401, { message: 'Session expired. Please login again.' });
+const sessionExpired = () => new ApiError(401, { message: t('Session expired. Please login again.') });
 
 async function request<T>(
   method: HttpMethod,
@@ -90,6 +91,8 @@ async function request<T>(
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    // Refusals and questions are in the language of the app too.
+    'Accept-Language': currentLanguage(),
     ...options.headers,
   };
 
@@ -148,9 +151,9 @@ async function request<T>(
     clearTimeout(timer);
     if (error instanceof ApiError) throw error;
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new ApiError(0, { message: 'Request timed out' });
+      throw new ApiError(0, { message: t('Request timed out') });
     }
-    throw new ApiError(0, { message: 'Network error. Please check your connection.' });
+    throw new ApiError(0, { message: t('Network error. Please check your connection.') });
   }
 }
 

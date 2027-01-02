@@ -1,3 +1,5 @@
+import { currentLanguage, t } from '@/i18n';
+
 // ==================== PICKUP DATE / TIME — WIRE FORMAT ====================
 //
 // The backend parses a scheduled pickup with two STRICT regexes
@@ -16,12 +18,15 @@
 // is produced by the format* helpers at the point of display. Never send the
 // display string, and never store the display string in form state.
 
+/** In Indonesia a day has 24 hours on the clock. English goes with AM and PM. */
+export const countsTo24 = () => currentLanguage() === 'id';
+
 /** Wire date: local YYYY-MM-DD. */
 export const WIRE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Wire time: 24-hour HH:MM, exactly what the backend's HH_MM accepts. */
 export const WIRE_TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-const MONTHS = [
+export const MONTHS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
@@ -62,18 +67,23 @@ export function parseWireTime(
   return { hours: Number(m[1]), minutes: Number(m[2]) };
 }
 
-/** "YYYY-MM-DD" -> "Jul 30, 2026". Passes anything unrecognized straight through. */
+/** "YYYY-MM-DD" -> "Jul 30, 2026", or "30 Jul 2026" in Indonesian. Passes the rest through. */
 export function formatWireDate(value: string): string {
   const date = parseWireDate(value);
   if (!date) return value ?? '';
-  return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  return t('{month} {day}, {year}', {
+    month: t(MONTHS[date.getMonth()]),
+    day: date.getDate(),
+    year: String(date.getFullYear()),
+  });
 }
 
-/** "HH:MM" -> "09:30 AM". Passes anything unrecognized straight through. */
+/** "HH:MM" -> "09:30 AM", or "09.30" in Indonesian. Passes the rest through. */
 export function formatWireTime(value: string): string {
   const parsed = parseWireTime(value);
   if (!parsed) return value ?? '';
   const { hours, minutes } = parsed;
+  if (countsTo24()) return value.replace(':', '.');
   const period = hours >= 12 ? 'PM' : 'AM';
   const h12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${String(h12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${period}`;

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { floatingShadow, palette, radius, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -85,12 +86,12 @@ export function ConfirmationDeliveryScreen() {
   if (!isComplete(draft)) {
     return (
       <View style={s.root}>
-        <ScreenHeader title="Confirmation" />
+        <ScreenHeader title={t("Confirmation")} />
         <EmptyState
           icon="document-text-outline"
-          title="This order is not complete"
-          message="Fill in what is missing to see the price."
-          actionLabel="Fill it in"
+          title={t("This order is not complete")}
+          message={t("Fill in what is missing to see the price.")}
+          actionLabel={t("Fill it in")}
           onAction={edit}
         />
       </View>
@@ -133,8 +134,8 @@ export function ConfirmationDeliveryScreen() {
       // It can be the order of an earlier try, which went through with other choices.
       if (total != null && cents(delivery.estimatedPrice) !== total) {
         Alert.alert(
-          "Your order is placed",
-          `It costs ${formatCurrency(delivery.estimatedPrice)}, and not ${formatCurrency(total)} as the last page said.`,
+          t("Your order is placed"),
+          t("It costs {price}, and not {total} as the last page said.", { price: formatCurrency(delivery.estimatedPrice), total: formatCurrency(total) }),
         );
       }
     } catch (error) {
@@ -144,8 +145,8 @@ export function ConfirmationDeliveryScreen() {
   };
 
   const packageSummary = [
-    draft.packageSize,
-    `${parseWeight(draft.packageWeight) ?? draft.packageWeight} kg`,
+    t(draft.packageSize),
+    t("{weight} kg", { weight: parseWeight(draft.packageWeight) ?? draft.packageWeight }),
     ...draft.packageTypes.map((id) => PACKAGE_TYPES.find((type) => type.id === id)?.label ?? id),
   ].join(", ");
 
@@ -164,10 +165,10 @@ export function ConfirmationDeliveryScreen() {
         >
           {route && (
             <>
-              <Marker coordinate={route.from} title="Pickup">
+              <Marker coordinate={route.from} title={t("Pickup")}>
                 <View style={s.markerFrom} />
               </Marker>
-              <Marker coordinate={route.to} title="Destination">
+              <Marker coordinate={route.to} title={t("Destination")}>
                 <MaterialIcons name="location-on" size={38} color={palette.orange} />
               </Marker>
               <Polyline
@@ -185,14 +186,14 @@ export function ConfirmationDeliveryScreen() {
           <View style={s.backBtn}>
             <HeaderIconButton
               icon="arrow-back"
-              label="Go back"
+              label={t("Go back")}
               color={palette.ink}
               onPress={() => router.back()}
             />
           </View>
           <View style={s.titlePill}>
             <Text accessibilityRole="header" numberOfLines={1} style={s.titleText}>
-              Confirmation
+              {t("Confirmation")}
             </Text>
           </View>
         </View>
@@ -210,9 +211,9 @@ export function ConfirmationDeliveryScreen() {
         <Card style={s.detailsCard}>
           <View style={s.cardHeader}>
             <Text accessibilityRole="header" style={textStyles.h2}>
-              Details
+              {t("Details")}
             </Text>
-            <Button label="Edit" variant="text" size="sm" flush icon="create-outline" onPress={edit} />
+            <Button label={t("Edit")} variant="text" size="sm" flush icon="create-outline" onPress={edit} />
           </View>
 
           <RouteBlock from={draft.from} to={draft.to} />
@@ -225,29 +226,29 @@ export function ConfirmationDeliveryScreen() {
                 {quote.reason}
               </Notice>
               {quote.state === "refused" ? (
-                <Button label="Choose another address" variant="secondary" size="md" onPress={edit} />
+                <Button label={t("Choose another address")} variant="secondary" size="md" onPress={edit} />
               ) : (
-                <Button label="Try again" variant="secondary" size="md" icon="refresh" onPress={retry} />
+                <Button label={t("Try again")} variant="secondary" size="md" icon="refresh" onPress={retry} />
               )}
             </View>
           ) : null}
 
           <View style={s.rows}>
-            <DetailRow label="Sender" value="You" />
-            <DetailRow label="Receiver" value={draft.receiver} />
+            <DetailRow label={t("Sender")} value={t("You")} />
+            <DetailRow label={t("Receiver")} value={draft.receiver} />
             {draft.receiverPhone ? (
-              <DetailRow label="Receiver's phone" value={draft.receiverPhone} />
+              <DetailRow label={t("Receiver's phone")} value={draft.receiverPhone} />
             ) : null}
             <DetailRow
-              label="Pickup"
+              label={t("Pickup")}
               value={
                 draft.pickupDate
                   ? `${formatWireDate(draft.pickupDate)}, ${formatWireTime(draft.pickupTime)}`
-                  : "As soon as possible"
+                  : t("As soon as possible")
               }
             />
             <DetailRow
-              label="Packages"
+              label={t("Packages")}
               value={
                 <>
                   <Text style={s.packagesName}>{draft.packages}</Text>
@@ -261,7 +262,7 @@ export function ConfirmationDeliveryScreen() {
         {/* Promo code — previews a discount; the backend re-validates + applies at create() */}
         <Card>
           <Text accessibilityRole="header" style={textStyles.h2}>
-            Promo code
+            {t("Promo code")}
           </Text>
           <View style={s.promo}>
             <PromoCodeInput
@@ -276,25 +277,25 @@ export function ConfirmationDeliveryScreen() {
         {price != null && (discount > 0 || balance > 0) ? (
           <Card style={s.detailsCard}>
             <Text accessibilityRole="header" style={textStyles.h2}>
-              Price
+              {t("Price")}
             </Text>
             <View style={s.prices}>
-              <DetailRow first label="Delivery" value={formatCurrency(price)} />
+              <DetailRow first label={t("Delivery")} value={formatCurrency(price)} />
               {discount > 0 ? (
-                <DetailRow label="Promo code" value={`−${formatCurrency(discount)}`} />
+                <DetailRow label={t("Promo code")} value={`−${formatCurrency(discount)}`} />
               ) : null}
               {balance > 0 ? (
                 <View style={s.credits}>
                   <View style={s.creditsText}>
-                    <Text style={textStyles.bodyStrong}>Use my credits</Text>
+                    <Text style={textStyles.bodyStrong}>{t("Use my credits")}</Text>
                     <Text style={textStyles.small}>
                       {credits > 0
-                        ? `−${formatCurrency(credits)} of the ${formatCurrency(balance)} you have`
-                        : `You have ${formatCurrency(balance)}`}
+                        ? t("−{used} of the {balance} you have", { used: formatCurrency(credits), balance: formatCurrency(balance) })
+                        : t("You have {balance}", { balance: formatCurrency(balance) })}
                     </Text>
                   </View>
                   <Toggle
-                    accessibilityLabel="Use my credits"
+                    accessibilityLabel={t("Use my credits")}
                     value={useCredits}
                     onValueChange={setUseCredits}
                   />
@@ -310,18 +311,18 @@ export function ConfirmationDeliveryScreen() {
         <View style={s.priceBlock}>
           <Text style={textStyles.small}>
             {quote.state === "loading"
-              ? "Getting price…"
+              ? t("Getting price…")
               : quote.state === "refused"
-                ? "Not available"
+                ? t("Not available")
                 : quote.state === "failed"
-                  ? "Price unavailable"
-                  : "Total"}
+                  ? t("Price unavailable")
+                  : t("Total")}
           </Text>
           <Text style={s.priceValue}>{total == null ? "—" : formatCurrency(total)}</Text>
         </View>
 
         <Button
-          label={draft.pickupDate ? "Schedule delivery" : "Deliver now"}
+          label={draft.pickupDate ? t("Schedule delivery") : t("Deliver now")}
           icon="paper-plane-outline"
           style={s.confirmBtn}
           loading={ordering}

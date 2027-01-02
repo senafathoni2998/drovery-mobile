@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Button, IconBubble, InlineError, Text } from "@/components/ui";
 import { CameraGate } from "@/features/delivery/components/CameraGate";
 import { readDeliveryQR } from "@/features/delivery/utils/readDeliveryQR";
+import { t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import type { QRScanStepData } from "../../../workflow/types";
 
@@ -31,7 +32,7 @@ export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
     setScan("checking");
     const found = await readDeliveryQR(data);
     if (found.problem !== undefined) setScan({ problem: found.problem });
-    else if (found.deliveryId !== deliveryId) setScan({ problem: "This drone is for another delivery." });
+    else if (found.deliveryId !== deliveryId) setScan({ problem: t("This drone is for another delivery.") });
     else {
       setScan("verified");
       onVerified();
@@ -40,7 +41,7 @@ export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
 
   if (scan === "scanning") {
     return (
-      <CameraGate reason="scan the QR code of the drone">
+      <CameraGate reason={t("scan the QR code of the drone")}>
         <View style={styles.cameraContainer}>
           <CameraView
             style={StyleSheet.absoluteFill}
@@ -56,16 +57,16 @@ export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
               <View style={[styles.corner, styles.cornerBL]} />
               <View style={[styles.corner, styles.cornerBR]} />
             </View>
-            <Text style={styles.cameraHint}>Point at the drone&apos;s QR code</Text>
+            <Text style={styles.cameraHint}>{t("Point at the drone's QR code")}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t("Cancel")}
             style={styles.cancelScan}
             onPress={() => setScan("idle")}
           >
             <Ionicons name="close" size={20} color="#fff" />
-            <Text style={styles.cancelScanText}>Cancel</Text>
+            <Text style={styles.cancelScanText}>{t("Cancel")}</Text>
           </Pressable>
         </View>
       </CameraGate>
@@ -83,9 +84,9 @@ export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
             <Ionicons name="checkmark" size={28} color={palette.white} />
           </View>
           <Text accessibilityLiveRegion="polite" style={styles.successTitle}>
-            The right drone
+            {t("The right drone")}
           </Text>
-          <Text style={styles.successDesc}>It is here for your delivery.</Text>
+          <Text style={styles.successDesc}>{t("It is here for your delivery.")}</Text>
         </View>
       ) : (
         // Idle state — prompt to scan
@@ -94,14 +95,14 @@ export function QRScanStep({ step, deliveryId, onVerified, onSkip }: Props) {
           <Text style={styles.hint}>{step.hint}</Text>
           {typeof scan === "object" ? <InlineError message={scan.problem} style={styles.problem} /> : null}
           <Button
-            label={typeof scan === "object" ? "Scan again" : "Open scanner"}
+            label={typeof scan === "object" ? t("Scan again") : t("Open scanner")}
             size="md"
             icon="camera-outline"
             style={styles.scanButton}
             loading={scan === "checking"}
             onPress={() => setScan("scanning")}
           />
-          <Button label="Continue without scanning" variant="text" size="sm" onPress={onSkip} />
+          <Button label={t("Continue without scanning")} variant="text" size="sm" onPress={onSkip} />
         </View>
       )}
     </View>

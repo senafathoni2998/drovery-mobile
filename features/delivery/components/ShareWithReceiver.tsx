@@ -1,6 +1,7 @@
 import React from "react";
 import { Linking, Share, StyleSheet, View } from "react-native";
 import { Button } from "@/components/ui";
+import { t } from "@/i18n";
 import { spacing } from "@/styles/common";
 
 interface ShareWithReceiverProps {
@@ -28,9 +29,9 @@ export function ShareWithReceiver({ receiver, receiverPhone, shareUrl, code }: S
   if (!shareUrl && !code) return null;
 
   const message = [
-    `Hi ${receiver}, a Drovery drone is bringing you a package.`,
-    shareUrl ? `Follow it here: ${shareUrl}` : null,
-    code ? `Your code is ${code}. The drone asks for it when it hands over the package.` : null,
+    t("Hi {receiver}, a Drovery drone is bringing you a package.", { receiver }),
+    shareUrl ? t("Follow it here: {link}", { link: shareUrl }) : null,
+    code ? t("Your code is {code}. The drone asks for it when it hands over the package.", { code }) : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -44,14 +45,14 @@ export function ShareWithReceiver({ receiver, receiverPhone, shareUrl, code }: S
     <View style={styles.buttons}>
       {chat ? (
         <Button
-          label={`Send to ${receiver} on WhatsApp`}
+          label={t("Send to {receiver} on WhatsApp", { receiver })}
           icon="logo-whatsapp"
           size="md"
           onPress={openChat}
         />
       ) : null}
       <Button
-        label={chat ? "Share another way" : `Share with ${receiver}`}
+        label={chat ? t("Share another way") : t("Share with {receiver}", { receiver })}
         icon="share-social-outline"
         variant="secondary"
         size="md"

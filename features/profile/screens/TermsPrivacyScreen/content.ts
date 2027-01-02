@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import data from './legal-content.json';
 
 export type LegalSection = { title: string; body: string };
@@ -25,5 +26,5 @@ const MONTH_NAMES = [
 export function formatEffectiveDate(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
   const monthName = MONTH_NAMES[month - 1] ?? '';
-  return `${day} ${monthName} ${year}`.trim();
+  return `${day} ${t(monthName)} ${year}`.trim();
 }

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Animated, IconBubble, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors } from "@/styles/common";
 import type { RecentItem } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";
@@ -44,8 +45,8 @@ export function RecentDeliveries({ items }: RecentDeliveriesProps) {
   return (
     <Animated.View entering={FadeInDown.delay(200).duration(500).springify()}>
       <SectionHeader
-        title="Recent deliveries"
-        action={{ label: "See history", onPress: () => router.push("/orders?tab=completed") }}
+        title={t("Recent deliveries")}
+        action={{ label: t("See history"), onPress: () => router.push("/orders?tab=completed") }}
       />
       <View style={styles.list}>
         {items.map((item) => (

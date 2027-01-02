@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { profileApi } from "@/features/profile/services/profileApi";
 import { useCreditBalance } from "@/features/wallet/hooks/useCreditBalance";
 import { reasonOf } from "@/hooks/useLoaded";
+import { t } from "@/i18n";
 import { ApiError } from "@/services/api/apiClient";
 import { colors, spacing, textStyles } from "@/styles/common";
 import { formatCurrency } from "@/utils/currency";
@@ -34,7 +35,7 @@ export function DeleteAccountScreen() {
     try {
       await profileApi.deleteAccount(password);
       await logout();
-      Alert.alert("Your account is deleted");
+      Alert.alert(t("Your account is deleted"));
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : undefined;
       setProblem({ says: reasonOf(failure), code });
@@ -44,10 +45,10 @@ export function DeleteAccountScreen() {
   };
 
   const handlePress = () => {
-    if (!password) return setProblem({ says: "Enter your password", code: "WRONG_PASSWORD" });
-    Alert.alert("Delete your account?", "This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => void handleDelete() },
+    if (!password) return setProblem({ says: t("Enter your password"), code: "WRONG_PASSWORD" });
+    Alert.alert(t("Delete your account?"), t("This cannot be undone."), [
+      { text: t("Cancel"), style: "cancel" },
+      { text: t("Delete"), style: "destructive", onPress: () => void handleDelete() },
     ]);
   };
 
@@ -55,32 +56,31 @@ export function DeleteAccountScreen() {
 
   return (
     <KeyboardSpace style={styles.root}>
-      <ScreenHeader title="Delete account" />
+      <ScreenHeader title={t("Delete account")} />
       <ScreenScroll>
         <Card style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
-            What is deleted
+            {t("What is deleted")}
           </Text>
           <Text style={styles.body}>
-            Your name, email and phone number, your addresses, favorites and recurring deliveries, your
-            conversations with support, and the photos that you added.
+            {t("Your name, email and phone number, your addresses, favorites and recurring deliveries, your conversations with support, and the photos that you added.")}
           </Text>
           <Text accessibilityRole="header" style={styles.title}>
-            What stays
+            {t("What stays")}
           </Text>
           <Text style={styles.body}>
-            Your orders stay for 3 years, without your name, in case there is a question about one.
+            {t("Your orders stay for 3 years, without your name, in case there is a question about one.")}
           </Text>
           {credits > 0 ? (
             <Notice tone="warning" icon="wallet-outline">
-              {`You still have ${formatCurrency(credits)} of credits. They are lost, and cannot be paid out.`}
+              {t("You still have {amount} of credits. They are lost, and cannot be paid out.", { amount: formatCurrency(credits) })}
             </Notice>
           ) : null}
         </Card>
 
         <Card style={styles.card}>
           <PasswordField
-            label="Your password"
+            label={t("Your password")}
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -92,7 +92,7 @@ export function DeleteAccountScreen() {
           {problem && !isAboutPassword ? <Notice tone="error">{problem.says}</Notice> : null}
           {problem?.code === "ACCOUNT_BUSY" ? (
             <Button
-              label="Show my orders"
+              label={t("Show my orders")}
               variant="secondary"
               size="sm"
               onPress={() => router.push("/orders")}
@@ -102,7 +102,7 @@ export function DeleteAccountScreen() {
       </ScreenScroll>
       <BottomBar>
         <Button
-          label="Delete my account"
+          label={t("Delete my account")}
           danger
           onPress={handlePress}
           loading={deleting}

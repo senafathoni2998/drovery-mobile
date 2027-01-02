@@ -19,15 +19,17 @@ import { RouteBlock } from "@/features/delivery/components/RouteBlock";
 import { isComplete, readDraft } from "@/features/delivery/utils/draft";
 import { isOnAnotherClock, jakartaTime, suggestedPickup } from "@/features/delivery/utils/jakartaTime";
 import { parseWireDate, WIRE_TIME_RE } from "@/features/delivery/utils/pickupDateTime";
+import { parseWeight } from "@/features/delivery/utils/weight";
 import { recurringApi, type RecurrenceFreq } from "@/features/recurring/services/recurringApi";
 import { DAYS } from "@/features/recurring/utils/cadence";
 import { reasonOf } from "@/hooks/useLoaded";
+import { t } from "@/i18n";
 import { isUnanswered } from "@/services/api/apiClient";
 import { commonStyles, radius, selectionColors, textStyles } from "@/styles/common";
 
 const FREQUENCIES = [
-  { key: "DAILY", label: "Every day" },
-  { key: "WEEKLY", label: "On some days" },
+  { key: "DAILY", get label() { return t("Every day"); } },
+  { key: "WEEKLY", get label() { return t("On some days"); } },
 ] as const;
 
 /** Turns a delivery into one that is ordered again by itself. */
@@ -47,12 +49,12 @@ export function RepeatDeliveryScreen() {
   if (!isComplete(draft)) {
     return (
       <View style={commonStyles.container}>
-        <ScreenHeader title="Repeat delivery" />
+        <ScreenHeader title={t("Repeat delivery")} />
         <EmptyState
           icon="repeat"
-          title="Which delivery?"
-          message="Open a delivery, and choose to repeat it from there."
-          actionLabel="See my deliveries"
+          title={t("Which delivery?")}
+          message={t("Open a delivery, and choose to repeat it from there.")}
+          actionLabel={t("See my deliveries")}
           onAction={() => router.replace("/orders?tab=completed")}
         />
       </View>
@@ -65,7 +67,7 @@ export function RepeatDeliveryScreen() {
   };
 
   const handleSave = async () => {
-    if (freq === "WEEKLY" && days.length === 0) return setProblem("Choose at least one day.");
+    if (freq === "WEEKLY" && days.length === 0) return setProblem(t("Choose at least one day."));
     setProblem(null);
     setSaving(true);
     try {
@@ -87,11 +89,11 @@ export function RepeatDeliveryScreen() {
       if (isUnanswered(failure)) {
         // It may be there already, and a second one orders everything twice.
         Alert.alert(
-          "We did not get an answer",
-          "Look in your recurring deliveries before you try again.",
+          t("We did not get an answer"),
+          t("Look in your recurring deliveries before you try again."),
           [
-            { text: "Stay here", style: "cancel" },
-            { text: "Look", onPress: () => router.replace("/recurring-deliveries") },
+            { text: t("Stay here"), style: "cancel" },
+            { text: t("Look"), onPress: () => router.replace("/recurring-deliveries") },
           ],
         );
       } else setProblem(reasonOf(failure));
@@ -102,7 +104,7 @@ export function RepeatDeliveryScreen() {
 
   return (
     <View style={commonStyles.container}>
-      <ScreenHeader title="Repeat delivery" />
+      <ScreenHeader title={t("Repeat delivery")} />
       <ScreenScroll contentContainerStyle={commonStyles.screenContent}>
         <Card>
           <Text accessibilityRole="header" style={s.title}>
@@ -110,17 +112,22 @@ export function RepeatDeliveryScreen() {
           </Text>
           <RouteBlock from={draft.from} to={draft.to} />
           <View style={s.details}>
-            <DetailRow first label="Receiver" value={draft.receiver} />
+            <DetailRow first label={t("Receiver")} value={draft.receiver} />
             {draft.receiverPhone ? (
-              <DetailRow label="Receiver's phone" value={draft.receiverPhone} />
+              <DetailRow label={t("Receiver's phone")} value={draft.receiverPhone} />
             ) : null}
-            <DetailRow label="Package" value={`${draft.packageSize}, ${draft.packageWeight} kg`} />
+            <DetailRow
+              label={t("Package")}
+              value={`${t(draft.packageSize)}, ${t("{weight} kg", {
+                weight: parseWeight(draft.packageWeight) ?? draft.packageWeight,
+              })}`}
+            />
           </View>
         </Card>
 
         <Card style={s.form}>
           <Text accessibilityRole="header" style={s.title}>
-            When
+            {t("When")}
           </Text>
           <PillTabs stretch options={FREQUENCIES} value={freq} onChange={setFreq} />
           {freq === "WEEKLY" ? (
@@ -146,25 +153,24 @@ export function RepeatDeliveryScreen() {
           <DateTimePickerField
             mode="time"
             icon="schedule"
-            label="Pickup time"
-            placeholder="Select time"
+            label={t("Pickup time")}
+            placeholder={t("Select time")}
             value={time}
             onChange={setTime}
           />
           {isOnAnotherClock() ? (
-            <Text style={textStyles.small}>In Jakarta time (WIB), where the drones fly.</Text>
+            <Text style={textStyles.small}>{t("In Jakarta time (WIB), where the drones fly.")}</Text>
           ) : null}
           {problem ? <InlineError message={problem} /> : null}
         </Card>
 
         <Notice tone="info" icon="information-circle-outline">
-          Each delivery is ordered some hours ahead, and paid at the price of that moment. You can
-          pause or delete this at any time.
+          {t("Each delivery is ordered some hours ahead, and paid at the price of that moment. You can pause or delete this at any time.")}
         </Notice>
       </ScreenScroll>
 
       <BottomBar>
-        <Button label="Start repeating" icon="repeat" loading={saving} onPress={handleSave} style={s.save} />
+        <Button label={t("Start repeating")} icon="repeat" loading={saving} onPress={handleSave} style={s.save} />
       </BottomBar>
     </View>
   );

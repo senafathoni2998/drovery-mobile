@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/ui";
 import { Ionicons } from "@expo/vector-icons";
+import { t } from "@/i18n";
 import { colors, floatingShadow, palette, radius } from "@/styles/common";
 
 interface OrdersHeaderProps {
@@ -14,9 +15,9 @@ interface OrdersHeaderProps {
 }
 
 const SORT_OPTIONS = [
-  { key: "recent", label: "Most recent" },
-  { key: "title", label: "Title, A to Z" },
-  { key: "status", label: "Status" },
+  { key: "recent", get label() { return t("Most recent"); } },
+  { key: "title", get label() { return t("Title, A to Z"); } },
+  { key: "status", get label() { return t("Status"); } },
 ];
 
 /** The search field, the sort button and the sort menu under the page title. */
@@ -38,8 +39,8 @@ export function OrdersHeader({
           style={styles.searchInput}
           value={query}
           onChangeText={onQueryChange}
-          accessibilityLabel="Search by title or ID"
-          placeholder="Search by title or ID"
+          accessibilityLabel={t("Search by title or ID")}
+          placeholder={t("Search by title or ID")}
           placeholderTextColor={colors.text.placeholder}
           returnKeyType="search"
         />
@@ -47,7 +48,7 @@ export function OrdersHeader({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Sort deliveries"
+        accessibilityLabel={t("Sort deliveries")}
         accessibilityState={{ expanded: sortVisible }}
         style={styles.sortButton}
         onPress={onToggleSort}

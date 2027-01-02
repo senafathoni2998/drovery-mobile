@@ -1,0 +1,44 @@
+Drovery mengantar paket Anda dengan drone, dan Anda bisa memantau penerbangannya
+dari awal sampai akhir.
+
+Memesan hanya butuh semenit: isi lokasi penjemputan dan tujuan, lihat harganya, lalu
+serahkan paket Anda. Setelah itu ikuti drone di peta sampai tiba.
+
+YANG BISA ANDA LAKUKAN
+
+• Memesan kiriman: sekarang atau pada waktu pilihan Anda, dengan harga yang terlihat
+  sebelum Anda setuju.
+• Memantau penerbangan: peta menunjukkan di mana paket Anda saat ini.
+• Memberi tahu penerima: dengan tautan mereka bisa mengikuti kiriman, tanpa akun.
+• Serah terima dengan kode: enam angka memastikan paket sampai ke orang yang tepat.
+• Menyimpan bukti pengiriman: kapan, di mana dan kepada siapa, dengan foto Anda sendiri.
+• Melihat semua kiriman: yang berjalan, terjadwal, selesai dan dibatalkan.
+• Menyimpan alamat dan favorit: pesan lagi tanpa mengisi formulir.
+• Mengulang kiriman: setiap hari, atau pada hari-hari yang Anda pilih.
+• Memakai kredit dompet: dipotong dari kiriman berikutnya, dan tempat dana kembali.
+• Memakai kode promo: diskon dicek sebelum Anda membayar.
+• Mengundang teman: Anda berdua mendapat kredit.
+• Mendapat bantuan: tulis pesan di aplikasi, atau baca pertanyaan umum.
+• Mendapat notifikasi: setiap kali status kiriman Anda berubah.
+
+Aplikasi ini berbahasa Indonesia dan Inggris.
+
+PERJALANAN SEBUAH KIRIMAN
+
+Terjadwal → Menunggu → Dikonfirmasi → Drone ditugaskan → Sedang dijemput →
+Dalam perjalanan → Menunggu serah terima → Sampai.
+
+Kalau ada yang tidak berjalan baik, aplikasi mengatakannya dengan jelas: sedang kembali,
+kiriman gagal, atau sudah kembali ke pangkalan.
+
+IZIN DAN ALASANNYA
+
+• Lokasi: untuk menentukan titik penjemputan dan tujuan dengan tepat, dan menunjukkan
+  drone di peta. Hanya saat aplikasi dibuka; Drovery tidak pernah melacak lokasi Anda di
+  latar belakang.
+• Kamera: untuk memindai kode QR dan memotret paket yang sudah sampai.
+• Notifikasi: untuk memberi tahu Anda ketika status kiriman berubah.
+
+Kebijakan privasi (bahasa Inggris): https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
+Ketentuan layanan (bahasa Inggris): https://senafathoni2998.github.io/drovery-mobile/terms.html
+Bantuan: support@drovery.com

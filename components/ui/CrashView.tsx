@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
 import { colors } from '@/styles/common';
 import { EmptyState } from './EmptyState';
 
@@ -14,9 +15,9 @@ export function CrashView({ onRetry }: { onRetry: () => void }) {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <EmptyState
         icon="alert-circle-outline"
-        title="Something went wrong"
-        message="This screen could not be shown. Your deliveries are not affected."
-        actionLabel="Back to Home"
+        title={t('Something went wrong')}
+        message={t('This screen could not be shown. Your deliveries are not affected.')}
+        actionLabel={t('Back to Home')}
         onAction={onRetry}
       />
     </View>

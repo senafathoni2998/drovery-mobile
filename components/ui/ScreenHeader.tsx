@@ -2,6 +2,7 @@ import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
 import { colors, radius, textStyles } from '@/styles/common';
 import { renderIcon, type IconSpec } from './icon';
 import { Text } from './Text';
@@ -64,7 +65,7 @@ export function ScreenHeader({
   title,
   onBack,
   hideBack = false,
-  backLabel = 'Go back',
+  backLabel = t('Go back'),
   right,
   style,
   testID,

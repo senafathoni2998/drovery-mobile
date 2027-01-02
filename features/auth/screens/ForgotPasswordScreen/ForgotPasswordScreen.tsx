@@ -5,6 +5,7 @@ import { AuthHero, Button, KeyboardSpace, ScreenScroll, Text, TextField } from "
 import { passwordApi } from "@/features/auth/services/passwordApi";
 import { reasonOf } from "@/hooks/useLoaded";
 import { authStyles } from "../LoginScreen/LoginScreen.styles";
+import { t } from "@/i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,8 +19,8 @@ export function ForgotPasswordScreen() {
 
   const handleSubmit = async () => {
     const trimmed = email.trim();
-    if (!trimmed) return setError("Email is required");
-    if (!EMAIL_RE.test(trimmed)) return setError("Enter a valid email");
+    if (!trimmed) return setError(t("Email is required"));
+    if (!EMAIL_RE.test(trimmed)) return setError(t("Enter a valid email"));
 
     setError(null);
     setLoading(true);
@@ -38,26 +39,26 @@ export function ForgotPasswordScreen() {
   return (
     <KeyboardSpace style={authStyles.page}>
       <ScreenScroll testID="auth-scroll" bottom={20}>
-        <AuthHero payload="lock" onBack={() => router.replace("/login")} backLabel="Back to login" />
+        <AuthHero payload="lock" onBack={() => router.replace("/login")} backLabel={t("Back to login")} />
 
         <View style={authStyles.body}>
           {sent ? (
             <>
               <Text accessibilityRole="header" style={authStyles.heading}>
-                Check your email
+                {t("Check your email")}
               </Text>
               <Text style={authStyles.subline}>
-                {`If an account exists for ${email.trim()}, we've sent a reset link. Open it on this device, or enter the reset code manually.`}
+                {t("If an account exists for {email}, we've sent a reset link. Open it on this device, or enter the reset code manually.", { email: email.trim() })}
               </Text>
               <Button
-                label="Enter reset code"
+                label={t("Enter reset code")}
                 onPress={() => router.replace("/reset-password")}
                 style={styles.sentAction}
               />
               <Button
                 variant="text"
                 size="sm"
-                label="Back to login"
+                label={t("Back to login")}
                 onPress={() => router.replace("/login")}
                 style={authStyles.textAction}
               />
@@ -65,14 +66,14 @@ export function ForgotPasswordScreen() {
           ) : (
             <>
               <Text accessibilityRole="header" style={authStyles.heading}>
-                Forgot password?
+                {t("Forgot password?")}
               </Text>
               <Text style={authStyles.subline}>
-                {"Enter your email and we'll send you a reset link."}
+                {t("Enter your email and we'll send you a reset link.")}
               </Text>
               <View style={styles.field}>
                 <TextField
-                  label="Email"
+                  label={t("Email")}
                   placeholder="you@example.com"
                   value={email}
                   error={error}
@@ -87,7 +88,7 @@ export function ForgotPasswordScreen() {
                 />
               </View>
               <Button
-                label="Send reset link"
+                label={t("Send reset link")}
                 onPress={handleSubmit}
                 loading={loading}
                 style={authStyles.action}

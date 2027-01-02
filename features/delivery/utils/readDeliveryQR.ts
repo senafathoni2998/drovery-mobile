@@ -1,5 +1,6 @@
 import { reasonOf } from '@/hooks/useLoaded';
 import { workflowApi } from '../services/workflowApi';
+import { t } from '@/i18n';
 
 /** The delivery that a scanned QR code belongs to, by the word of the server. Or why not. */
 export async function readDeliveryQR(
@@ -11,8 +12,8 @@ export async function readDeliveryQR(
     return {
       problem:
         reason === 'expired'
-          ? 'This QR code is too old. Ask for a new one.'
-          : 'This is not the QR code of a Drovery delivery.',
+          ? t('This QR code is too old. Ask for a new one.')
+          : t('This is not the QR code of a Drovery delivery.'),
     };
   } catch (failure) {
     return { problem: reasonOf(failure) };

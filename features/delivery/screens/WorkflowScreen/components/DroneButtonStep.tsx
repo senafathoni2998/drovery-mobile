@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/Text";
+import { t } from "@/i18n";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import type { DroneButtonStepData } from "../../../workflow/types";
 
@@ -31,7 +32,7 @@ export function DroneButtonStep({ step }: Props) {
       </View>
 
       <View style={styles.pill}>
-        <Text style={styles.pillText}>Physical drone button</Text>
+        <Text style={styles.pillText}>{t("Physical drone button")}</Text>
       </View>
     </View>
   );

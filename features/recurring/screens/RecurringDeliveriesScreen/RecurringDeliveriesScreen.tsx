@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -26,24 +27,24 @@ export function RecurringDeliveriesScreen() {
         await resume(item.id);
       }
     } catch (failure) {
-      Alert.alert(`Couldn't ${item.active ? "pause" : "resume"} it`, reasonOf(failure));
+      Alert.alert(item.active ? t("Couldn't pause it") : t("Couldn't resume it"), reasonOf(failure));
     }
   };
 
   const handleDelete = (id: string) => {
     Alert.alert(
-      "Delete Schedule",
-      "Are you sure you want to delete this recurring delivery? This stops all future deliveries.",
+      t("Delete Schedule"),
+      t("Are you sure you want to delete this recurring delivery? This stops all future deliveries."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("Delete"),
           style: "destructive",
           onPress: async () => {
             try {
               await remove(id);
             } catch (failure) {
-              Alert.alert("Couldn't delete it", reasonOf(failure));
+              Alert.alert(t("Couldn't delete it"), reasonOf(failure));
             }
           },
         },
@@ -53,7 +54,7 @@ export function RecurringDeliveriesScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Recurring deliveries" />
+      <ScreenHeader title={t("Recurring deliveries")} />
 
       <ScrollView
         testID="recurring-scroll"
@@ -65,14 +66,14 @@ export function RecurringDeliveriesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <LoadProblem what="your recurring deliveries" reason={error} onRetry={refetch} />
+          <LoadProblem what={t("your recurring deliveries")} reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon="repeat"
-              title="No recurring deliveries"
-              message="Open a delivery and choose Repeat this delivery, and it is ordered by itself."
-              actionLabel="See my deliveries"
+              title={t("No recurring deliveries")}
+              message={t("Open a delivery and choose Repeat this delivery, and it is ordered by itself.")}
+              actionLabel={t("See my deliveries")}
               onAction={() => router.push("/orders?tab=completed")}
             />
           </Animated.View>
@@ -112,7 +113,7 @@ function RecurringCard({
         </Text>
         <Chip
           testID={`recurring-status-${item.id}`}
-          label={item.active ? "Active" : "Paused"}
+          label={item.active ? t("Active") : t("Paused")}
           tone={item.active ? "success" : "neutral"}
           style={s.status}
         />
@@ -126,7 +127,7 @@ function RecurringCard({
             <DottedLine testID="route-connector" style={s.routeLine} />
           </View>
           <View style={[s.routeText, s.routeTextFrom]}>
-            <Text style={s.routeCaption}>From</Text>
+            <Text style={s.routeCaption}>{t("From")}</Text>
             <Text style={s.routeAddress}>{item.fromAddress}</Text>
           </View>
         </View>
@@ -135,7 +136,7 @@ function RecurringCard({
             <Ionicons name="location-outline" size={22} color={colors.orange} />
           </View>
           <View style={s.routeText}>
-            <Text style={s.routeCaption}>To</Text>
+            <Text style={s.routeCaption}>{t("To")}</Text>
             <Text style={s.routeAddress}>{item.toAddress}</Text>
           </View>
         </View>
@@ -155,7 +156,7 @@ function RecurringCard({
           variant="text"
           size="sm"
           flush
-          label={item.active ? "Pause" : "Resume"}
+          label={item.active ? t("Pause") : t("Resume")}
           onPress={onToggle}
           style={s.actionButton}
         />
@@ -164,7 +165,7 @@ function RecurringCard({
           size="sm"
           flush
           danger
-          label="Delete"
+          label={t("Delete")}
           icon="trash-outline"
           onPress={onDelete}
           style={s.actionButton}

@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect } from 'react-native-svg';
+import { t } from '@/i18n';
 import { colors, palette } from '@/styles/common';
 import { DroneGroup } from './DroneArt';
 import { Text } from './Text';
@@ -33,10 +34,10 @@ export function LaunchView({ testID }: { testID?: string }) {
         <Text accessibilityRole="header" style={styles.name}>
           Drovery
         </Text>
-        <Text style={styles.tagline}>Delivery by drone</Text>
+        <Text style={styles.tagline}>{t('Delivery by drone')}</Text>
       </View>
       <View style={[styles.bottom, { paddingBottom: 64 + insets.bottom }]}>
-        <ActivityIndicator size="large" color={colors.primary.DEFAULT} accessibilityLabel="Loading" />
+        <ActivityIndicator size="large" color={colors.primary.DEFAULT} accessibilityLabel={t('Loading')} />
       </View>
     </View>
   );

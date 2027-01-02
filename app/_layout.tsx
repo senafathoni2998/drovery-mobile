@@ -7,8 +7,10 @@ import { LaunchView } from "@/components/ui/LaunchView";
 import { UnreachableView } from "@/components/ui/UnreachableView";
 import { useAppFonts } from "@/components/ui/useAppFonts";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { notificationRoute } from "@/features/notifications/notificationRoute";
 import { PushRegistrar } from "@/features/notifications/PushRegistrar";
+import { LanguageSync } from "@/features/profile/components/LanguageSync";
 import { onNotificationTap } from "@/services/notifications/push";
 import { colors } from "@/styles/common";
 
@@ -110,6 +112,14 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+/** Takes the native splash screen away, as soon as there is something to see behind it. */
+function SplashOff() {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+  return null;
+}
+
 export default function RootLayout() {
   // True once Figtree has loaded, or failed to (the app then runs on the system
   // font). Until then nothing is mounted, AuthGate included, and the native splash
@@ -117,27 +127,29 @@ export default function RootLayout() {
   // in one typeface and then jumps to another.
   const fontsReady = useAppFonts();
 
-  useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync();
-  }, [fontsReady]);
-
   return (
-    <AuthProvider>
-      {/* Headers are white in both system themes, so the status bar icons stay dark. */}
-      <StatusBar style="dark" />
-      <PushRegistrar />
-      {fontsReady ? (
-        <AuthGate>
-          <Stack
-            screenOptions={{
-              headerTransparent: true,
-              headerBackVisible: false,
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          />
-        </AuthGate>
-      ) : null}
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        {/* Headers are white in both system themes, so the status bar icons stay dark. */}
+        <StatusBar style="dark" />
+        <PushRegistrar />
+        <LanguageSync />
+        {fontsReady ? (
+          <>
+            <SplashOff />
+            <AuthGate>
+              <Stack
+                screenOptions={{
+                  headerTransparent: true,
+                  headerBackVisible: false,
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              />
+            </AuthGate>
+          </>
+        ) : null}
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

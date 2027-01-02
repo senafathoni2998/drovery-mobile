@@ -1,4 +1,5 @@
 import { api, ApiError, isUnanswered, setOnLogout } from '@/services/api/apiClient';
+import { setLanguage } from '@/i18n';
 import * as tokenStorage from '@/services/api/tokenStorage';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
@@ -213,6 +214,20 @@ describe('auth headers', () => {
 
     const callHeaders = (fetch as jest.Mock).mock.calls[0][1].headers;
     expect(callHeaders['Authorization']).toBeUndefined();
+  });
+
+  it('says which language the answers should be in', async () => {
+    (fetch as jest.Mock).mockResolvedValue(mockResponse({ data: 'ok' }));
+    const asked = () => (fetch as jest.Mock).mock.calls.at(-1)[1].headers['Accept-Language'];
+    await api.get('/support/faq');
+    expect(asked()).toBe('en');
+    setLanguage('id');
+    try {
+      await api.get('/support/faq');
+      expect(asked()).toBe('id');
+    } finally {
+      setLanguage('en');
+    }
   });
 
   it('merges custom headers with defaults', async () => {

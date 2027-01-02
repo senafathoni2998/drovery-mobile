@@ -11,6 +11,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
+import { t } from "@/i18n";
 import { colors } from "@/styles/common";
 import { authStyles } from "../LoginScreen/LoginScreen.styles";
 
@@ -42,14 +43,14 @@ const initialFormData: FormData = {
 
 // Validation Rules
 const validationRules = {
-  nameRequired: "Name is required",
-  nameMinLength: "Min. 2 characters",
-  emailRequired: "Email is required",
-  emailInvalid: "Enter a valid email",
-  passwordRequired: "Password is required",
-  passwordMinLength: "Min. 6 characters",
-  confirmPasswordRequired: "Please confirm your password",
-  confirmPasswordMismatch: "Passwords do not match",
+  get nameRequired() { return t("Name is required"); },
+  get nameMinLength() { return t("Min. 2 characters"); },
+  get emailRequired() { return t("Email is required"); },
+  get emailInvalid() { return t("Enter a valid email"); },
+  get passwordRequired() { return t("Password is required"); },
+  get passwordMinLength() { return t("Min. 6 characters"); },
+  get confirmPasswordRequired() { return t("Please confirm your password"); },
+  get confirmPasswordMismatch() { return t("Passwords do not match"); },
 };
 
 export function SignupScreen() {
@@ -119,7 +120,7 @@ export function SignupScreen() {
     // Signed in, and the app moves on to Home by itself (see AuthGate).
     if (result.success) return;
     if (result.code === "REFERRAL_UNKNOWN") setErrors({ referralCode: result.error });
-    else Alert.alert("Couldn't create your account", result.error);
+    else Alert.alert(t("Couldn't create your account"), result.error);
   };
 
   const goToLogin = () => router.replace("/login");
@@ -132,14 +133,14 @@ export function SignupScreen() {
 
         <View style={styles.body}>
           <Text accessibilityRole="header" style={authStyles.heading}>
-            Create account
+            {t("Create account")}
           </Text>
-          <Text style={authStyles.subline}>Sign up to get started</Text>
+          <Text style={authStyles.subline}>{t("Sign up to get started")}</Text>
 
           <View style={authStyles.fields}>
             <TextField
-              label="Full name"
-              placeholder="Enter your full name"
+              label={t("Full name")}
+              placeholder={t("Enter your full name")}
               value={formData.name}
               error={errors.name}
               onChangeText={(v) => updateField("name", v)}
@@ -147,7 +148,7 @@ export function SignupScreen() {
               autoCapitalize="words"
             />
             <TextField
-              label="Email"
+              label={t("Email")}
               placeholder="you@example.com"
               value={formData.email}
               error={errors.email}
@@ -158,9 +159,9 @@ export function SignupScreen() {
               autoCorrect={false}
             />
             <PasswordField
-              label="Password"
-              placeholder="Your password"
-              hint="Min. 6 characters"
+              label={t("Password")}
+              placeholder={t("Your password")}
+              hint={t("Min. 6 characters")}
               value={formData.password}
               error={errors.password}
               visible={showPassword}
@@ -169,8 +170,8 @@ export function SignupScreen() {
               editable={!loading}
             />
             <PasswordField
-              label="Confirm password"
-              placeholder="Your password"
+              label={t("Confirm password")}
+              placeholder={t("Your password")}
               value={formData.confirmPassword}
               error={errors.confirmPassword}
               visible={showConfirmPassword}
@@ -179,9 +180,9 @@ export function SignupScreen() {
               editable={!loading}
             />
             <TextField
-              label="Referral code (optional)"
-              placeholder="From the friend who invited you"
-              hint="You both get credit once your first paid delivery has arrived."
+              label={t("Referral code (optional)")}
+              placeholder={t("From the friend who invited you")}
+              hint={t("You both get credit once your first paid delivery has arrived.")}
               value={formData.referralCode}
               error={errors.referralCode}
               onChangeText={(v) => updateField("referralCode", v)}
@@ -192,25 +193,25 @@ export function SignupScreen() {
           </View>
 
           <Button
-            label="Create account"
+            label={t("Create account")}
             onPress={handleSubmit}
             loading={loading}
             style={authStyles.action}
           />
 
           <View style={styles.signin}>
-            <Text style={styles.signinText}>Already have an account?</Text>
-            <Button variant="text" size="sm" label="Log in" onPress={goToLogin} />
+            <Text style={styles.signinText}>{t("Already have an account?")}</Text>
+            <Button variant="text" size="sm" label={t("Log in")} onPress={goToLogin} />
           </View>
 
           <Text style={styles.terms}>
-            By continuing, you agree to our{" "}
+            {t("By continuing, you agree to our")}{" "}
             <Text
               accessibilityRole="link"
               style={styles.termsLink}
               onPress={() => router.push("/terms-privacy")}
             >
-              Terms and Privacy Policy
+              {t("Terms and Privacy Policy")}
             </Text>
             .
           </Text>

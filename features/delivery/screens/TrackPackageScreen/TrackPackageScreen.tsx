@@ -16,6 +16,7 @@ import {
   Text,
   TextField,
 } from "@/components/ui";
+import { t } from "@/i18n";
 import { commonStyles, palette, textStyles } from "@/styles/common";
 import { useActiveDeliveries } from "@/features/home/hooks/useActiveDeliveries";
 import { useTrackDelivery } from "../../hooks/useTrackDelivery";
@@ -57,7 +58,7 @@ export function TrackPackageScreen() {
 
   return (
     <View style={commonStyles.container}>
-      <ScreenHeader title="Track package" />
+      <ScreenHeader title={t("Track package")} />
 
       <ScreenScroll
         testID="track-package-scroll"
@@ -67,13 +68,13 @@ export function TrackPackageScreen() {
         <Animated.View entering={FadeInDown.delay(100).springify()}>
           <Card>
             <Text style={styles.intro}>
-              Enter your tracking ID to get real-time updates on your delivery.
+              {t("Enter your tracking ID to get real-time updates on your delivery.")}
             </Text>
 
             <TextField
               containerStyle={styles.field}
-              label="Tracking ID"
-              placeholder="For example A3F9C1B2"
+              label={t("Tracking ID")}
+              placeholder={t("For example A3F9C1B2")}
               value={trackingId}
               // Tracking IDs are 8 hex characters (backend: uuidv4().slice(0,8)
               // .toUpperCase()), so ~98% of them contain a letter. A number-pad
@@ -92,7 +93,7 @@ export function TrackPackageScreen() {
                     style={styles.clear}
                     onPress={() => handleChangeId("")}
                     accessibilityRole="button"
-                    accessibilityLabel="Clear tracking ID"
+                    accessibilityLabel={t("Clear tracking ID")}
                   >
                     <Ionicons name="close" size={20} color={palette.inkMuted} />
                   </Pressable>
@@ -103,14 +104,14 @@ export function TrackPackageScreen() {
             {error ? <InlineError style={styles.notFound} message={error} /> : null}
 
             <Button
-              label="Track package"
+              label={t("Track package")}
               icon="locate-outline"
               loading={loading}
               onPress={handleTrack}
               style={styles.track}
             />
             <Button
-              label="Scan QR"
+              label={t("Scan QR")}
               variant="secondary"
               size="md"
               icon="qr-code-outline"
@@ -123,7 +124,7 @@ export function TrackPackageScreen() {
         {/* Tips */}
         <Animated.View entering={FadeInDown.delay(150).springify()}>
           <Notice icon="information-circle-outline">
-            You see the tracking ID when you place an order, and on the page of the delivery.
+            {t("You see the tracking ID when you place an order, and on the page of the delivery.")}
           </Notice>
         </Animated.View>
 
@@ -133,10 +134,10 @@ export function TrackPackageScreen() {
           <Card style={styles.recentCard}>
             <View style={styles.sectionHeader}>
               <Text accessibilityRole="header" style={textStyles.h2}>
-                On the way
+                {t("On the way")}
               </Text>
               <Button
-                label="View all"
+                label={t("View all")}
                 variant="text"
                 size="sm"
                 flush

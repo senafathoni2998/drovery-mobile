@@ -5,6 +5,7 @@ import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderIconButton, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, floatingShadow, radius, spacing, textStyles } from "@/styles/common";
 import { CameraGate } from "../../components/CameraGate";
 import { proofApi } from "../../services/proofApi";
@@ -33,14 +34,14 @@ export function ProofCaptureScreen() {
       await proofApi.submit(params.id, { photoBase64: photo?.base64 });
       router.back();
     } catch (failure) {
-      Alert.alert("Couldn't save the photo", reasonOf(failure));
+      Alert.alert(t("Couldn't save the photo"), reasonOf(failure));
     } finally {
       setUploading(false);
     }
   };
 
   return (
-    <CameraGate title="Delivery photo" reason="photograph the delivered package as proof">
+    <CameraGate title={t("Delivery photo")} reason={t("photograph the delivered package as proof")}>
       <View style={styles.container}>
         {/* The root bar is dark for white screens; over the camera its icons need to be light. */}
         <StatusBar style="light" />
@@ -53,22 +54,22 @@ export function ProofCaptureScreen() {
         <View style={styles.overlay}>
           <View style={[styles.topBar, { paddingTop: insets.top + spacing.lg }]}>
             <View style={styles.backWrap}>
-              <HeaderIconButton icon="arrow-back" label="Go back" onPress={() => router.back()} />
+              <HeaderIconButton icon="arrow-back" label={t("Go back")} onPress={() => router.back()} />
             </View>
             <View style={styles.titlePill}>
               <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-                Delivery photo
+                {t("Delivery photo")}
               </Text>
             </View>
           </View>
 
           <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 32 }]}>
             <Text style={styles.hint}>
-              Photograph the delivered package as proof of delivery
+              {t("Photograph the delivered package as proof of delivery")}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Take photo"
+              accessibilityLabel={t("Take photo")}
               accessibilityState={{ disabled: uploading, busy: uploading }}
               style={styles.shutter}
               onPress={handleCapture}

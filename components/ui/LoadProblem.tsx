@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { t } from '@/i18n';
 import { colors, radius } from '@/styles/common';
 import { announce } from './announce';
 import { Button } from './Button';
@@ -24,8 +25,8 @@ export type LoadProblemProps = {
  */
 export function LoadProblem({ what, reason, isStale = false, onRetry, style }: LoadProblemProps) {
   const message = isStale
-    ? `Couldn't refresh ${what}. This may be out of date.`
-    : `Couldn't load ${what}`;
+    ? t('Couldn\'t refresh {what}. This may be out of date.', { what })
+    : t('Couldn\'t load {what}', { what });
   useEffect(() => {
     announce(message);
   }, [message]);
@@ -36,7 +37,7 @@ export function LoadProblem({ what, reason, isStale = false, onRetry, style }: L
         icon="cloud-offline-outline"
         title={message}
         message={reason}
-        actionLabel="Try again"
+        actionLabel={t('Try again')}
         onAction={onRetry}
         style={style}
       />
@@ -48,7 +49,7 @@ export function LoadProblem({ what, reason, isStale = false, onRetry, style }: L
       <Text accessibilityRole="alert" style={styles.text}>
         {message}
       </Text>
-      <Button label="Try again" variant="text" size="sm" flush onPress={onRetry} />
+      <Button label={t('Try again')} variant="text" size="sm" flush onPress={onRetry} />
     </View>
   );
 }

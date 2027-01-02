@@ -1,10 +1,13 @@
 import Constants from "expo-constants";
-import React from "react";
+import React, { useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Animated, Text } from "@/components/ui";
 import { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { LanguageSheet } from "@/features/profile/components/LanguageSheet";
+import { LANGUAGES, t } from "@/i18n";
 import { colors, commonStyles } from "@/styles/common";
 import { ProfileHeader } from "./components/ProfileHeader";
 import { StatsSection } from "./components/StatsSection";
@@ -15,41 +18,44 @@ import { LogoutButton } from "./components/LogoutButton";
 export function ProfileScreen() {
   const router = useRouter();
   const { user, logout: authLogout } = useAuth();
-  const userName = user?.name ?? "User";
+  const { language } = useLanguage();
+  const [isChoosing, setIsChoosing] = useState(false);
+  const userName = user?.name ?? t("User");
   const userEmail = user?.email ?? "";
 
   const MENU_SECTIONS: MenuSection[] = [
     {
-      title: "Account settings",
+      title: t("Account settings"),
       items: [
-        { icon: "person-outline", title: "Edit profile", onPress: () => router.push("/edit-profile") },
-        { icon: "key-outline", title: "Change password", onPress: () => router.push("/change-password") },
-        { icon: "card-outline", title: "Payment methods", onPress: () => router.push("/payment-methods") },
-        { icon: "location-outline", title: "Saved addresses", onPress: () => router.push("/addresses") },
-        { icon: "notifications-outline", title: "Notification settings", onPress: () => router.push("/notification-settings") },
-        { icon: "trash-outline", title: "Delete account", onPress: () => router.push("/delete-account") },
+        { icon: "person-outline", title: t("Edit profile"), onPress: () => router.push("/edit-profile") },
+        { icon: "key-outline", title: t("Change password"), onPress: () => router.push("/change-password") },
+        { icon: "card-outline", title: t("Payment methods"), onPress: () => router.push("/payment-methods") },
+        { icon: "location-outline", title: t("Saved addresses"), onPress: () => router.push("/addresses") },
+        { icon: "notifications-outline", title: t("Notification settings"), onPress: () => router.push("/notification-settings") },
+        { icon: "language-outline", title: t("Language"), subtitle: LANGUAGES[language], onPress: () => setIsChoosing(true) },
+        { icon: "trash-outline", title: t("Delete account"), onPress: () => router.push("/delete-account") },
       ],
     },
     {
-      title: "Wallet and rewards",
+      title: t("Wallet and rewards"),
       items: [
-        { icon: "wallet-outline", title: "Wallet and credits", onPress: () => router.push("/wallet") },
-        { icon: "gift-outline", title: "Refer and earn", onPress: () => router.push("/referrals") },
+        { icon: "wallet-outline", title: t("Wallet and credits"), onPress: () => router.push("/wallet") },
+        { icon: "gift-outline", title: t("Refer and earn"), onPress: () => router.push("/referrals") },
       ],
     },
     {
-      title: "Deliveries",
+      title: t("Deliveries"),
       items: [
-        { icon: "heart-outline", title: "Favorites", onPress: () => router.push("/favorites") },
-        { icon: "repeat-outline", title: "Recurring deliveries", onPress: () => router.push("/recurring-deliveries") },
+        { icon: "heart-outline", title: t("Favorites"), onPress: () => router.push("/favorites") },
+        { icon: "repeat-outline", title: t("Recurring deliveries"), onPress: () => router.push("/recurring-deliveries") },
       ],
     },
     {
-      title: "Support",
+      title: t("Support"),
       items: [
-        { icon: "chatbubble-outline", title: "My tickets", onPress: () => router.push("/support-tickets") },
-        { icon: "help-circle-outline", title: "Help and support", onPress: () => router.push("/help-support") },
-        { icon: "document-text-outline", title: "Terms and privacy", onPress: () => router.push("/terms-privacy") },
+        { icon: "chatbubble-outline", title: t("My tickets"), onPress: () => router.push("/support-tickets") },
+        { icon: "help-circle-outline", title: t("Help and support"), onPress: () => router.push("/help-support") },
+        { icon: "document-text-outline", title: t("Terms and privacy"), onPress: () => router.push("/terms-privacy") },
       ],
     },
   ];
@@ -59,11 +65,11 @@ export function ProfileScreen() {
   // mount-scoped exitApp() handler stayed live across every other screen too.
 
   const handleLogout = () => {
-    Alert.alert("Log out?", "You need your password to log in again.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("Log out?"), t("You need your password to log in again."), [
+      { text: t("Cancel"), style: "cancel" },
       // No manual navigation: clearing auth state makes AuthGate (app/_layout.tsx)
       // redirect. Doing both dispatched two REPLACEs for the same transition.
-      { text: "Log out", style: "destructive", onPress: () => void authLogout() },
+      { text: t("Log out"), style: "destructive", onPress: () => void authLogout() },
     ]);
   };
 
@@ -105,6 +111,7 @@ export function ProfileScreen() {
         {/* App Version */}
         <Text style={styles.versionText}>{`Drovery v${Constants.expoConfig?.version ?? ""}`}</Text>
       </ScrollView>
+      {isChoosing ? <LanguageSheet onClose={() => setIsChoosing(false)} /> : null}
     </View>
   );
 }

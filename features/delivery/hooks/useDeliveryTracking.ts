@@ -5,6 +5,7 @@ import {
   isStatusChange,
   mergeTrackingUpdate,
 } from '@/features/delivery/services/deliveryTrackingMerge';
+import { t } from "@/i18n";
 import { presentLocalNotification } from '@/services/notifications/push';
 import { statusMeta } from '@/services/deliveryStatus';
 import { useInView } from '@/hooks/useInView';
@@ -19,18 +20,18 @@ import type { ApiDelivery, DeliveryStatus } from '@/services/api/types';
 const POLL_INTERVAL_MS = 4000;
 
 const STATUS_MESSAGE: Record<DeliveryStatus, string> = {
-  SCHEDULED: 'Your delivery is scheduled.',
-  PENDING: 'Your delivery request has been received.',
-  CONFIRMED: 'Your delivery has been confirmed.',
-  DRONE_ASSIGNED: 'A drone has been assigned to your delivery.',
-  PICKUP_IN_PROGRESS: 'The drone is heading to the pickup location.',
-  IN_TRANSIT: 'Your package is on its way! 🚁',
-  AWAITING_HANDOFF: 'The drone has arrived — confirm the handoff to receive it.',
-  DELIVERED: 'Your package has been delivered. 🎉',
-  CANCELED: 'Your delivery has been canceled.',
-  RETURNING: 'The drone is returning your package to base.',
-  DELIVERY_FAILED: 'Your delivery could not be completed.',
-  RETURNED_TO_BASE: 'Your package has been returned to base.',
+  get SCHEDULED() { return t("Your delivery is scheduled."); },
+  get PENDING() { return t("Your delivery request has been received."); },
+  get CONFIRMED() { return t("Your delivery has been confirmed."); },
+  get DRONE_ASSIGNED() { return t("A drone has been assigned to your delivery."); },
+  get PICKUP_IN_PROGRESS() { return t("The drone is heading to the pickup location."); },
+  get IN_TRANSIT() { return t("Your package is on its way! 🚁"); },
+  get AWAITING_HANDOFF() { return t("The drone has arrived — confirm the handoff to receive it."); },
+  get DELIVERED() { return t("Your package has been delivered. 🎉"); },
+  get CANCELED() { return t("Your delivery has been canceled."); },
+  get RETURNING() { return t("The drone is returning your package to base."); },
+  get DELIVERY_FAILED() { return t("Your delivery could not be completed."); },
+  get RETURNED_TO_BASE() { return t("Your package has been returned to base."); },
 };
 
 /**
@@ -82,7 +83,7 @@ export function useDeliveryTracking(id: string | undefined) {
       ) {
         void presentLocalNotification(
           statusMeta(nextStatus).label,
-          STATUS_MESSAGE[nextStatus] ?? 'Your delivery status has updated.',
+          STATUS_MESSAGE[nextStatus] ?? t("Your delivery status has updated."),
           { deliveryId, status: nextStatus },
         );
       }
@@ -133,7 +134,7 @@ export function useDeliveryTracking(id: string | undefined) {
           applyTerminalIfNeeded(result.status, result.id);
       } catch (err) {
         if (mountedRef.current && idRef.current === reqId)
-          setError(err instanceof Error ? err.message : 'Failed to load tracking');
+          setError(err instanceof Error ? err.message : t("Failed to load tracking"));
       } finally {
         if (!silent && mountedRef.current && idRef.current === reqId) setLoading(false);
       }

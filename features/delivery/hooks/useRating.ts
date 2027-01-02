@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '@/i18n';
 import { ApiError } from '@/services/api/apiClient';
 import {
   ratingApi,
@@ -32,7 +33,7 @@ export function useRating(deliveryId: string | undefined) {
       if (err instanceof ApiError && err.status === 404) {
         setRating(null);
       } else {
-        setError(err instanceof Error ? err.message : 'Failed to load rating');
+        setError(err instanceof Error ? err.message : t('Failed to load rating'));
       }
     } finally {
       setLoading(false);
@@ -53,7 +54,7 @@ export function useRating(deliveryId: string | undefined) {
         setRating(result);
         return result;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to submit rating');
+        setError(err instanceof Error ? err.message : t('Failed to submit rating'));
         throw err;
       } finally {
         setSubmitting(false);

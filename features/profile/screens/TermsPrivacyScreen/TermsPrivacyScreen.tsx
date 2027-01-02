@@ -3,15 +3,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Animated, Card, PillTabs, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
+import { Animated, Card, Notice, PillTabs, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
+import { currentLanguage, t } from "@/i18n";
 import { formatEffectiveDate, LEGAL_META, PRIVACY_SECTIONS, TERMS_SECTIONS } from "./content";
 
 type Tab = "terms" | "privacy";
 
 const TABS = [
-  { key: "terms", label: "Terms of service" },
-  { key: "privacy", label: "Privacy policy" },
+  { key: "terms", get label() { return t("Terms of service"); } },
+  { key: "privacy", get label() { return t("Privacy policy"); } },
 ] as const;
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -30,12 +31,19 @@ export function TermsPrivacyScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Terms and privacy" onBack={() => router.back()} />
+      <ScreenHeader title={t("Terms and privacy")} onBack={() => router.back()} />
 
       <ScreenScroll testID="terms-privacy-scroll">
         <Text style={s.updated}>
-          Last updated {formatEffectiveDate(LEGAL_META.effectiveDate)}
+          {t("Last updated {date}", { date: formatEffectiveDate(LEGAL_META.effectiveDate) })}
         </Text>
+
+        {/* What counts is the text that a lawyer wrote, and there is only the one. */}
+        {currentLanguage() === "en" ? null : (
+          <Notice tone="neutral" icon="language-outline" style={s.notice}>
+            {t("This text is only there in English.")}
+          </Notice>
+        )}
 
         <PillTabs options={TABS} value={activeTab} onChange={handleTabChange} style={s.tabs} />
 
@@ -67,7 +75,7 @@ export function TermsPrivacyScreen() {
         </Animated.View>
 
         <Text style={s.footer}>
-          Questions? Contact us at{" "}
+          {t("Questions? Contact us at")}{" "}
           <Text style={s.footerLink}>{LEGAL_META.contactEmail}</Text>
         </Text>
       </ScreenScroll>
@@ -88,6 +96,10 @@ const s = StyleSheet.create({
     color: palette.inkMuted,
     marginTop: spacing.md,
     marginHorizontal: 20,
+  },
+  notice: {
+    marginTop: spacing.md,
+    marginHorizontal: spacing.lg,
   },
   tabs: {
     marginTop: spacing.md,

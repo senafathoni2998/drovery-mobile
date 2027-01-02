@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { referralApi, type Referrals } from '@/features/referrals/services/referralApi';
+import { t } from '@/i18n';
 
 export function useReferrals() {
   const [data, setData] = useState<Referrals | null>(null);
@@ -13,7 +14,7 @@ export function useReferrals() {
       const result = await referralApi.getReferrals();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load referrals');
+      setError(err instanceof Error ? err.message : t('Failed to load referrals'));
     } finally {
       setLoading(false);
     }

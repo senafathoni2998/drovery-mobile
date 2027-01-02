@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { passwordApi } from "@/features/auth/services/passwordApi";
 import { reasonOf } from "@/hooks/useLoaded";
+import { t } from "@/i18n";
 import { ApiError } from "@/services/api/apiClient";
 import { saveTokens } from "@/services/api/tokenStorage";
 import { registerForPushNotifications } from "@/services/notifications/push";
@@ -34,10 +35,10 @@ export function ChangePasswordScreen() {
   const problemAt = (at: Problem["at"]) => (problem?.at === at ? problem.says : null);
 
   const handleSubmit = async () => {
-    if (!current) return setProblem({ at: "current", says: "Enter the password that you log in with now" });
-    if (next.length < 6) return setProblem({ at: "next", says: "At least 6 characters" });
+    if (!current) return setProblem({ at: "current", says: t("Enter the password that you log in with now") });
+    if (next.length < 6) return setProblem({ at: "next", says: t("At least 6 characters") });
     if (next === current) {
-      return setProblem({ at: "next", says: "This is the password that you have already" });
+      return setProblem({ at: "next", says: t("This is the password that you have already") });
     }
 
     setSaving(true);
@@ -46,7 +47,7 @@ export function ChangePasswordScreen() {
       await saveTokens(tokens.accessToken, tokens.refreshToken);
       // The server forgot every phone of this account, this one too.
       void registerForPushNotifications();
-      Alert.alert("Your password is changed", "Other phones with this account have to log in again.");
+      Alert.alert(t("Your password is changed"), t("Other phones with this account have to log in again."));
       router.back();
     } catch (failure) {
       const isWrong = failure instanceof ApiError && failure.code === "WRONG_PASSWORD";
@@ -58,19 +59,19 @@ export function ChangePasswordScreen() {
 
   return (
     <KeyboardSpace style={styles.root}>
-      <ScreenHeader title="Change password" />
+      <ScreenHeader title={t("Change password")} />
       <ScreenScroll>
         <Card style={styles.card}>
           <PasswordField
-            label="Current password"
+            label={t("Current password")}
             value={current}
             onChangeText={type(setCurrent)}
             error={problemAt("current")}
             editable={!saving}
           />
           <PasswordField
-            label="New password"
-            hint="At least 6 characters"
+            label={t("New password")}
+            hint={t("At least 6 characters")}
             value={next}
             onChangeText={type(setNext)}
             error={problemAt("next")}
@@ -80,7 +81,7 @@ export function ChangePasswordScreen() {
         </Card>
       </ScreenScroll>
       <BottomBar>
-        <Button label="Change password" onPress={handleSubmit} loading={saving} style={styles.action} />
+        <Button label={t("Change password")} onPress={handleSubmit} loading={saving} style={styles.action} />
       </BottomBar>
     </KeyboardSpace>
   );

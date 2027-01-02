@@ -6,6 +6,8 @@ export interface AuthTokens {
 }
 
 export interface ApiUser {
+  /** What the server writes to them in: notifications and mails. */
+  locale?: string;
   id: string;
   email: string;
   name: string;

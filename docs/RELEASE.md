@@ -95,37 +95,46 @@ Google will not accept an API upload for an app that has never been uploaded man
    data safety (use `store/listing/data-safety.md`), and the privacy policy URL above.
 5. Store listing: copy from `store/listing/`, upload `store/icon-512.png`,
    `store/feature-graphic.png`, and the six screenshots in `store/screenshots/`.
+   Then **Manage translations → Indonesian**, with the texts of `store/listing/id/`
+   and the pictures of `store/screenshots/id/`.
 
    The screenshots are committed and ready. To re-capture them after a UI change you
    need a booted emulator, ImageMagick (its `identify` verifies each capture), and a
-   person tapping through the app, followed by a compositing step — six steps, in
-   this order:
+   person tapping through the app, followed by a compositing step:
    ```bash
    ./scripts/capture-screenshots.sh boot       # 1. boot an emulator at 1080x1920
    ./scripts/capture-screenshots.sh install    # 2. build + install the release APK
 
-   # 3. Sign in (demo@drovery.com / demo123), navigate to each of the six
-   #    screens by hand, and capture it. These are RAW frames — they land in
-   #    store/screenshots/raw/, an intermediate, gitignored directory, NOT the
-   #    files you upload to Play.
-   ./scripts/capture-screenshots.sh shot 01    # repeat for 01..06 -> raw/01.png .. raw/06.png
+   # 3. Sign in, go to each of the six screens by hand, and capture it. These are
+   #    RAW frames. They land in store/screenshots/raw/, which is not in git, and
+   #    they are NOT the files you upload to Play.
+   ./scripts/capture-screenshots.sh shot 01    # 01..06 -> raw/01.png .. raw/06.png
 
-   ./scripts/capture-screenshots.sh list       # 4. confirm all six raw frames were captured
+   # 4. Profile -> Language -> Bahasa Indonesia, and the same six once more.
+   ./scripts/capture-screenshots.sh shot id/01 # -> raw/id/01.png .. raw/id/06.png
 
-   npm run assets                              # 5. composite: reads store/screenshots/raw/NN.png +
-                                                #    store/listing/screenshot-captions.txt, writes the
-                                                #    captioned 1080x1920 files to store/screenshots/NN.png
-                                                #    -- THESE are the files you upload to Play.
+   ./scripts/capture-screenshots.sh list       # 5. confirm that all twelve are there
 
-   identify -format '%f %wx%h\n' store/screenshots/0*.png   # 6. verify all six are exactly 1080x1920
+   npm run assets                              # 6. composite: puts each frame under its caption
+                                                #    and writes store/screenshots/NN.png and
+                                                #    store/screenshots/id/NN.png, 1080x1920.
+                                                #    THESE are the files you upload to Play.
    ```
-   Captions live in `store/listing/screenshot-captions.txt` and are read at
-   compositing time, so wording can be changed without re-shooting. Upload the
-   composited `store/screenshots/01.png` … `06.png` — not the `raw/` frames.
 
-   Six rather than eight: the QR handoff and proof-of-delivery screens only exist
-   while a delivery sits in `AWAITING_HANDOFF` or `DELIVERED`. Play requires a
-   minimum of two.
+   | | Screen |
+   |---|---|
+   | 01 | Home, with a drone on its way |
+   | 02 | Price estimate, filled in |
+   | 03 | The details of a delivery in transit |
+   | 04 | The same, scrolled to the card for the receiver |
+   | 05 | Orders, the current ones |
+   | 06 | Recurring deliveries |
+
+   The captions live in `screenshot-captions.txt` next to the texts of each language,
+   and are read at compositing time, so wording can change without re-shooting.
+
+   None of the six shows the map, because that needs a build with a Google Maps key. To
+   add one, capture it as `07` and give it a line in both caption files.
 6. **Release → Testing → Internal testing → Create new release.** Upload the `.aab`.
 7. When prompted, **accept Play App Signing.** This is what makes the upload key
    recoverable.

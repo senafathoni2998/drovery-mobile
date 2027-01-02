@@ -12,6 +12,7 @@ import {
   Text,
 } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
+import { localeTag, t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { useNotifications } from "../../hooks/useNotifications";
 import { notificationRoute } from "../../notificationRoute";
@@ -20,13 +21,13 @@ import type { ApiNotification } from "@/services/api/types";
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return t("Just now");
+  if (mins < 60) return t("{n} min ago", { n: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return t("{n}h ago", { n: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days} day${days !== 1 ? "s" : ""} ago`;
-  return new Date(dateStr).toLocaleDateString();
+  if (days < 7) return days === 1 ? t("1 day ago") : t("{n} days ago", { n: days });
+  return new Date(dateStr).toLocaleDateString(localeTag());
 }
 
 function NotificationItem({
@@ -46,7 +47,7 @@ function NotificationItem({
       accessibilityLabel={
         item.read
           ? undefined
-          : `Unread. ${item.title}. ${item.body}. ${timeAgo(item.createdAt)}`
+          : `${t("Unread")}. ${item.title}. ${item.body}. ${timeAgo(item.createdAt)}`
       }
       style={[styles.row, !first && styles.rowDivider, !item.read && styles.rowUnread]}
       onPress={() => onPress(item)}
@@ -104,14 +105,14 @@ export function NotificationScreen() {
   return (
     <View style={styles.root}>
       <ScreenHeader
-        title="Notifications"
+        title={t("Notifications")}
         onBack={() => router.back()}
         right={
           unreadCount > 0 ? (
             <Button
               variant="text"
               size="sm"
-              label="Read all"
+              label={t("Read all")}
               color={palette.greenDark}
               onPress={markAllAsRead}
             />
@@ -121,7 +122,7 @@ export function NotificationScreen() {
 
       {error ? (
         <LoadProblem
-          what="your notifications"
+          what={t("your notifications")}
           reason={error}
           isStale={!!data}
           onRetry={refetch}
@@ -133,7 +134,7 @@ export function NotificationScreen() {
           <ActivityIndicator
             size="large"
             color={colors.primary.DEFAULT}
-            accessibilityLabel="Loading notifications"
+            accessibilityLabel={t("Loading notifications")}
             style={styles.spinner}
           />
         )
@@ -141,16 +142,18 @@ export function NotificationScreen() {
         <Animated.View entering={FadeInDown.delay(200).duration(500)}>
           <EmptyState
             icon="notifications-off-outline"
-            title="No notifications yet"
-            message="You'll see delivery updates and alerts here"
+            title={t("No notifications yet")}
+            message={t("You'll see delivery updates and alerts here")}
           />
         </Animated.View>
       ) : (
         <ScreenScroll testID="notifications-scroll">
           <Text accessibilityRole="summary" style={styles.summary}>
             {unreadCount > 0
-              ? `${unreadCount} unread notification${unreadCount !== 1 ? "s" : ""}`
-              : "You're all caught up"}
+              ? unreadCount === 1
+                ? t("1 unread notification")
+                : t("{count} unread notifications", { count: unreadCount })
+              : t("You're all caught up")}
           </Text>
           <Animated.View
             entering={FadeInDown.delay(200).duration(500)}

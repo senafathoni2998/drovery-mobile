@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Animated, Button, MenuRow, Sheet, Text, renderIcon } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, radius, textStyles } from "@/styles/common";
 import type { QuickAction, QuickActionKey } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";
@@ -40,7 +41,7 @@ export function QuickActions({ actions }: QuickActionsProps) {
   return (
     <>
       <Animated.View entering={FadeInDown.delay(100).duration(500).springify()}>
-        <SectionHeader title="Quick actions" />
+        <SectionHeader title={t("Quick actions")} />
         <View style={styles.grid}>
           {actions.map((action, index) => {
             // The first action is the main one: a green tile; the rest sit on mint.
@@ -71,28 +72,28 @@ export function QuickActions({ actions }: QuickActionsProps) {
       <Sheet
         visible={packageModalVisible}
         onClose={() => setPackageModalVisible(false)}
-        title="Package workflow"
+        title={t("Package workflow")}
       >
-        <Text style={styles.sheetSubtitle}>Choose the workflow for your package</Text>
+        <Text style={styles.sheetSubtitle}>{t("Choose the workflow for your package")}</Text>
 
         <View style={styles.options}>
           <MenuRow
             first
             icon="arrow-up-circle-outline"
-            title="Load package"
-            subtitle="Load your package into the drone"
+            title={t("Load package")}
+            subtitle={t("Load your package into the drone")}
             onPress={() => handleWorkflow("load_package")}
           />
           <MenuRow
             icon="arrow-down-circle-outline"
-            title="Unload package"
-            subtitle="Collect your package from the drone"
+            title={t("Unload package")}
+            subtitle={t("Collect your package from the drone")}
             onPress={() => handleWorkflow("unload_package")}
           />
         </View>
 
         <Button
-          label="Cancel"
+          label={t("Cancel")}
           variant="secondary"
           size="md"
           onPress={() => setPackageModalVisible(false)}

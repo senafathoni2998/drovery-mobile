@@ -6,7 +6,7 @@ export const profileApi = {
     return api.get<ApiUser>('/users/me');
   },
 
-  updateMe(data: { name?: string; phone?: string; address?: string; bio?: string }) {
+  updateMe(data: { name?: string; phone?: string; address?: string; bio?: string; locale?: string }) {
     return api.patch<ApiUser>('/users/me', data);
   },
 

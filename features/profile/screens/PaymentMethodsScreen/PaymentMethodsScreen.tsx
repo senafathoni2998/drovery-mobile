@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, radius, spacing } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import React from "react";
@@ -42,7 +43,7 @@ const NETWORK_LABEL: Record<CardNetwork, string> = {
   visa: "Visa",
   mastercard: "Mastercard",
   amex: "Amex",
-  other: "Card",
+  get other() { return t("Card"); },
 };
 
 /** Whether a card is past its last month. `expiry` is "MM/YY". */
@@ -72,21 +73,21 @@ export function PaymentMethodsScreen() {
     try {
       await setDefault(id);
     } catch {
-      Alert.alert("Error", "Failed to set default card");
+      Alert.alert(t("Error"), t("Failed to set default card"));
     }
   };
 
   const handleDelete = (id: string) => {
-    Alert.alert("Remove Card", "Are you sure you want to remove this card?", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("Remove Card"), t("Are you sure you want to remove this card?"), [
+      { text: t("Cancel"), style: "cancel" },
       {
-        text: "Remove",
+        text: t("Remove"),
         style: "destructive",
         onPress: async () => {
           try {
             await remove(id);
           } catch {
-            Alert.alert("Error", "Failed to remove card");
+            Alert.alert(t("Error"), t("Failed to remove card"));
           }
         },
       },
@@ -95,7 +96,7 @@ export function PaymentMethodsScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Payment methods" />
+      <ScreenHeader title={t("Payment methods")} />
 
       <ScrollView
         testID="payment-methods-scroll"
@@ -105,7 +106,7 @@ export function PaymentMethodsScreen() {
         {/* ── Cards ── */}
         {error ? (
           <LoadProblem
-            what="your cards"
+            what={t("your cards")}
             reason={error}
             isStale={methods.length > 0}
             onRetry={refetch}
@@ -116,18 +117,18 @@ export function PaymentMethodsScreen() {
             <ActivityIndicator
               size="large"
               color={colors.primary.DEFAULT}
-              accessibilityLabel="Loading cards"
+              accessibilityLabel={t("Loading cards")}
               style={s.spinner}
             />
           ) : error ? null : (
             <Animated.View entering={FadeInDown.duration(400)}>
               <EmptyState
                 icon={({ color, size }) => <MaterialIcons name="credit-card" color={color} size={size} />}
-                title="No cards added"
+                title={t("No cards added")}
                 message={
                   canAdd
-                    ? "Add a card to pay for your deliveries."
-                    : "Paying by card is not switched on yet. You can place orders without a card."
+                    ? t("Add a card to pay for your deliveries.")
+                    : t("Paying by card is not switched on yet. You can place orders without a card.")
                 }
               />
             </Animated.View>
@@ -177,24 +178,24 @@ function CardTile({
           <Text style={s.cardNetwork}>{NETWORK_LABEL[method.network]}</Text>
           {method.isDefault && (
             <View style={s.defaultBadge}>
-              <Text style={s.defaultBadgeText}>Default</Text>
+              <Text style={s.defaultBadgeText}>{t("Default")}</Text>
             </View>
           )}
         </View>
-        <Text style={s.cardNumber} accessibilityLabel={`Card ending in ${method.last4}`}>
+        <Text style={s.cardNumber} accessibilityLabel={t("Card ending in {digits}", { digits: method.last4 })}>
           •••• •••• •••• {method.last4}
         </Text>
         <View style={s.cardBottom}>
           <View style={s.cardHolderColumn}>
-            <Text style={s.cardMeta}>Cardholder</Text>
+            <Text style={s.cardMeta}>{t("Cardholder")}</Text>
             <Text style={s.cardMetaValue} numberOfLines={1}>
               {method.holderName}
             </Text>
           </View>
           <View>
-            <Text style={s.cardMeta}>Expires</Text>
+            <Text style={s.cardMeta}>{t("Expires")}</Text>
             <Text style={s.cardMetaValue}>
-              {hasExpired(method.expiry) ? `${method.expiry}, expired` : method.expiry}
+              {hasExpired(method.expiry) ? t("{date}, expired", { date: method.expiry }) : method.expiry}
             </Text>
           </View>
         </View>
@@ -205,7 +206,7 @@ function CardTile({
           <Button
             variant="text"
             size="sm"
-            label="Set as default"
+            label={t("Set as default")}
             color={palette.greenDark}
             onPress={onSetDefault}
             style={s.actionLink}
@@ -215,7 +216,7 @@ function CardTile({
           variant="text"
           size="sm"
           danger
-          label="Remove"
+          label={t("Remove")}
           icon="trash-outline"
           onPress={onDelete}
           style={[s.actionLink, s.removeLink]}

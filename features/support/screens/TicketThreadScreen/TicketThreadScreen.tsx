@@ -1,3 +1,4 @@
+import { localeTag, t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -30,9 +31,9 @@ import { ticketsApi, type Message } from "@/features/support/services/ticketsApi
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString(localeTag(), { hour: "2-digit", minute: "2-digit" });
   if (d.toDateString() === new Date().toDateString()) return time;
-  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
+  return `${d.toLocaleDateString(localeTag(), { day: "numeric", month: "short" })}, ${time}`;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -44,7 +45,7 @@ export function TicketThreadScreen() {
   const { messages, isKnown, hasMore, loading, loadingEarlier, error, refetch, loadEarlier, send } =
     useTicketThread(ticketId ?? "");
 
-  const [draft, setDraft] = useState(ticketId || !about ? "" : `About delivery ${about}: `);
+  const [draft, setDraft] = useState(ticketId || !about ? "" : `${t("About delivery {id}:", { id: about })} `);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -77,7 +78,7 @@ export function TicketThreadScreen() {
     } catch (reason) {
       // Back in the field, to send it again.
       setDraft((typed) => [trimmed, typed].filter(Boolean).join("\n"));
-      setProblem(`Your message was not sent. ${reason instanceof Error ? reason.message : ""}`.trim());
+      setProblem(t("Your message was not sent. {reason}", { reason: reason instanceof Error ? reason.message : "" }).trim());
     } finally {
       setSending(false);
     }
@@ -88,14 +89,14 @@ export function TicketThreadScreen() {
   return (
     <KeyboardSpace style={s.flex}>
       <View style={s.root}>
-        <ScreenHeader title="Conversation" onBack={() => router.back()} />
+        <ScreenHeader title={t("Conversation")} onBack={() => router.back()} />
 
         {!ticketId ? (
           <View style={s.flex}>
             <EmptyState
               icon="chatbubble-outline"
-              title="How can we help?"
-              message="Write to us below. The answer comes here, and as a notification."
+              title={t("How can we help?")}
+              message={t("Write to us below. The answer comes here, and as a notification.")}
             />
           </View>
         ) : loading ? (
@@ -104,8 +105,8 @@ export function TicketThreadScreen() {
           </View>
         ) : !isKnown ? (
           <LoadProblem
-            what="your messages"
-            reason={error ?? "Conversation not found"}
+            what={t("your messages")}
+            reason={error ?? t("Conversation not found")}
             onRetry={refetch}
             style={s.flex}
           />
@@ -125,7 +126,7 @@ export function TicketThreadScreen() {
           >
             {hasMore ? (
               <Button
-                label="Load earlier messages"
+                label={t("Load earlier messages")}
                 variant="text"
                 size="sm"
                 loading={loadingEarlier}
@@ -136,8 +137,8 @@ export function TicketThreadScreen() {
               <Animated.View entering={FadeInDown.duration(400)}>
                 <EmptyState
                   icon="chatbubble-outline"
-                  title="No messages yet"
-                  message="Send a message to start the conversation."
+                  title={t("No messages yet")}
+                  message={t("Send a message to start the conversation.")}
                 />
               </Animated.View>
             ) : (
@@ -149,7 +150,7 @@ export function TicketThreadScreen() {
         {problem ? <InlineError style={s.notice} message={problem} /> : null}
         {error && isKnown ? (
           <LoadProblem
-            what="your messages"
+            what={t("your messages")}
             reason={error}
             isStale
             onRetry={refetch}
@@ -160,8 +161,8 @@ export function TicketThreadScreen() {
         {/* ── Composer ── */}
         <BottomBar testID="thread-composer" style={s.composer}>
           <TextField
-            accessibilityLabel="Message"
-            placeholder="Type a message..."
+            accessibilityLabel={t("Message")}
+            placeholder={t("Type a message...")}
             value={draft}
             onChangeText={setDraft}
             maxLength={2000}
@@ -173,7 +174,7 @@ export function TicketThreadScreen() {
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Send message"
+            accessibilityLabel={t("Send message")}
             accessibilityState={{ disabled: !canSend }}
             style={[s.sendButton, !canSend && s.sendButtonDisabled]}
             onPress={handleSend}

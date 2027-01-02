@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, DroneIcon, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { palette, textStyles } from "@/styles/common";
 import type { Step, StepState } from "../DeliveryDetailScreen.types";
 
@@ -17,9 +18,9 @@ interface StepItemProps {
 }
 
 const STATE_WORD: Record<StepState, string> = {
-  done: "done",
-  current: "current step",
-  upcoming: "to come",
+  get done() { return t("done"); },
+  get current() { return t("current step"); },
+  get upcoming() { return t("to come"); },
 };
 
 /**

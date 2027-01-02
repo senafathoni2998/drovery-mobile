@@ -21,6 +21,7 @@ import {
   type default as MapView,
 } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { t } from "@/i18n";
 import {
   colors,
   commonStyles,
@@ -85,7 +86,7 @@ export function TrackOnMapScreen() {
 
   const DELIVERY_INFO = {
     id: apiDelivery?.trackingId ?? "",
-    status: apiDelivery ? meta.label : "Loading",
+    status: apiDelivery ? meta.label : t("Loading"),
     from: apiDelivery?.fromAddress ?? "",
     to: apiDelivery?.toAddress ?? "",
     when: apiDelivery ? deliveryTime(apiDelivery) : null,
@@ -141,12 +142,12 @@ export function TrackOnMapScreen() {
           ) : null}
 
           {pickup ? (
-            <Marker coordinate={pickup} title="Pickup" description={DELIVERY_INFO.from}>
+            <Marker coordinate={pickup} title={t("Pickup")} description={DELIVERY_INFO.from}>
               <View style={styles.pickupMarker} />
             </Marker>
           ) : null}
           {dropoff ? (
-            <Marker coordinate={dropoff} title="Drop-off" description={DELIVERY_INFO.to}>
+            <Marker coordinate={dropoff} title={t("Drop-off")} description={DELIVERY_INFO.to}>
               <MaterialIcons name="location-on" size={40} color={palette.orange} />
             </Marker>
           ) : null}
@@ -159,20 +160,20 @@ export function TrackOnMapScreen() {
         <View style={styles.roundButton}>
           <HeaderIconButton
             icon="arrow-back"
-            label="Go back"
+            label={t("Go back")}
             color={palette.ink}
             onPress={() => router.back()}
           />
         </View>
         <View style={styles.titlePill}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-            Track on map
+            {t("Track on map")}
           </Text>
         </View>
         <View style={[styles.roundButton, styles.recenter]}>
           <HeaderIconButton
             icon="locate-outline"
-            label="Recenter map"
+            label={t("Recenter map")}
             color={palette.ink}
             onPress={handleFitRoute}
           />
@@ -191,7 +192,7 @@ export function TrackOnMapScreen() {
 
         {error ? (
           <LoadProblem
-            what="this delivery"
+            what={t("this delivery")}
             reason={error}
             isStale={!!apiDelivery}
             onRetry={refetch}
@@ -208,7 +209,7 @@ export function TrackOnMapScreen() {
           )}
           {isLive ? (
             <View style={styles.livePill}>
-              <Text style={styles.liveText}>Live</Text>
+              <Text style={styles.liveText}>{t("Live")}</Text>
             </View>
           ) : null}
           <Text style={styles.idText}>ID {DELIVERY_INFO.id}</Text>
@@ -217,11 +218,11 @@ export function TrackOnMapScreen() {
         {/* Arrival and receiver */}
         <View style={styles.facts}>
           <View style={styles.fact}>
-            <Text style={styles.factLabel}>{DELIVERY_INFO.when?.label ?? "Arrives by"}</Text>
+            <Text style={styles.factLabel}>{DELIVERY_INFO.when?.label ?? t("Arrives by")}</Text>
             <Text style={styles.arrival}>{DELIVERY_INFO.when?.time ?? "—"}</Text>
           </View>
           <View style={styles.fact}>
-            <Text style={styles.factLabel}>Receiver</Text>
+            <Text style={styles.factLabel}>{t("Receiver")}</Text>
             <Text style={styles.receiver}>{apiDelivery?.receiver ?? ""}</Text>
           </View>
         </View>
@@ -238,20 +239,20 @@ export function TrackOnMapScreen() {
         <View style={styles.tiles}>
           <InfoCell
             style={dronePosition ? styles.tileStatus : styles.tileAlone}
-            label="Drone status"
+            label={t("Drone status")}
             value={DELIVERY_INFO.droneStatus}
           />
           {dronePosition ? (
             <InfoCell
               style={styles.tilePosition}
-              label="Drone position"
+              label={t("Drone position")}
               value={dronePosition}
             />
           ) : null}
         </View>
 
         <Button
-          label={apiDelivery?.status === "AWAITING_HANDOFF" ? "Enter code" : "View details"}
+          label={apiDelivery?.status === "AWAITING_HANDOFF" ? t("Enter code") : t("View details")}
           style={styles.details}
           onPress={() =>
             router.dismissTo({

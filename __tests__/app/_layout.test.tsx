@@ -34,6 +34,10 @@ jest.mock('@/contexts/AuthContext', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
   useAuth: () => mockAuth,
 }));
+jest.mock('@/contexts/LanguageContext', () => ({
+  LanguageProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/features/profile/components/LanguageSync', () => ({ LanguageSync: () => null }));
 jest.mock('@/features/notifications/PushRegistrar', () => ({ PushRegistrar: () => null }));
 jest.mock('@/services/notifications/push', () => ({ onNotificationTap: jest.fn(() => jest.fn()) }));
 

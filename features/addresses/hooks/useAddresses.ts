@@ -5,6 +5,7 @@ import {
   type SavedAddress,
   type UpdateSavedAddressInput,
 } from '@/features/addresses/services/addressApi';
+import { t } from '@/i18n';
 
 export function useAddresses() {
   const [data, setData] = useState<SavedAddress[]>([]);
@@ -18,7 +19,7 @@ export function useAddresses() {
       const result = await addressApi.list();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load addresses');
+      setError(err instanceof Error ? err.message : t('Failed to load addresses'));
     } finally {
       setLoading(false);
     }

@@ -2,6 +2,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import React, { type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { type MapViewProps } from 'react-native-maps';
+import { t } from '@/i18n';
 import { colors, textStyles } from '@/styles/common';
 import { Text } from './Text';
 
@@ -19,7 +20,7 @@ export function AppMap({ ref, ...props }: MapViewProps & { ref?: Ref<MapView> })
   if (canDraw()) return <MapView ref={ref} {...props} />;
   return (
     <View style={[styles.none, props.style]}>
-      <Text style={styles.text}>There is no map in this build of the app.</Text>
+      <Text style={styles.text}>{t('There is no map in this build of the app.')}</Text>
     </View>
   );
 }

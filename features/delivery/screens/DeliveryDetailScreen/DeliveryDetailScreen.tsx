@@ -14,6 +14,7 @@ import {
   ScreenScroll,
   Text,
 } from "@/components/ui";
+import { localeTag, t } from "@/i18n";
 import { colors, commonStyles, palette, radius, textStyles } from "@/styles/common";
 import {
   failureReasonMessage,
@@ -51,23 +52,23 @@ export function DeliveryDetailScreen() {
   const handleCancel = () => {
     if (!apiDelivery) return;
     Alert.alert(
-      "Cancel delivery?",
-      "This will cancel the delivery and recall the drone. This cannot be undone.",
+      t("Cancel delivery?"),
+      t("This will cancel the delivery and recall the drone. This cannot be undone."),
       [
-        { text: "Keep delivery", style: "cancel" },
+        { text: t("Keep delivery"), style: "cancel" },
         {
-          text: "Cancel delivery",
+          text: t("Cancel delivery"),
           style: "destructive",
           onPress: async () => {
             try {
               setCanceling(true);
               await deliveryApi.cancel(apiDelivery.id);
               await refetch();
-              Alert.alert("Delivery canceled", "Your delivery has been canceled.");
+              Alert.alert(t("Delivery canceled"), t("Your delivery has been canceled."));
             } catch (err) {
               Alert.alert(
-                "Couldn't cancel",
-                err instanceof Error ? err.message : "Please try again.",
+                t("Couldn't cancel"),
+                err instanceof Error ? err.message : t("Please try again."),
               );
             } finally {
               setCanceling(false);
@@ -84,13 +85,13 @@ export function DeliveryDetailScreen() {
         status: statusMeta(apiDelivery.status).label,
         from: apiDelivery.fromAddress,
         to: apiDelivery.toAddress,
-        sender: "You",
+        sender: t("You"),
         receiver: apiDelivery.receiver,
         pickupAt: formatPickup(apiDelivery),
         pkg: {
           name: apiDelivery.packages,
           size: apiDelivery.packageSize,
-          weight: `${apiDelivery.packageWeight} kg`,
+          weight: t("{weight} kg", { weight: apiDelivery.packageWeight }),
         },
       }
     : {
@@ -115,7 +116,7 @@ export function DeliveryDetailScreen() {
   const money = apiDelivery ? deliveryMoney(apiDelivery) : null;
   const offTrackNote = [
     canceled
-      ? "This delivery is not going ahead."
+      ? t("This delivery is not going ahead.")
       : failureReasonMessage(apiDelivery?.failureReason),
     money?.note,
   ]
@@ -131,7 +132,7 @@ export function DeliveryDetailScreen() {
   if (loading && apiDelivery?.id !== params.id) {
     return (
       <View style={commonStyles.container}>
-        <ScreenHeader title="Delivery detail" />
+        <ScreenHeader title={t("Delivery detail")} />
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
         </View>
@@ -143,10 +144,10 @@ export function DeliveryDetailScreen() {
   if (!apiDelivery || !money) {
     return (
       <View style={commonStyles.container}>
-        <ScreenHeader title="Delivery detail" />
+        <ScreenHeader title={t("Delivery detail")} />
         <LoadProblem
-          what="this delivery"
-          reason={error ?? "Delivery not found"}
+          what={t("this delivery")}
+          reason={error ?? t("Delivery not found")}
           onRetry={refetch}
           style={styles.problem}
         />
@@ -171,12 +172,12 @@ export function DeliveryDetailScreen() {
 
   return (
     <KeyboardSpace style={commonStyles.container}>
-      <ScreenHeader title="Delivery detail" />
+      <ScreenHeader title={t("Delivery detail")} />
       <ScreenScroll
         testID="delivery-detail-scroll"
         contentContainerStyle={commonStyles.screenContent}
       >
-        {error ? <LoadProblem what="this delivery" reason={error} isStale onRetry={refetch} /> : null}
+        {error ? <LoadProblem what={t("this delivery")} reason={error} isStale onRetry={refetch} /> : null}
 
         {/* Summary: status, package and when it arrives */}
         <View testID="delivery-hero" style={[styles.hero, ended && styles.heroEnded]}>
@@ -202,7 +203,7 @@ export function DeliveryDetailScreen() {
                 </View>
               ) : null}
               <Button
-                label="Track on map"
+                label={t("Track on map")}
                 variant="onPrimary"
                 size="sm"
                 icon="map-outline"
@@ -257,7 +258,7 @@ export function DeliveryDetailScreen() {
         {canceled || meta?.kind === "failed" ? null : (
           <Card>
             <Text accessibilityRole="header" style={styles.cardTitle}>
-              Status
+              {t("Status")}
             </Text>
             {deliverySteps(delivery.pickupAt).map((step, index, steps) => {
               // On an exception (returning/failed/returned) NO step is "current":
@@ -299,32 +300,32 @@ export function DeliveryDetailScreen() {
         {/* Details */}
         <Card style={styles.detailsCard}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
-            Details
+            {t("Details")}
           </Text>
           <RouteBlock from={delivery.from} to={delivery.to} />
           <View style={styles.rows}>
-            <DetailRow first label="Sender" value={delivery.sender} />
-            <DetailRow label="Receiver" value={delivery.receiver} />
+            <DetailRow first label={t("Sender")} value={delivery.sender} />
+            <DetailRow label={t("Receiver")} value={delivery.receiver} />
             {apiDelivery.receiverPhone ? (
-              <DetailRow label="Receiver's phone" value={apiDelivery.receiverPhone} />
+              <DetailRow label={t("Receiver's phone")} value={apiDelivery.receiverPhone} />
             ) : null}
-            <DetailRow label="Pickup date" value={delivery.pickupAt} />
+            <DetailRow label={t("Pickup date")} value={delivery.pickupAt} />
             {arrival ? (
-              <DetailRow label="Estimated date" value={formatMoment(arrival)} />
+              <DetailRow label={t("Estimated date")} value={formatMoment(arrival)} />
             ) : null}
             <DetailRow
-              label="Package"
+              label={t("Package")}
               value={
                 <>
                   <Text style={styles.rowValue}>{delivery.pkg.name}</Text>
                   <Text style={styles.rowSubValue}>
-                    {`${delivery.pkg.size}, ${delivery.pkg.weight}`}
+                    {`${t(delivery.pkg.size)}, ${delivery.pkg.weight}`}
                   </Text>
                 </>
               }
             />
             <DetailRow
-              label="Payment"
+              label={t("Payment")}
               value={
                 <View style={styles.paymentValue}>
                   <Chip label={money.label} tone={money.tone} />
@@ -333,10 +334,10 @@ export function DeliveryDetailScreen() {
               }
             />
             {money.credits > 0 ? (
-              <DetailRow label="Paid with credits" value={formatCurrency(money.credits)} />
+              <DetailRow label={t("Paid with credits")} value={formatCurrency(money.credits)} />
             ) : null}
             {money.returned > 0 ? (
-              <DetailRow label="Back in your wallet" value={formatCurrency(money.returned)} />
+              <DetailRow label={t("Back in your wallet")} value={formatCurrency(money.returned)} />
             ) : null}
           </View>
         </Card>
@@ -345,7 +346,7 @@ export function DeliveryDetailScreen() {
         {proof && (
           <Card style={styles.proofCard}>
             <Text accessibilityRole="header" style={styles.cardTitle}>
-              Proof of Delivery
+              {t("Proof of Delivery")}
             </Text>
             {proof.photoUrl && (
               <Image
@@ -353,19 +354,21 @@ export function DeliveryDetailScreen() {
                 style={styles.proofPhoto}
                 contentFit="cover"
                 transition={200}
-                accessibilityLabel="Delivery photo"
+                accessibilityLabel={t("Delivery photo")}
               />
             )}
             <View style={styles.proofMetaRow}>
               <MaterialIcons name="schedule" size={16} color={palette.inkMuted} />
               <Text style={styles.proofMetaText}>
-                Delivered {new Date(proof.capturedAt).toLocaleString()}
+                {t("Delivered {date}", { date: new Date(proof.capturedAt).toLocaleString(localeTag()) })}
               </Text>
             </View>
             {!!proof.recipientName && (
               <View style={styles.proofMetaRow}>
                 <MaterialIcons name="person" size={16} color={palette.inkMuted} />
-                <Text style={styles.proofMetaText}>Received by {proof.recipientName}</Text>
+                <Text style={styles.proofMetaText}>
+                  {t("Received by {name}", { name: proof.recipientName ?? "" })}
+                </Text>
               </View>
             )}
             {proof.lat != null && proof.lng != null && (
@@ -382,11 +385,11 @@ export function DeliveryDetailScreen() {
             {!proof.photoUrl && (
               <View style={styles.proofMetaRow}>
                 <MaterialIcons name="no-photography" size={16} color={palette.inkMuted} />
-                <Text style={styles.proofMetaText}>No photo yet</Text>
+                <Text style={styles.proofMetaText}>{t("No photo yet")}</Text>
               </View>
             )}
             <Button
-              label="Take delivery photo"
+              label={t("Take delivery photo")}
               variant="secondary"
               size="sm"
               icon="camera-outline"
@@ -411,7 +414,7 @@ export function DeliveryDetailScreen() {
         {/* Cancel delivery (only while pending/confirmed) */}
         {canCancel && (
           <Button
-            label="Cancel delivery"
+            label={t("Cancel delivery")}
             variant="secondary"
             danger
             icon="close-circle-outline"

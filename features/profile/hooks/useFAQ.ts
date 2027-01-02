@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supportApi } from '@/features/profile/services/supportApi';
+import { t } from '@/i18n';
 import type { ApiFaq } from '@/services/api/types';
 
 export function useFAQ() {
@@ -14,7 +15,7 @@ export function useFAQ() {
       const result = await supportApi.getFAQ();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load FAQ');
+      setError(err instanceof Error ? err.message : t('Failed to load FAQ'));
     } finally {
       setLoading(false);
     }

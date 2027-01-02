@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-nat
 import { Ionicons } from "@expo/vector-icons";
 import { FadeIn } from "react-native-reanimated";
 import { Animated, Button, Card, Notice, Text, TextField } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import { useRating } from "@/features/delivery/hooks/useRating";
 
@@ -20,11 +21,11 @@ const STAR_EMPTY = palette.outline;
 const MAX_COMMENT = 1000;
 
 const RATING_LABEL: Record<number, string> = {
-  1: "Poor",
-  2: "Fair",
-  3: "Good",
-  4: "Great",
-  5: "Excellent",
+  get 1() { return t("Poor"); },
+  get 2() { return t("Fair"); },
+  get 3() { return t("Good"); },
+  get 4() { return t("Great"); },
+  get 5() { return t("Excellent"); },
 };
 
 /**
@@ -47,7 +48,7 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
       });
       onRated?.();
     } catch {
-      Alert.alert("Couldn't submit", "Something went wrong. Please try again.");
+      Alert.alert(t("Couldn't submit"), t("Something went wrong. Please try again."));
     }
   };
 
@@ -65,12 +66,12 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
       <Animated.View entering={FadeIn.duration(300)}>
         <Card>
           <Text accessibilityRole="header" style={s.title}>
-            Your rating
+            {t("Your rating")}
           </Text>
 
           <View
             accessible
-            accessibilityLabel={`${rating.stars} out of 5 stars`}
+            accessibilityLabel={t("{stars} out of 5 stars", { stars: rating.stars })}
             style={s.starsRow}
           >
             {STARS.map((value) => (
@@ -92,7 +93,7 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
             </View>
           ) : null}
 
-          <Text style={s.thanks}>Thanks for your feedback!</Text>
+          <Text style={s.thanks}>{t("Thanks for your feedback!")}</Text>
         </Card>
       </Animated.View>
     );
@@ -103,10 +104,10 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
     <Animated.View entering={FadeIn.duration(300)}>
       <Card>
         <Text accessibilityRole="header" style={s.title}>
-          Rate your delivery
+          {t("Rate your delivery")}
         </Text>
         <Text style={s.helper}>
-          How was your experience? Tap a star to rate.
+          {t("How was your experience? Tap a star to rate.")}
         </Text>
 
         <View style={s.starsRow}>
@@ -116,7 +117,7 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
               onPress={() => setStars(value)}
               style={s.starButton}
               accessibilityRole="button"
-              accessibilityLabel={`Rate ${value} of 5`}
+              accessibilityLabel={t("Rate {stars} of 5", { stars: value })}
               accessibilityState={{ selected: value <= stars }}
             >
               <Ionicons
@@ -134,11 +135,11 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
           containerStyle={s.comment}
           value={comment}
           onChangeText={(v) => setComment(v.slice(0, MAX_COMMENT))}
-          placeholder="Add a comment (optional)"
+          placeholder={t("Add a comment (optional)")}
           multiline
           maxLength={MAX_COMMENT}
           editable={!submitting}
-          accessibilityLabel="Rating comment"
+          accessibilityLabel={t("Rating comment")}
         />
 
         {error ? (
@@ -148,7 +149,7 @@ export function RateDeliverySheet({ deliveryId, onRated }: RateDeliverySheetProp
         ) : null}
 
         <Button
-          label="Submit rating"
+          label={t("Submit rating")}
           onPress={handleSubmit}
           disabled={stars < 1}
           loading={submitting}

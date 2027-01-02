@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, PasswordField, TextField } from "@/components/ui";
 import { authStyles } from "../LoginScreen.styles";
+import { t } from "@/i18n";
 
 type FormErrors = {
   email?: string;
@@ -39,7 +40,7 @@ export function FormCard({
     <>
       <View style={authStyles.fields}>
         <TextField
-          label="Email"
+          label={t("Email")}
           placeholder="you@example.com"
           value={formData.email}
           error={errors.email}
@@ -50,8 +51,8 @@ export function FormCard({
           autoCorrect={false}
         />
         <PasswordField
-          label="Password"
-          placeholder="Your password"
+          label={t("Password")}
+          placeholder={t("Your password")}
           value={formData.password}
           error={errors.password}
           visible={showPassword}
@@ -62,10 +63,10 @@ export function FormCard({
       </View>
 
       <View style={styles.row}>
-        <Button variant="text" size="sm" label="Forgot password?" onPress={onForgotPassword} />
+        <Button variant="text" size="sm" label={t("Forgot password?")} onPress={onForgotPassword} />
       </View>
 
-      <Button label="Log in" onPress={onSubmit} loading={loading} style={styles.submit} />
+      <Button label={t("Log in")} onPress={onSubmit} loading={loading} style={styles.submit} />
     </>
   );
 }

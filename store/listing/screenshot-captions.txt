@@ -1,6 +1,6 @@
-01|Watch your drone fly, live
-02|Know the price before you confirm
-03|Pick pickup and drop-off on a map
-04|Every status, in real time
+01|Know when your drone arrives
+02|See the price before you order
+03|Follow every step
+04|Your receiver can follow along
 05|All your deliveries in one place
-06|Your account and order history
+06|Let a delivery repeat itself

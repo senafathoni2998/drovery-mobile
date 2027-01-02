@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { promoApi, type PromoPreview } from '@/features/promo/services/promoApi';
+import { t } from '@/i18n';
 
 // On-demand promo validation (NOT auto-fetch): a parent checkout input calls
 // `validate(code, orderTotal)` when the user taps "Apply".
@@ -11,7 +12,7 @@ export function usePromoValidate() {
   const validate = useCallback(async (code: string, orderTotal: number) => {
     const trimmed = code.trim();
     if (!trimmed) {
-      setError('Enter a promo code');
+      setError(t('Enter a promo code'));
       return null;
     }
     try {
@@ -23,7 +24,7 @@ export function usePromoValidate() {
     } catch (err) {
       // The endpoint returns valid:false for bad codes, so a thrown error here is
       // a transport/server problem rather than a rejected code.
-      setError(err instanceof Error ? err.message : 'Could not validate promo code');
+      setError(err instanceof Error ? err.message : t('Could not validate promo code'));
       setPreview(null);
       return null;
     } finally {

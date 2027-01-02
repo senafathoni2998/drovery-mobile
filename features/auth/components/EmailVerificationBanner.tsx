@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, Notice, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, spacing, textStyles } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
 import { verificationApi } from "@/features/auth/services/verificationApi";
@@ -37,11 +38,11 @@ export function EmailVerificationBanner() {
       icon={({ color, size }) => <MaterialIcons name="mark-email-unread" size={size} color={color} />}
       style={styles.banner}
     >
-      <Text style={styles.title}>Verify your email</Text>
+      <Text style={styles.title}>{t("Verify your email")}</Text>
       <Text style={styles.subtitle}>
         {resent
-          ? "Verification email sent — check your inbox."
-          : `Confirm ${user.email} to secure your account.`}
+          ? t("Verification email sent — check your inbox.")
+          : t("Confirm {email} to secure your account.", { email: user.email })}
       </Text>
       <View style={styles.actions}>
         <Button
@@ -49,7 +50,7 @@ export function EmailVerificationBanner() {
           size="sm"
           flush
           color={colors.warning}
-          label="Verify now"
+          label={t("Verify now")}
           onPress={() => router.push("/verify-email")}
         />
         {!resent && (
@@ -58,8 +59,8 @@ export function EmailVerificationBanner() {
             size="sm"
             flush
             color={colors.warning}
-            label={resending ? "Sending…" : "Resend email"}
-            accessibilityLabel="Resend email"
+            label={resending ? t("Sending…") : t("Resend email")}
+            accessibilityLabel={t("Resend email")}
             onPress={handleResend}
             disabled={resending}
           />

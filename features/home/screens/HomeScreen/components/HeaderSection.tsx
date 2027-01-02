@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -37,7 +38,7 @@ export function HeaderSection({ userName, activeCount }: HeaderSectionProps) {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount > 9 ? "9+" : unreadCount} unread` : "Notifications"}
+        accessibilityLabel={unreadCount > 0 ? t("Notifications, {count} unread", { count: unreadCount > 9 ? "9+" : unreadCount }) : t("Notifications")}
         onPress={() => router.push("/notifications")}
         style={[styles.bell, { top: 64 + insets.top }]}
       >
@@ -54,14 +55,14 @@ export function HeaderSection({ userName, activeCount }: HeaderSectionProps) {
         <Text style={styles.locationText}>Jakarta</Text>
       </View>
 
-      <Text style={styles.greeting}>Good day,</Text>
+      <Text style={styles.greeting}>{t("Good day,")}</Text>
       <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>
         {userName}
       </Text>
       {activeCount > 0 ? (
         <View style={styles.countRow}>
           <Text style={styles.count}>
-            {activeCount === 1 ? "1 active delivery" : `${activeCount} active deliveries`}
+            {activeCount === 1 ? t("1 active delivery") : t("{count} active deliveries", { count: activeCount })}
           </Text>
           <View style={styles.rule} />
         </View>

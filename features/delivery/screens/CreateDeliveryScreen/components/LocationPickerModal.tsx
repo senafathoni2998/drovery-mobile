@@ -21,6 +21,7 @@ import { Marker, type LatLng, type default as MapView } from "react-native-maps"
 import * as Location from "expo-location";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { t } from "@/i18n";
 import { colors, commonStyles, floatingShadow, radius, textStyles } from "@/styles/common";
 import { geoApi, type FoundPlace } from "@/features/delivery/services/geoApi";
 import { SERVICE_REGION } from "@/features/delivery/utils/serviceRegion";
@@ -85,7 +86,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
     setNaming(false);
     setAddress(found ?? "");
     setSearchText(found ?? "");
-    if (!found) setProblem("We can't find the address of this place. Try another one, or search.");
+    if (!found) setProblem(t("We can't find the address of this place. Try another one, or search."));
   };
 
   const chooseResult = (place: FoundPlace) => {
@@ -105,10 +106,10 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
     try {
       const places = await geoApi.search(query);
       setResults(places);
-      if (!places.length) setProblem("We can't find this address. Try fewer words, or tap on the map.");
+      if (!places.length) setProblem(t("We can't find this address. Try fewer words, or tap on the map."));
     } catch (error) {
       setResults([]);
-      setProblem(error instanceof Error ? error.message : "The search did not work. Try again.");
+      setProblem(error instanceof Error ? error.message : t("The search did not work. Try again."));
     } finally {
       setSearching(false);
     }
@@ -119,7 +120,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
     const coords = await getCurrentCoordsSafely(Location.Accuracy.High);
     setLocating(false);
     if (coords) void chooseOnMap(coords);
-    else setProblem("We can't get your location. Turn it on, or tap on the map.");
+    else setProblem(t("We can't get your location. Turn it on, or tap on the map."));
   };
 
   return (
@@ -143,7 +144,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
         <View style={[s.top, { paddingTop: insets.top + 16 }]} pointerEvents="box-none">
           <View style={s.titleRow} pointerEvents="box-none">
             <View style={s.closeBtn}>
-              <HeaderIconButton icon="close" label="Close" onPress={onCancel} />
+              <HeaderIconButton icon="close" label={t("Close")} onPress={onCancel} />
             </View>
             <View style={s.titlePill}>
               <Text accessibilityRole="header" numberOfLines={1} style={s.title}>
@@ -155,9 +156,9 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
           <View style={s.searchBar}>
             <MaterialIcons name="search" size={22} color={colors.primary.DEFAULT} />
             <TextInput
-              accessibilityLabel="Search an address"
+              accessibilityLabel={t("Search an address")}
               style={s.searchInput}
-              placeholder="Search an address..."
+              placeholder={t("Search an address...")}
               placeholderTextColor={colors.text.placeholder}
               value={searchText}
               onChangeText={(text) => {
@@ -170,7 +171,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
             {searchText.length > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Clear search"
+                accessibilityLabel={t("Clear search")}
                 style={s.clearBtn}
                 onPress={() => { setSearchText(""); setResults([]); }}
               >
@@ -178,7 +179,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
               </Pressable>
             )}
             <Button
-              label="Search"
+              label={t("Search")}
               size="sm"
               loading={searching}
               disabled={!searchText.trim()}
@@ -229,14 +230,14 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
                 <ActivityIndicator style={s.spinner} color={colors.primary.DEFAULT} />
               ) : (
                 <Text style={[s.addressText, !address && s.addressEmpty]} numberOfLines={2}>
-                  {address || "Tap on the map to select a location"}
+                  {address || t("Tap on the map to select a location")}
                 </Text>
               )}
             </View>
           </View>
 
           <Button
-            label={locating ? "Getting location…" : "Use my current location"}
+            label={locating ? t("Getting location…") : t("Use my current location")}
             variant="secondary"
             size="md"
             icon="locate-outline"
@@ -245,7 +246,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
             style={s.currentBtn}
           />
           <Button
-            label="Pick location"
+            label={t("Pick location")}
             disabled={!address}
             onPress={() => address && onConfirm(address)}
             style={s.pickBtn}

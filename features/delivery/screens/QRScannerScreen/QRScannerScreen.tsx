@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, HeaderIconButton, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, floatingShadow, palette, radius, spacing, textStyles } from "@/styles/common";
 import { CameraGate } from "../../components/CameraGate";
 import { readDeliveryQR } from "../../utils/readDeliveryQR";
@@ -26,7 +27,7 @@ export function QRScannerScreen() {
   };
 
   return (
-    <CameraGate title="Scan QR code" reason="scan the QR code of a delivery">
+    <CameraGate title={t("Scan QR code")} reason={t("scan the QR code of a delivery")}>
       <View style={styles.container}>
         {/* The root bar is dark for white screens; over the camera its icons need to be light. */}
         <StatusBar style="light" />
@@ -42,11 +43,11 @@ export function QRScannerScreen() {
           {/* Floating back button and title */}
           <View style={[styles.topBar, { paddingTop: insets.top + spacing.lg }]}>
             <View style={styles.backWrap}>
-              <HeaderIconButton icon="arrow-back" label="Go back" onPress={() => router.back()} />
+              <HeaderIconButton icon="arrow-back" label={t("Go back")} onPress={() => router.back()} />
             </View>
             <View style={styles.titlePill}>
               <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-                Scan QR code
+                {t("Scan QR code")}
               </Text>
             </View>
           </View>
@@ -71,11 +72,11 @@ export function QRScannerScreen() {
           <View style={[styles.dimBottom, { paddingBottom: insets.bottom + 32 }]}>
             <Text accessibilityLiveRegion="polite" style={styles.hint}>
               {problem ??
-                (isChecking ? "Checking the QR code…" : "Point the camera at the QR code of a delivery")}
+                (isChecking ? t("Checking the QR code…") : t("Point the camera at the QR code of a delivery"))}
             </Text>
             {problem ? (
               <Button
-                label="Scan again"
+                label={t("Scan again")}
                 variant="secondary"
                 size="md"
                 color={palette.white}

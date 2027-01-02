@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -70,7 +71,7 @@ export function EditProfileScreen() {
       await refreshUser();
       router.back();
     } catch (failure) {
-      Alert.alert("Couldn't save your profile", reasonOf(failure));
+      Alert.alert(t("Couldn't save your profile"), reasonOf(failure));
     } finally {
       setSaving(false);
     }
@@ -80,7 +81,7 @@ export function EditProfileScreen() {
 
   return (
     <KeyboardSpace style={s.root}>
-      <ScreenHeader title="Edit profile" />
+      <ScreenHeader title={t("Edit profile")} />
 
       <ScrollView
         ref={scroll}
@@ -104,17 +105,17 @@ export function EditProfileScreen() {
 
         <Card style={s.card}>
           <Text accessibilityRole="header" style={s.sectionTitle}>
-            Personal information
+            {t("Personal information")}
           </Text>
           <View style={s.fields}>
             <Controller
               control={control}
               name="fullName"
-              rules={{ validate: (name) => !!name.trim() || "Full name is required" }}
+              rules={{ validate: (name) => !!name.trim() || t("Full name is required") }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Full name"
-                  placeholder="Enter your full name"
+                  label={t("Full name")}
+                  placeholder={t("Enter your full name")}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -125,10 +126,10 @@ export function EditProfileScreen() {
             />
 
             <TextField
-              label="Email"
+              label={t("Email")}
               value={user?.email ?? ""}
               editable={false}
-              hint="You log in with this, so it can't be changed here."
+              hint={t("You log in with this, so it can't be changed here.")}
             />
 
             <Controller
@@ -136,8 +137,8 @@ export function EditProfileScreen() {
               name="phone"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Phone number (optional)"
-                  placeholder="Enter your phone number"
+                  label={t("Phone number (optional)")}
+                  placeholder={t("Enter your phone number")}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -150,7 +151,7 @@ export function EditProfileScreen() {
 
         <Card style={s.card}>
           <Text accessibilityRole="header" style={s.sectionTitle}>
-            Default address
+            {t("Default address")}
           </Text>
           <View style={s.fields}>
             <Controller
@@ -158,8 +159,8 @@ export function EditProfileScreen() {
               name="address"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Address (optional)"
-                  placeholder="Enter your default address"
+                  label={t("Address (optional)")}
+                  placeholder={t("Enter your default address")}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -174,7 +175,7 @@ export function EditProfileScreen() {
 
         <Card style={s.card}>
           <Text accessibilityRole="header" style={s.sectionTitle}>
-            About
+            {t("About")}
           </Text>
           <View style={s.fields}>
             <Controller
@@ -182,8 +183,8 @@ export function EditProfileScreen() {
               name="bio"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Bio"
-                  placeholder="Tell us a little about yourself (optional)"
+                  label={t("Bio")}
+                  placeholder={t("Tell us a little about yourself (optional)")}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -199,7 +200,7 @@ export function EditProfileScreen() {
 
       {/* ── Save button ── */}
       <BottomBar>
-        <Button label="Save changes" onPress={handleSubmit(onSubmit)} loading={saving} disabled={saving} style={s.save} />
+        <Button label={t("Save changes")} onPress={handleSubmit(onSubmit)} loading={saving} disabled={saving} style={s.save} />
       </BottomBar>
     </KeyboardSpace>
   );

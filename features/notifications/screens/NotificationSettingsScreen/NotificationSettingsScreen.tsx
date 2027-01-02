@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { Animated, Card, ScreenHeader, ScreenScroll, Text, Toggle } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
 
+import { t } from "@/i18n";
 import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { useNotificationPreferences } from "@/features/notifications/hooks/useNotificationPreferences";
 
@@ -12,18 +13,18 @@ type ToggleKey = "pushEnabled" | "deliveryUpdates" | "promotions";
 const ROWS: { key: ToggleKey; title: string; subtitle: string }[] = [
   {
     key: "pushEnabled",
-    title: "Push notifications",
-    subtitle: "Allow Drovery to send push alerts to this device",
+    get title() { return t("Push notifications"); },
+    get subtitle() { return t("Allow Drovery to send push alerts to this device"); },
   },
   {
     key: "deliveryUpdates",
-    title: "Delivery updates",
-    subtitle: "Status changes, handoff, and arrival alerts",
+    get title() { return t("Delivery updates"); },
+    get subtitle() { return t("Status changes, handoff, and arrival alerts"); },
   },
   {
     key: "promotions",
-    title: "Promotions and offers",
-    subtitle: "Discounts, referral rewards, and news",
+    get title() { return t("Promotions and offers"); },
+    get subtitle() { return t("Discounts, referral rewards, and news"); },
   },
 ];
 
@@ -35,15 +36,15 @@ export function NotificationSettingsScreen() {
       await update({ [key]: value });
     } catch (e) {
       Alert.alert(
-        "Couldn't save",
-        e instanceof Error ? e.message : "Please try again.",
+        t("Couldn't save"),
+        e instanceof Error ? e.message : t("Please try again."),
       );
     }
   };
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Notification settings" />
+      <ScreenHeader title={t("Notification settings")} />
 
       <ScreenScroll testID="notification-settings-scroll" contentContainerStyle={s.scrollContent}>
         {loading && !data ? (
@@ -54,7 +55,7 @@ export function NotificationSettingsScreen() {
           />
         ) : !data ? (
           <Text style={s.errorText}>
-            {error ?? "Couldn't load your notification preferences."}
+            {error ?? t("Couldn't load your notification preferences.")}
           </Text>
         ) : (
           <>
@@ -79,7 +80,7 @@ export function NotificationSettingsScreen() {
             </Card>
             <View style={s.note}>
               <Ionicons name="information-circle-outline" size={16} color={colors.text.muted} />
-              <Text style={s.noteText}>Changes are saved right away.</Text>
+              <Text style={s.noteText}>{t("Changes are saved right away.")}</Text>
             </View>
           </>
         )}

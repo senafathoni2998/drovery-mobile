@@ -2,10 +2,13 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { notificationApi } from '@/features/notifications/services/notificationApi';
+import { t } from '@/i18n';
 
 let handlerConfigured = false;
 /** The address of this phone, once the server sends every status change to it. */
 let registered: string | null = null;
+/** Somebody who said no is not asked again right after, when they sign in or choose a language. */
+let asked = false;
 
 /** For signing out: the server stops sending to this phone when it gets its address along. */
 export function registeredPushToken(): string | null {
@@ -43,7 +46,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'Delivery updates',
+        name: t('Delivery updates'),
         // False positive since expo-notifications 58: eslint-plugin-import cannot
         // see the enum through the package's re-export (it exists at runtime
         // and in the typings).
@@ -53,7 +56,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
       // The drone is there and waits for a code: shown on top of whatever is open. The server
       // sends the arrival, and nothing else, to this id.
       await Notifications.setNotificationChannelAsync('arrival', {
-        name: 'Drone arrival',
+        name: t('Drone arrival'),
         // eslint-disable-next-line import/namespace
         importance: Notifications.AndroidImportance.HIGH,
       });
@@ -61,7 +64,8 @@ export async function registerForPushNotifications(): Promise<string | null> {
 
     const { status: existing } = await Notifications.getPermissionsAsync();
     let status = existing;
-    if (existing !== 'granted') {
+    if (existing !== 'granted' && !asked) {
+      asked = true;
       const requested = await Notifications.requestPermissionsAsync();
       status = requested.status;
     }

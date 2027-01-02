@@ -3,6 +3,7 @@ import React, { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { LoadProblem, Text } from "@/components/ui";
 import QRCode from "react-native-qrcode-svg";
+import { t } from "@/i18n";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import { workflowApi } from "@/features/delivery/services/workflowApi";
 import { useLoaded } from "@/hooks/useLoaded";
@@ -24,7 +25,7 @@ export function QRDisplayStep({ step, deliveryId }: Props) {
   }, [refetch]);
 
   if (error) {
-    return <LoadProblem what="your QR code" reason={error} onRetry={refetch} />;
+    return <LoadProblem what={t("your QR code")} reason={error} onRetry={refetch} />;
   }
 
   return (
@@ -44,7 +45,7 @@ export function QRDisplayStep({ step, deliveryId }: Props) {
             <ActivityIndicator
               size="large"
               color={colors.primary.DEFAULT}
-              accessibilityLabel="Loading your QR code"
+              accessibilityLabel={t("Loading your QR code")}
             />
           )}
         </View>
