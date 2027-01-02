@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { colors, radius } from '@/styles/common';
@@ -29,7 +29,7 @@ const scan = (data = 'payload') =>
 beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
-  (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: true }, jest.fn()]);
+  (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: true }, jest.fn(), jest.fn()]);
 });
 
 describe('QRScannerScreen', () => {
@@ -37,7 +37,7 @@ describe('QRScannerScreen', () => {
   it('shows the title as a header, a named back button and the pointing hint', async () => {
     await render(<QRScannerScreen />);
     expect(screen.getByRole('header', { name: 'Scan QR code' })).toBeOnTheScreen();
-    expect(screen.getByText("Point the camera at the sender's QR code")).toBeOnTheScreen();
+    expect(screen.getByText('Point the camera at the QR code of a delivery')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -65,78 +65,59 @@ describe('QRScannerScreen', () => {
     const view = await render(<QRScannerScreen />);
     expect(screen.getByTestId('status-bar')).toHaveProp('style', 'light');
     await view.unmount();
-    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, jest.fn()]);
+    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, jest.fn(), jest.fn()]);
     await render(<QRScannerScreen />);
     expect(screen.queryByTestId('status-bar')).toBeNull();
   });
 
   // Behaviour that must survive
-  it('validates the scanned code and leaves the screen when it is valid', async () => {
-    validateQR.mockResolvedValue({ valid: true });
+  it('opens the delivery that the code belongs to', async () => {
+    validateQR.mockResolvedValue({ valid: true, deliveryId: 'd-1' });
     await render(<QRScannerScreen />);
     await scan('abc');
     expect(validateQR).toHaveBeenCalledWith('abc');
-    expect(router.back).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('QR code verified')).toBeOnTheScreen();
+    // In place of the scanner: Back does not lead to the camera.
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-1' } });
   });
 
-  it('shows the checking hint, and nothing green, while the server has not answered', async () => {
-    let resolve: (v: { valid: boolean }) => void = () => {};
-    validateQR.mockReturnValue(new Promise((r) => (resolve = r)));
+  it('asks the server once, however often the camera sees the code', async () => {
+    let answer!: (value: unknown) => void;
+    validateQR.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await render(<QRScannerScreen />);
-    let pending: Promise<void>;
-    await act(async () => {
-      pending = screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'abc' });
-    });
+    await act(async () => void screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'abc' }));
     expect(screen.getByText('Checking the QR code…')).toBeOnTheScreen();
-    expect(screen.queryByText('QR code verified')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
-    await act(async () => {
-      resolve({ valid: true });
-      await pending;
-    });
-    expect(screen.getByText('QR code verified')).toBeOnTheScreen();
+    await act(async () => void screen.getByTestId('mock-camera').props.onBarcodeScanned({ data: 'abc' }));
+    await act(async () => answer({ valid: true, deliveryId: 'd-1' }));
     expect(validateQR).toHaveBeenCalledTimes(1);
   });
 
-  it('tells the user when the code is not valid and lets them scan again', async () => {
-    validateQR.mockResolvedValue({ valid: false });
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  it.each([
+    ['another code', { valid: false, reason: 'bad_signature' }, 'This is not the QR code of a Drovery delivery.'],
+    ['an old code', { valid: false, reason: 'expired' }, 'This QR code is too old. Ask for a new one.'],
+    ['no answer', new Error('No connection'), 'No connection'],
+  ])('says what is wrong with %s, and scans again', async (_what, answer, problem) => {
+    if (answer instanceof Error) validateQR.mockRejectedValue(answer);
+    else validateQR.mockResolvedValue(answer);
     await render(<QRScannerScreen />);
     await scan();
-    expect(alert).toHaveBeenCalledWith(
-      'Invalid QR',
-      'This QR code is not valid for this delivery.',
-      expect.any(Array),
-    );
-    expect(screen.queryByText('QR code verified')).toBeNull();
-    expect(screen.getByText('Checking the QR code…')).toBeOnTheScreen();
+    expect(screen.getByText(problem)).toBeOnTheScreen();
+    expect(router.replace).not.toHaveBeenCalled();
+    // Not by itself: the camera still sees the same code.
+    await scan();
+    expect(validateQR).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Scan again' }));
-    expect(screen.getByText("Point the camera at the sender's QR code")).toBeOnTheScreen();
-    alert.mockRestore();
-  });
-
-  it('reports a failed validation', async () => {
-    validateQR.mockRejectedValue(new Error('x'));
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await render(<QRScannerScreen />);
+    expect(screen.getByText('Point the camera at the QR code of a delivery')).toBeOnTheScreen();
     await scan();
-    expect(alert).toHaveBeenCalledWith('Error', 'Failed to validate QR code.', expect.any(Array));
-    expect(screen.queryByText('QR code verified')).toBeNull();
-    expect(screen.getByText('Checking the QR code…')).toBeOnTheScreen();
-    const buttons = alert.mock.calls[0][2] as { onPress?: () => void }[];
-    await act(async () => buttons[0].onPress?.());
-    expect(screen.getByText("Point the camera at the sender's QR code")).toBeOnTheScreen();
-    alert.mockRestore();
+    expect(validateQR).toHaveBeenCalledTimes(2);
   });
 
   // States the artboard omits
-  it('asks for camera access when it is not granted', async () => {
-    const request = jest.fn();
-    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, request]);
+  it('asks for camera access when it is not granted, and has a way back', async () => {
+    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, jest.fn(), jest.fn()]);
     await render(<QRScannerScreen />);
     expect(screen.getByText('Camera access required')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Allow camera' }));
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('mock-camera')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 });
