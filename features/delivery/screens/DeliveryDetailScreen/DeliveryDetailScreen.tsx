@@ -400,12 +400,15 @@ export function DeliveryDetailScreen() {
             <Text accessibilityRole="header" style={styles.cardTitle}>
               Proof of Delivery
             </Text>
-            <Image
-              source={{ uri: proof.photoUrl }}
-              style={styles.proofPhoto}
-              contentFit="cover"
-              transition={200}
-            />
+            {proof.photoUrl && (
+              <Image
+                source={{ uri: proof.photoUrl }}
+                style={styles.proofPhoto}
+                contentFit="cover"
+                transition={200}
+                accessibilityLabel="Delivery photo"
+              />
+            )}
             <View style={styles.proofMetaRow}>
               <MaterialIcons name="schedule" size={16} color={palette.inkMuted} />
               <Text style={styles.proofMetaText}>
@@ -428,6 +431,12 @@ export function DeliveryDetailScreen() {
             )}
             {!!proof.notes && (
               <Text style={styles.proofNotes}>“{proof.notes}”</Text>
+            )}
+            {!proof.photoUrl && (
+              <View style={styles.proofMetaRow}>
+                <MaterialIcons name="no-photography" size={16} color={palette.inkMuted} />
+                <Text style={styles.proofMetaText}>No photo yet</Text>
+              </View>
             )}
             <Button
               label="Take delivery photo"

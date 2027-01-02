@@ -86,7 +86,8 @@ export interface ApiDelivery {
 export interface ApiProofOfDelivery {
   id: string;
   deliveryId: string;
-  photoUrl: string;
+  /** Null until the customer takes one. */
+  photoUrl: string | null;
   recipientName: string | null;
   lat: number | null;
   lng: number | null;

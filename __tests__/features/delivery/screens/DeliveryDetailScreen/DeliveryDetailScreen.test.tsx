@@ -348,25 +348,34 @@ describe('DeliveryDetailScreen', () => {
     ).toBeOnTheScreen();
   });
 
+  const proof = {
+    id: 'p-1',
+    deliveryId: 'd-1',
+    photoUrl: 'https://example.test/proof.jpg',
+    recipientName: 'Raka Contoh',
+    lat: null,
+    lng: null,
+    notes: 'Left at the door',
+    capturedAt: new Date(2026, 11, 15, 11, 5).toISOString(),
+  };
+
   it('shows the proof of delivery with its details and the photo button', async () => {
-    mockDelivery({
-      status: 'DELIVERED',
-      proofOfDelivery: {
-        id: 'p-1',
-        deliveryId: 'd-1',
-        photoUrl: 'https://example.test/proof.jpg',
-        recipientName: 'Raka Contoh',
-        lat: null,
-        lng: null,
-        notes: 'Left at the door',
-        capturedAt: new Date(2026, 11, 15, 11, 5).toISOString(),
-      },
-    });
+    mockDelivery({ status: 'DELIVERED', proofOfDelivery: proof });
     await render(<DeliveryDetailScreen />);
     expect(screen.getByText('Proof of Delivery')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Delivery photo')).toBeOnTheScreen();
+    expect(screen.queryByText('No photo yet')).toBeNull();
     expect(screen.getByText('Received by Raka Contoh')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Take delivery photo' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/capture-proof', params: { id: 'd-1' } });
+  });
+
+  it('says so when there is no photo of the delivery', async () => {
+    mockDelivery({ status: 'DELIVERED', proofOfDelivery: { ...proof, photoUrl: null } });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('No photo yet')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Delivery photo')).toBeNull();
+    expect(screen.getByText('Received by Raka Contoh')).toBeOnTheScreen();
   });
 
   it('keeps the last button clear of the navigation bar', async () => {
