@@ -1,7 +1,8 @@
-import { Stack, useRouter, useSegments } from "expo-router";
+import { type ErrorBoundaryProps, Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
+import { CrashView } from "@/components/ui/CrashView";
 import { LaunchView } from "@/components/ui/LaunchView";
 import { UnreachableView } from "@/components/ui/UnreachableView";
 import { useAppFonts } from "@/components/ui/useAppFonts";
@@ -90,6 +91,23 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+/**
+ * What a screen turns into when it fails while it is being drawn. Home first, and only then again:
+ * the screen that failed would fail again with the same link.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const router = useRouter();
+  useEffect(() => console.error(error), [error]);
+  return (
+    <CrashView
+      onRetry={() => {
+        router.replace("/(tabs)");
+        void retry();
+      }}
+    />
+  );
 }
 
 export default function RootLayout() {
