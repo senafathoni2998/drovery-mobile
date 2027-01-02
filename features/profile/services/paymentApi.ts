@@ -24,10 +24,6 @@ export const paymentApi = {
     return api.post<ApiPaymentMethod[]>('/payment-methods/sync');
   },
 
-  add(data: { network: string; last4: string; holderName: string; expiry: string }) {
-    return api.post<ApiPaymentMethod>('/payment-methods', data);
-  },
-
   remove(id: string) {
     return api.delete<{ success: boolean }>(`/payment-methods/${id}`);
   },

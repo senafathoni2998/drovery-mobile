@@ -25,15 +25,6 @@ describe('paymentApi.list', () => {
   });
 });
 
-describe('paymentApi.add', () => {
-  it('calls api.post with /payment-methods and the card data', () => {
-    mockPost.mockResolvedValue({});
-    const data = { network: 'Visa', last4: '4242', holderName: 'Ahmad', expiry: '12/26' };
-    paymentApi.add(data);
-    expect(mockPost).toHaveBeenCalledWith('/payment-methods', data);
-  });
-});
-
 describe('paymentApi.remove', () => {
   it('calls api.delete with /payment-methods/:id', () => {
     mockDelete.mockResolvedValue({ success: true });

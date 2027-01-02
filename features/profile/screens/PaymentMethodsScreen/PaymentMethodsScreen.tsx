@@ -1,29 +1,19 @@
-import { colors, commonStyles, palette, radius, spacing } from "@/styles/common";
+import { colors, palette, radius, spacing } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
-import React, { useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import React from "react";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
 import {
   Animated,
   BottomBar,
   Button,
   EmptyState,
-  InlineError,
+  LoadProblem,
   ScreenHeader,
   Text,
-  TextField,
 } from "@/components/ui";
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePaymentMethods } from "@/features/profile/hooks/usePaymentMethods";
-import { paymentApi } from "@/features/profile/services/paymentApi";
+import { ENV } from "@/config/env";
 import { StripeAddCard } from "./StripeAddCard";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -55,30 +45,12 @@ const NETWORK_LABEL: Record<CardNetwork, string> = {
   other: "Card",
 };
 
-function detectNetwork(number: string): CardNetwork {
-  const clean = number.replace(/\s/g, "");
-  if (/^4/.test(clean)) return "visa";
-  if (/^5[1-5]/.test(clean) || /^2[2-7]/.test(clean)) return "mastercard";
-  if (/^3[47]/.test(clean)) return "amex";
-  return "other";
-}
-
-function formatCardNumber(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 16);
-  return digits.replace(/(.{4})/g, "$1 ").trim();
-}
-
-function formatExpiry(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 4);
-  if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  return digits;
-}
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function PaymentMethodsScreen() {
-  const insets = useSafeAreaInsets();
-  const { data: apiMethods, remove, setDefault, refetch } = usePaymentMethods();
+  const { data: apiMethods, loading, error, remove, setDefault, refetch } = usePaymentMethods();
+  // Cards are entered with Stripe, or not at all: the app itself must never see a card number.
+  const canAdd = !!ENV.STRIPE_PUBLISHABLE_KEY;
 
   const methods: PaymentMethod[] = apiMethods.map((m) => ({
     id: m.id,
@@ -88,13 +60,6 @@ export function PaymentMethodsScreen() {
     expiry: m.expiry,
     isDefault: m.isDefault,
   }));
-
-  const [showModal, setShowModal] = useState(false);
-  const [cardNumber, setCardNumber] = useState("");
-  const [holderName, setHolderName] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvv, setCvv] = useState("");
-  const [formError, setFormError] = useState(false);
 
   const handleSetDefault = async (id: string) => {
     try {
@@ -121,31 +86,6 @@ export function PaymentMethodsScreen() {
     ]);
   };
 
-  const handleAddCard = async () => {
-    const digits = cardNumber.replace(/\s/g, "");
-    if (digits.length < 16 || !holderName.trim() || expiry.length < 5 || cvv.length < 3) {
-      setFormError(true);
-      return;
-    }
-    setFormError(false);
-    try {
-      await paymentApi.add({
-        network: detectNetwork(digits),
-        last4: digits.slice(-4),
-        holderName: holderName.trim(),
-        expiry,
-      });
-      setShowModal(false);
-      setCardNumber("");
-      setHolderName("");
-      setExpiry("");
-      setCvv("");
-      refetch();
-    } catch (err: any) {
-      Alert.alert("Error", err.message ?? "Failed to add card");
-    }
-  };
-
   return (
     <View style={s.root}>
       <ScreenHeader title="Payment methods" />
@@ -156,14 +96,35 @@ export function PaymentMethodsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* ── Cards ── */}
+        {error ? (
+          <LoadProblem
+            what="your cards"
+            reason={error}
+            isStale={methods.length > 0}
+            onRetry={refetch}
+          />
+        ) : null}
         {methods.length === 0 ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState
-              icon={({ color, size }) => <MaterialIcons name="credit-card" color={color} size={size} />}
-              title="No cards added"
-              message="Add a card to pay for your deliveries."
+          loading ? (
+            <ActivityIndicator
+              size="large"
+              color={colors.primary.DEFAULT}
+              accessibilityLabel="Loading cards"
+              style={s.spinner}
             />
-          </Animated.View>
+          ) : error ? null : (
+            <Animated.View entering={FadeInDown.duration(400)}>
+              <EmptyState
+                icon={({ color, size }) => <MaterialIcons name="credit-card" color={color} size={size} />}
+                title="No cards added"
+                message={
+                  canAdd
+                    ? "Add a card to pay for your deliveries."
+                    : "Paying by card is not switched on yet. You can place orders without a card."
+                }
+              />
+            </Animated.View>
+          )
         ) : (
           methods.map((method, index) => (
             <Animated.View
@@ -180,89 +141,11 @@ export function PaymentMethodsScreen() {
         )}
       </ScrollView>
 
-      {/* ── Add card buttons ── */}
-      <BottomBar>
-        <View style={s.barActions}>
-          {/* Native Stripe PaymentSheet (only when a publishable key is set) */}
+      {canAdd ? (
+        <BottomBar>
           <StripeAddCard onAdded={refetch} />
-          <Button
-            label="Add card"
-            icon="add"
-            onPress={() => {
-              setFormError(false);
-              setShowModal(true);
-            }}
-          />
-        </View>
-      </BottomBar>
-
-      {/* ── Add card modal ── */}
-      <Modal visible={showModal} animationType="slide" transparent>
-        <KeyboardAvoidingView
-          style={commonStyles.scrim}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <View style={[commonStyles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
-            <View style={commonStyles.sheetHandle} />
-            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-              Add new card
-            </Text>
-
-            <View style={s.sheetFields}>
-              <TextField
-                label="Card number"
-                placeholder="1234 5678 9012 3456"
-                value={cardNumber}
-                onChangeText={(v) => setCardNumber(formatCardNumber(v))}
-                keyboardType="number-pad"
-                autoCapitalize="none"
-              />
-              <TextField
-                label="Cardholder name"
-                placeholder="Name on card"
-                value={holderName}
-                onChangeText={setHolderName}
-                autoCapitalize="none"
-              />
-              <View style={s.modalRow}>
-                <View style={s.modalHalf}>
-                  <TextField
-                    label="Expiry"
-                    placeholder="MM/YY"
-                    value={expiry}
-                    onChangeText={(v) => setExpiry(formatExpiry(v))}
-                    keyboardType="number-pad"
-                    autoCapitalize="none"
-                  />
-                </View>
-                <View style={s.modalHalf}>
-                  <TextField
-                    label="CVV"
-                    placeholder="123"
-                    value={cvv}
-                    onChangeText={(v) => setCvv(v.replace(/\D/g, "").slice(0, 4))}
-                    keyboardType="number-pad"
-                    secureTextEntry
-                    autoCapitalize="none"
-                  />
-                </View>
-              </View>
-            </View>
-
-            {formError && <InlineError style={s.formError} message="Fill in all card details." />}
-
-            <View style={s.modalActions}>
-              <Button
-                label="Cancel"
-                variant="secondary"
-                onPress={() => setShowModal(false)}
-                style={s.actionButton}
-              />
-              <Button label="Add card" onPress={handleAddCard} style={s.actionButton} />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        </BottomBar>
+      ) : null}
     </View>
   );
 }
@@ -344,9 +227,8 @@ const s = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: spacing.lg,
   },
-  barActions: {
-    flex: 1,
-    gap: 10,
+  spinner: {
+    marginTop: 60,
   },
   // Card
   cardWrapper: {
@@ -443,28 +325,5 @@ const s = StyleSheet.create({
   },
   removeLink: {
     marginLeft: "auto",
-  },
-  // Sheet
-  sheetFields: {
-    gap: 14,
-    marginTop: 14,
-  },
-  modalRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  modalHalf: {
-    flex: 1,
-  },
-  formError: {
-    marginTop: 10,
-  },
-  modalActions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 18,
-  },
-  actionButton: {
-    flex: 1,
   },
 });
