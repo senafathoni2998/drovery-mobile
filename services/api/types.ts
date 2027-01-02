@@ -142,7 +142,7 @@ export interface DeliveryQueryParams {
   limit?: number;
   status?: 'current' | 'scheduled' | 'completed' | 'canceled';
   q?: string;
-  sort?: 'recent' | 'title' | 'status';
+  sort?: 'recent' | 'title' | 'status' | 'progress';
 }
 
 export interface PaginatedResponse<T> {
