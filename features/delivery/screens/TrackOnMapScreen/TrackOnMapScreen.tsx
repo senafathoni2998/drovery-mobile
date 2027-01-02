@@ -316,7 +316,7 @@ export function TrackOnMapScreen() {
         </View>
 
         <Button
-          label="View details"
+          label={apiDelivery?.status === "AWAITING_HANDOFF" ? "Enter code" : "View details"}
           style={styles.details}
           onPress={() =>
             router.dismissTo({

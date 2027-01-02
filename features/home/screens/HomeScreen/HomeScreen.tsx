@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
   BackHandler,
   ScrollView,
@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { statusMeta } from "@/services/deliveryStatus";
+import { useInView } from "@/hooks/useInView";
 import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
 import { useActiveDeliveries } from "../../hooks/useActiveDeliveries";
 import { useRecentDeliveries } from "../../hooks/useRecentDeliveries";
@@ -29,6 +30,9 @@ const quickActions: QuickAction[] = [
   { key: "price", label: "Price estimate", icon: "pricetag-outline" },
 ];
 
+/** How often Home looks whether a drone has arrived, for as long as it is in view. */
+const REFRESH_MS = 10_000;
+
 // ==================== COMPONENT ====================
 export function HomeScreen() {
   const { user } = useAuth();
@@ -36,13 +40,25 @@ export function HomeScreen() {
   const { data: activeData, refetch: refetchActive } = useActiveDeliveries();
   const { data: recentData, refetch: refetchRecent } = useRecentDeliveries();
 
-  // Reload data every time this tab gets focus
-  useFocusEffect(useCallback(() => {
+  const inView = useInView();
+  useEffect(() => {
+    if (!inView) return;
     refetchActive();
     refetchRecent();
-  }, [refetchActive, refetchRecent]));
+  }, [inView, refetchActive, refetchRecent]);
 
-  const activeDeliveries: Delivery[] = activeData.map((d) => {
+  const hasActive = activeData.length > 0;
+  useEffect(() => {
+    if (!inView || !hasActive) return;
+    const timer = setInterval(refetchActive, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [inView, hasActive, refetchActive]);
+
+  // The panel is for the first one. A drone that waits for its code comes before the others.
+  const isWaiting = (d: { status: string }) => d.status === "AWAITING_HANDOFF";
+  const inOrder = [...activeData.filter(isWaiting), ...activeData.filter((d) => !isWaiting(d))];
+
+  const activeDeliveries: Delivery[] = inOrder.map((d) => {
     const meta = statusMeta(d.status);
     return {
       id: d.trackingId,
