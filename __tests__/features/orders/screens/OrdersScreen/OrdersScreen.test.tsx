@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { OrdersScreen } from '@/features/orders/screens/OrdersScreen/OrdersScreen';
 import { useDeliveries } from '@/features/orders/hooks/useDeliveries';
 import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
@@ -35,8 +35,22 @@ const assigned = {
   pickupTime: '12:30',
 };
 
-function load(items: unknown[], loading = false) {
-  (useDeliveries as jest.Mock).mockReturnValue({ items, loading, refetch });
+const loadMore = jest.fn();
+
+function load(items: unknown[], state: Record<string, unknown> = {}) {
+  (useDeliveries as jest.Mock).mockReturnValue({
+    items,
+    total: items.length,
+    isKnown: true,
+    loading: false,
+    error: null,
+    refetch,
+    hasMore: false,
+    loadMore,
+    loadingMore: false,
+    moreError: null,
+    ...state,
+  });
 }
 
 beforeEach(() => {
@@ -119,10 +133,24 @@ describe('OrdersScreen', () => {
     expect(screen.getByRole('button', { name: 'Scheduled' })).toBeSelected();
   });
 
-  it('searches by what is typed', async () => {
-    await render(<OrdersScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Search by title or ID'), 'aspirin');
-    expect(useDeliveries).toHaveBeenLastCalledWith({ status: 'current', q: 'aspirin', sort: 'recent' });
+  it('searches by what is typed, once the typing stops', async () => {
+    jest.useFakeTimers();
+    try {
+      await render(<OrdersScreen />);
+      const field = screen.getByLabelText('Search by title or ID');
+      await fireEvent.changeText(field, 'asp');
+      await act(async () => jest.advanceTimersByTime(200));
+      await fireEvent.changeText(field, 'aspirin ');
+      await act(async () => jest.advanceTimersByTime(299));
+      expect(useDeliveries).toHaveBeenLastCalledWith({ status: 'current', q: undefined, sort: 'recent' });
+      await act(async () => jest.advanceTimersByTime(1));
+      expect(useDeliveries).toHaveBeenLastCalledWith({ status: 'current', q: 'aspirin', sort: 'recent' });
+      // Not with every letter: each of these is a question to the server.
+      const asked = (useDeliveries as jest.Mock).mock.calls.map(([{ q }]) => q);
+      expect(new Set(asked)).toEqual(new Set([undefined, 'aspirin']));
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('sorts by the chosen option and closes the menu', async () => {
@@ -144,7 +172,7 @@ describe('OrdersScreen', () => {
   });
 
   it('shows a spinner while loading, not the list', async () => {
-    load([], true);
+    load([], { loading: true, isKnown: false });
     await render(<OrdersScreen />);
     expect(screen.getByLabelText('Loading deliveries')).toBeOnTheScreen();
     expect(screen.queryByText('No deliveries found')).not.toBeOnTheScreen();
@@ -162,5 +190,60 @@ describe('OrdersScreen', () => {
     await render(<OrdersScreen />);
     expect(screen.getByText('Delivery Failed')).toBeOnTheScreen();
     expect(screen.getByText('The flight was aborted due to unsafe weather.')).toBeOnTheScreen();
+  });
+
+  describe('a long list', () => {
+    const list = () => screen.getByTestId('orders-list');
+
+    it('loads more at the end, and shows that it does', async () => {
+      load([transit, assigned], { hasMore: true, loadingMore: true });
+      await render(<OrdersScreen />);
+      expect(screen.getByLabelText('Loading more deliveries')).toBeOnTheScreen();
+      await fireEvent(list(), 'endReached');
+      expect(loadMore).toHaveBeenCalled();
+    });
+
+    it('has nothing below it once everything is there', async () => {
+      await render(<OrdersScreen />);
+      expect(screen.queryByLabelText('Loading more deliveries')).toBeNull();
+    });
+
+    it('offers a button when the next page failed, and does not keep trying by itself', async () => {
+      load([transit, assigned], { hasMore: true, moreError: 'No connection' });
+      await render(<OrdersScreen />);
+      expect(list().props.onEndReached).toBeUndefined();
+      await fireEvent.press(screen.getByRole('button', { name: 'Load more' }));
+      expect(loadMore).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('when the deliveries cannot be loaded', () => {
+    it('says so, and not that there are none', async () => {
+      load([], { isKnown: false, error: 'No connection' });
+      await render(<OrdersScreen />);
+      expect(screen.getByText("Couldn't load your deliveries")).toBeOnTheScreen();
+      expect(screen.queryByText('No deliveries found')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the list, and says that it may be out of date', async () => {
+      load([transit], { error: 'No connection' });
+      await render(<OrdersScreen />);
+      expect(screen.getByText("Couldn't refresh your deliveries. This may be out of date.")).toBeOnTheScreen();
+      expect(screen.getByText('Aspirin (Healthcare)')).toBeOnTheScreen();
+    });
+  });
+
+  it('loads again when it comes back into view, and not a second time when it opens', async () => {
+    let comeIntoView: () => void = () => undefined;
+    (useFocusEffect as jest.Mock).mockImplementation((effect) => {
+      comeIntoView = effect;
+      React.useEffect(effect, [effect]);
+    });
+    await render(<OrdersScreen />);
+    expect(refetch).not.toHaveBeenCalled();
+    await act(async () => comeIntoView());
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

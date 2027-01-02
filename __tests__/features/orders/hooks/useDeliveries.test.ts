@@ -1,4 +1,4 @@
-import { renderHook, act, waitFor } from '@testing-library/react-native';
+import { renderHook, act } from '@testing-library/react-native';
 import { useDeliveries } from '@/features/orders/hooks/useDeliveries';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import type { ApiDelivery, PaginatedResponse } from '@/services/api/types';
@@ -54,92 +54,42 @@ describe('useDeliveries', () => {
     jest.resetAllMocks();
   });
 
-  it('calls deliveryApi.list(params) on mount with provided params', async () => {
-    const params = { status: 'current' as const, page: 1 };
-    const response = makePaginatedResponse([makeMockDelivery()]);
-    mockedDeliveryApi.list.mockResolvedValueOnce(response);
-
-    const { result } = await renderHook(() => useDeliveries(params));
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-
-    expect(mockedDeliveryApi.list).toHaveBeenCalledWith(params);
-    expect(result.current.items).toEqual(response.items);
+  it('asks for the first page of what was chosen, and then for the next', async () => {
+    const page = (from: number) =>
+      makePaginatedResponse(
+        Array.from({ length: 20 }, (_, i) => makeMockDelivery({ id: `del-${from + i}` })),
+        { total: 41 },
+      );
+    mockedDeliveryApi.list.mockResolvedValueOnce(page(1)).mockResolvedValueOnce(page(21));
+    const { result } = await renderHook(() => useDeliveries({ status: 'completed', q: 'box', sort: 'title' }));
+    const chosen = { status: 'completed', q: 'box', sort: 'title', limit: 20 };
+    expect(mockedDeliveryApi.list).toHaveBeenCalledWith({ ...chosen, page: 1 });
+    expect(result.current).toMatchObject({ total: 41, isKnown: true, hasMore: true });
+    await act(() => result.current.loadMore());
+    expect(mockedDeliveryApi.list).toHaveBeenLastCalledWith({ ...chosen, page: 2 });
+    expect(result.current.items).toHaveLength(40);
   });
 
-  it('returns items, total, page, limit along with loading, error, refetch', async () => {
-    const response = makePaginatedResponse([makeMockDelivery()], { total: 50, page: 2, limit: 10 });
-    mockedDeliveryApi.list.mockResolvedValueOnce(response);
-
-    const { result } = await renderHook(() => useDeliveries({ page: 2, limit: 10 }));
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-
-    expect(result.current.items).toEqual(response.items);
-    expect(result.current.total).toBe(50);
-    expect(result.current.page).toBe(2);
-    expect(result.current.limit).toBe(10);
-    expect(result.current.error).toBeNull();
-    expect(typeof result.current.refetch).toBe('function');
-  });
-
-  it('has correct defaults: items=[], total=0, page=1, limit=20', async () => {
-    mockedDeliveryApi.list.mockReturnValueOnce(new Promise(() => {}));
-
-    const { result } = await renderHook(() => useDeliveries({}));
-
-    expect(result.current.items).toEqual([]);
-    expect(result.current.total).toBe(0);
-    expect(result.current.page).toBe(1);
-    expect(result.current.limit).toBe(20);
-  });
-
-  it('re-fetches when params change (status)', async () => {
-    const response1 = makePaginatedResponse([makeMockDelivery()]);
-    const response2 = makePaginatedResponse([makeMockDelivery(), makeMockDelivery({ id: 'del-2' })], { total: 2 });
-
+  it.each([
+    ['status', { status: 'completed' as const }],
+    ['search', { status: 'current' as const, q: 'box' }],
+    ['order', { status: 'current' as const, sort: 'title' as const }],
+  ])('starts again for another %s', async (_what, next) => {
     mockedDeliveryApi.list
-      .mockResolvedValueOnce(response1)
-      .mockResolvedValueOnce(response2);
-
+      .mockResolvedValueOnce(makePaginatedResponse([makeMockDelivery()]))
+      .mockResolvedValueOnce(makePaginatedResponse([makeMockDelivery({ id: 'del-2' })]));
     const { result, rerender } = await renderHook<
       ReturnType<typeof useDeliveries>,
       { params: Parameters<typeof useDeliveries>[0] }
-    >(({ params }) => useDeliveries(params), {
-      initialProps: { params: { status: 'current' as const } },
-    });
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-
-    expect(result.current.items).toHaveLength(1);
-
-    await rerender({ params: { status: 'completed' as const } });
-
-    await waitFor(() => {
-      expect(result.current.items).toHaveLength(2);
-    });
-
-    expect(mockedDeliveryApi.list).toHaveBeenCalledTimes(2);
+    >(({ params }) => useDeliveries(params), { initialProps: { params: { status: 'current' } } });
+    await rerender({ params: next });
+    expect(mockedDeliveryApi.list).toHaveBeenLastCalledWith(expect.objectContaining(next));
+    expect(result.current.items.map((item) => item.id)).toEqual(['del-2']);
   });
 
-  it('sets error on API failure and previous data remains', async () => {
+  it('does not claim that there are none when they could not be loaded', async () => {
     mockedDeliveryApi.list.mockRejectedValueOnce(new Error('Server error'));
-
     const { result } = await renderHook(() => useDeliveries({}));
-
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-
-    expect(result.current.error).toBe('Server error');
-    // default data is preserved
-    expect(result.current.items).toEqual([]);
-    expect(result.current.total).toBe(0);
+    expect(result.current).toMatchObject({ items: [], isKnown: false, error: 'Server error', loading: false });
   });
 });
