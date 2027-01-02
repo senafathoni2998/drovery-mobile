@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import {
   onNotificationTap,
   presentLocalNotification,
@@ -34,6 +35,19 @@ describe('push notifications service', () => {
       );
     });
 
+    it('has a channel of its own for the arrival, shown on top of what is open', async () => {
+      const os = Platform.OS;
+      Platform.OS = 'android';
+      await registerForPushNotifications();
+      Platform.OS = os;
+
+      // The server sends the arrival to the channel with this id.
+      expect(mockedNotif.setNotificationChannelAsync).toHaveBeenCalledWith(
+        'arrival',
+        expect.objectContaining({ importance: Notifications.AndroidImportance.HIGH }),
+      );
+    });
+
     it('returns null and does not register when permission is denied', async () => {
       (mockedNotif.getPermissionsAsync as jest.Mock).mockResolvedValue({
         status: 'denied',
@@ -58,6 +72,18 @@ describe('push notifications service', () => {
   });
 
   describe('presentLocalNotification', () => {
+    beforeEach(async () => {
+      // A phone that gets nothing from the server
+      (notificationApi.registerDevice as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+      await registerForPushNotifications();
+    });
+
+    it('leaves it to the server on a phone that gets its notifications', async () => {
+      await registerForPushNotifications();
+      await presentLocalNotification('Pickup In Progress', 'On the way');
+      expect(mockedNotif.scheduleNotificationAsync).not.toHaveBeenCalled();
+    });
+
     it('schedules an immediate local notification', async () => {
       await presentLocalNotification('Pickup In Progress', 'On the way', {
         deliveryId: 'd-1',
