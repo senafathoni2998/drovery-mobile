@@ -8,7 +8,7 @@ import {
   Card,
   Chip,
   DetailRow,
-  Notice,
+  LoadProblem,
   ScreenHeader,
   ScreenScroll,
   Text,
@@ -30,18 +30,12 @@ import {
 import { FooterActions } from "./components/FooterActions";
 import { StepItem } from "./components/StepItem";
 import { deliveryTime, expectedArrival, formatMoment, formatPickup } from "../../utils/deliveryTime";
+import { deliveryMoney } from "../../utils/deliveryMoney";
 import { draftOf, draftParams } from "../../utils/draft";
+import { formatCurrency } from "@/utils/currency";
 
 // Mirrors the backend: only these statuses can be canceled.
 const CANCELABLE_STATUSES = ["SCHEDULED", "PENDING", "CONFIRMED"];
-
-const PAYMENT_LABEL: Record<string, string> = {
-  PENDING: "Pending",
-  PROCESSING: "Processing",
-  COMPLETED: "Paid",
-  FAILED: "Failed",
-  REFUNDED: "Refunded",
-};
 
 // ==================== MAIN COMPONENT ====================
 export function DeliveryDetailScreen() {
@@ -117,39 +111,15 @@ export function DeliveryDetailScreen() {
   const ended = !!meta?.terminal && meta.kind !== "success";
   const offTrack = ended || !!meta?.exception;
 
-  const payment = apiDelivery?.payment ?? null;
-  const uncharged =
-    canceled && (!payment || payment.status === "PENDING" || payment.status === "FAILED");
-  // No amount: support can refund a part of the price, and the payment does not say how much.
-  const moneyNote =
-    payment?.status === "REFUNDED"
-      ? "Your refund is in your Drovery wallet."
-      : uncharged
-        ? "You were not charged."
-        : canceled
-          ? "Your payment has not been returned yet. Please contact support."
-          : null;
+  const money = apiDelivery ? deliveryMoney(apiDelivery) : null;
   const offTrackNote = [
     canceled
       ? "This delivery is not going ahead."
       : failureReasonMessage(apiDelivery?.failureReason),
-    moneyNote,
+    money?.note,
   ]
     .filter(Boolean)
     .join(" ");
-  const paymentLabel = uncharged
-    ? "Not charged"
-    : payment
-      ? PAYMENT_LABEL[payment.status] ?? payment.status
-      : "Pending";
-  const paymentAmount = payment?.amount ?? apiDelivery?.estimatedPrice ?? 0;
-  const paymentTone = uncharged
-    ? "neutral"
-    : payment?.status === "COMPLETED"
-      ? "success"
-      : payment?.status === "FAILED"
-        ? "danger"
-        : "warning";
 
   const when = apiDelivery ? deliveryTime(apiDelivery) : null;
   const arrival = apiDelivery ? expectedArrival(apiDelivery) : null;
@@ -168,22 +138,17 @@ export function DeliveryDetailScreen() {
     );
   }
 
-  // Only show the full-screen error when there is NO data to render. A refetch
-  // that fails *after* a successful confirm (we already hold a delivery) should
-  // keep the last-good view, not wipe it to an error card. Gating on !apiDelivery
-  // (rather than error && !apiDelivery) also covers the id-undefined path, where
-  // the hook settles with data=null AND error=null — which would otherwise fall
-  // through to an unguarded apiDelivery.status deref below.
-  if (!apiDelivery) {
+  // Without a delivery to show. One that fails to load again keeps the page, with a line above it.
+  if (!apiDelivery || !money) {
     return (
       <View style={commonStyles.container}>
         <ScreenHeader title="Delivery detail" />
-        <View style={styles.errorPage}>
-          <Notice tone="error" icon="alert-circle-outline">
-            {error ?? "Delivery not found"}
-          </Notice>
-          <Text style={styles.errorId}>id: {params.id ?? "undefined"}</Text>
-        </View>
+        <LoadProblem
+          what="this delivery"
+          reason={error ?? "Delivery not found"}
+          onRetry={refetch}
+          style={styles.problem}
+        />
       </View>
     );
   }
@@ -213,6 +178,8 @@ export function DeliveryDetailScreen() {
         testID="delivery-detail-scroll"
         contentContainerStyle={commonStyles.screenContent}
       >
+        {error ? <LoadProblem what="this delivery" reason={error} isStale onRetry={refetch} /> : null}
+
         {/* Summary: status, package and when it arrives */}
         <View testID="delivery-hero" style={[styles.hero, ended && styles.heroEnded]}>
           <View style={styles.heroTop}>
@@ -227,8 +194,8 @@ export function DeliveryDetailScreen() {
           <Text accessibilityRole="header" style={styles.heroTitle}>
             {delivery.pkg.name}
           </Text>
-          {/* A canceled delivery has no arrival to wait for and no flight to follow. */}
-          {canceled ? null : (
+          {/* One that ended early has no arrival to wait for and no flight to follow. */}
+          {ended ? null : (
             <View style={styles.heroBottom}>
               {when ? (
                 <View style={styles.heroArrival}>
@@ -287,8 +254,9 @@ export function DeliveryDetailScreen() {
           />
         )}
 
-        {/* Status. A canceled delivery takes none of the steps still to come. */}
-        {canceled ? null : (
+        {/* Status. A canceled delivery takes none of the steps still to come. How far a failed one
+            got is not known: it can end before the drone left, and had every step ticked. */}
+        {canceled || meta?.kind === "failed" ? null : (
           <Card>
             <Text accessibilityRole="header" style={styles.cardTitle}>
               Status
@@ -356,11 +324,17 @@ export function DeliveryDetailScreen() {
               label="Payment"
               value={
                 <View style={styles.paymentValue}>
-                  <Chip label={paymentLabel} tone={paymentTone} />
-                  <Text style={styles.rowValue}>{`$${paymentAmount.toFixed(2)}`}</Text>
+                  <Chip label={money.label} tone={money.tone} />
+                  <Text style={styles.rowValue}>{formatCurrency(money.price)}</Text>
                 </View>
               }
             />
+            {money.credits > 0 ? (
+              <DetailRow label="Paid with credits" value={formatCurrency(money.credits)} />
+            ) : null}
+            {money.returned > 0 ? (
+              <DetailRow label="Back in your wallet" value={formatCurrency(money.returned)} />
+            ) : null}
           </View>
         </Card>
 
@@ -470,11 +444,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  errorPage: {
-    padding: 16,
-    gap: 8,
+  problem: {
+    paddingTop: 48,
   },
-  errorId: textStyles.small,
   hero: {
     paddingVertical: 18,
     paddingHorizontal: 16,

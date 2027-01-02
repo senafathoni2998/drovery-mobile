@@ -80,6 +80,8 @@ export interface ApiDelivery {
   tracking?: ApiDeliveryTracking | null;
   workflowSteps?: ApiWorkflowStepCompletion[];
   payment?: ApiPayment | null;
+  /** What is not in the price and the payment. Only with a single delivery. */
+  money?: { creditsUsed: number; returned: number };
   proofOfDelivery?: ApiProofOfDelivery | null;
 }
 
