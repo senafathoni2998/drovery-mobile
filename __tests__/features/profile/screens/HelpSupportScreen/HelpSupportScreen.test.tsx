@@ -7,6 +7,12 @@ import { HelpSupportScreen } from '@/features/profile/screens/HelpSupportScreen/
 import { useFAQ } from '@/features/profile/hooks/useFAQ';
 
 jest.mock('@/features/profile/hooks/useFAQ', () => ({ useFAQ: jest.fn() }));
+const mockEnv = { SUPPORT_EMAIL: 'support@example.test', SUPPORT_WHATSAPP: '' };
+jest.mock('@/config/env', () => ({
+  get ENV() {
+    return mockEnv;
+  },
+}));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 
@@ -17,6 +23,7 @@ const faqs = [
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockEnv.SUPPORT_WHATSAPP = '';
   (useRouter as jest.Mock).mockReturnValue(router);
   (useFAQ as jest.Mock).mockReturnValue({ data: faqs, loading: false, error: null, refetch: jest.fn() });
   jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
@@ -39,14 +46,10 @@ describe('HelpSupportScreen', () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
-  it('lists the contact channels with the artboard wording', async () => {
+  it('starts a conversation', async () => {
     await render(<HelpSupportScreen />);
-    expect(screen.getByText('Email us')).toBeOnTheScreen();
-    expect(screen.getByText('support@drovery.com')).toBeOnTheScreen();
-    expect(screen.getByText('WhatsApp')).toBeOnTheScreen();
-    expect(screen.getByText('+62 812 0000 9999')).toBeOnTheScreen();
-    expect(screen.getByText('Live chat')).toBeOnTheScreen();
-    expect(screen.getByText('Available 08:00 to 22:00')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /Message us/ }));
+    expect(router.push).toHaveBeenCalledWith('/support-ticket');
   });
 
   it('names the search field and each question as a button that reports whether it is open', async () => {
@@ -59,17 +62,20 @@ describe('HelpSupportScreen', () => {
   });
 
   // Behaviour that must survive
-  it('opens the mail app and WhatsApp from their rows', async () => {
+  it('opens the mail app', async () => {
     await render(<HelpSupportScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: /Email us/ }));
-    expect(Linking.openURL).toHaveBeenCalledWith('mailto:support@drovery.com');
-    await fireEvent.press(screen.getByRole('button', { name: /WhatsApp/ }));
-    expect(Linking.openURL).toHaveBeenCalledWith('https://wa.me/628120000999');
+    await fireEvent.press(screen.getByRole('button', { name: 'Email us, support@example.test' }));
+    expect(Linking.openURL).toHaveBeenCalledWith('mailto:support@example.test');
   });
 
-  it('does not offer live chat as a button, because it does nothing', async () => {
+  it('opens WhatsApp with the number that it shows, and only when there is one', async () => {
     await render(<HelpSupportScreen />);
-    expect(screen.queryByRole('button', { name: /Live chat/ })).toBeNull();
+    expect(screen.queryByText('WhatsApp')).toBeNull();
+    await screen.unmount();
+    mockEnv.SUPPORT_WHATSAPP = '+62 812-0000 9999';
+    await render(<HelpSupportScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'WhatsApp, +62 812-0000 9999' }));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://wa.me/6281200009999');
   });
 
   it('shows an answer when its question is pressed and hides it when pressed again', async () => {

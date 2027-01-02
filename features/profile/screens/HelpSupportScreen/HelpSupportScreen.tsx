@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Animated, Card, MenuRow, ScreenHeader, ScreenScroll, Text, TextField } from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
+import { ENV } from "@/config/env";
 import { useFAQ } from "@/features/profile/hooks/useFAQ";
 
 // ── Fallback FAQ data (used while loading from API) ──────────────────────────
@@ -16,28 +17,6 @@ const FALLBACK_FAQS = [
   { question: "What package sizes are available?", answer: "Small (0.5 kg), Medium (1.5 kg), Large (3 kg), XL (5 kg)." },
   { question: "How do I change my default address?", answer: "Go to Profile → Edit Profile and update the Default Address field." },
   { question: "Is my payment information secure?", answer: "Yes. All card data is encrypted via Stripe." },
-];
-
-const CONTACT_CHANNELS = [
-  {
-    icon: "mail-outline" as const,
-    label: "Email us",
-    value: "support@drovery.com",
-    action: () => Linking.openURL("mailto:support@drovery.com"),
-  },
-  {
-    icon: "call-outline" as const,
-    label: "WhatsApp",
-    value: "+62 812 0000 9999",
-    action: () => Linking.openURL("https://wa.me/628120000999"),
-  },
-  {
-    icon: "chatbubble-outline" as const,
-    label: "Live chat",
-    value: "Available 08:00 to 22:00",
-    // Nothing is wired up for live chat yet, so the row is shown but is not a button.
-    action: undefined,
-  },
 ];
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -69,16 +48,29 @@ export function HelpSupportScreen() {
             <Text accessibilityRole="header" style={s.sectionTitle}>
               Contact us
             </Text>
-            {CONTACT_CHANNELS.map((ch, i) => (
+            <MenuRow
+              first
+              icon="chatbubble-outline"
+              title="Message us"
+              subtitle="The answer comes here in the app"
+              onPress={() => router.push("/support-ticket")}
+            />
+            <MenuRow
+              icon="mail-outline"
+              title="Email us"
+              subtitle={ENV.SUPPORT_EMAIL}
+              onPress={() => void Linking.openURL(`mailto:${ENV.SUPPORT_EMAIL}`)}
+            />
+            {ENV.SUPPORT_WHATSAPP ? (
               <MenuRow
-                key={ch.label}
-                icon={ch.icon}
-                title={ch.label}
-                subtitle={ch.value}
-                onPress={ch.action}
-                first={i === 0}
+                icon="call-outline"
+                title="WhatsApp"
+                subtitle={ENV.SUPPORT_WHATSAPP}
+                onPress={() =>
+                  void Linking.openURL(`https://wa.me/${ENV.SUPPORT_WHATSAPP.replace(/\D/g, "")}`)
+                }
               />
-            ))}
+            ) : null}
           </Card>
         </Animated.View>
 

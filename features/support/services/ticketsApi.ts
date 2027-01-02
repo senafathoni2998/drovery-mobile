@@ -47,6 +47,11 @@ export const ticketsApi = {
     return api.get<Ticket[]>('/support/tickets');
   },
 
+  /** Starts a talk with the first message of it. */
+  create(message: string) {
+    return api.post<{ ticketId: string }>('/support/tickets', { message });
+  },
+
   /** The newest messages, in the order of the talk. Leaves out the newest `skip` of them. */
   getMessages(ticketId: string, skip = 0) {
     return api.get<PaginatedMessages>(
