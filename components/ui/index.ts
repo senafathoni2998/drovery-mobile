@@ -24,6 +24,8 @@ export type { PillOption, PillTabsProps } from './PillTabs';
 export { DottedLine } from './DottedLine';
 export type { DottedLineProps } from './DottedLine';
 export { EmptyState } from './EmptyState';
+export { LoadProblem } from './LoadProblem';
+export type { LoadProblemProps } from './LoadProblem';
 export type { EmptyStateProps } from './EmptyState';
 export { Notice } from './Notice';
 export type { NoticeProps, NoticeTone } from './Notice';
