@@ -3,7 +3,10 @@ export const useRouter = jest.fn(() => ({
   back: jest.fn(),
   replace: jest.fn(),
   dismissAll: jest.fn(),
+  dismissTo: jest.fn(),
 }));
+
+export const Stack = { Screen: () => null };
 
 export const useLocalSearchParams = jest.fn(() => ({}));
 

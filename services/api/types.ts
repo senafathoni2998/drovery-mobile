@@ -102,7 +102,8 @@ export interface ApiProofOfDelivery {
  * accidentally expect a code that isn't there.
  */
 export interface ApiCreatedDelivery extends ApiDelivery {
-  handoffCode: string;
+  /** Left out when the same order is sent again after its code was replaced. */
+  handoffCode?: string;
 }
 
 export interface ApiDeliveryTracking {

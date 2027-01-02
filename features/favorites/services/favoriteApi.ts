@@ -1,8 +1,6 @@
 import { api } from '@/services/api/apiClient';
-import type { ApiCreatedDelivery } from '@/services/api/types';
-import { keepHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 
-// ── Types (mirror FavoriteResponseDto / CreateFavoriteDto / OrderFavoriteDto) ──
+// ── Types (mirror FavoriteResponseDto / CreateFavoriteDto) ──
 
 export interface Favorite {
   id: string;
@@ -32,12 +30,6 @@ export interface CreateFavoriteInput {
   deliveryId: string;
 }
 
-// Optional pickup override when ordering from a favorite; omitted → immediate.
-export interface OrderFavoriteInput {
-  pickupDate?: string;
-  pickupTime?: string;
-}
-
 // ── Service ───────────────────────────────────────────────────────────────────
 
 export const favoriteApi = {
@@ -51,9 +43,5 @@ export const favoriteApi = {
 
   remove(id: string) {
     return api.delete<void>(`/favorites/${id}`);
-  },
-
-  orderFromFavorite(id: string, body?: OrderFavoriteInput) {
-    return api.post<ApiCreatedDelivery>(`/favorites/${id}/order`, body).then(keepHandoffCode);
   },
 };

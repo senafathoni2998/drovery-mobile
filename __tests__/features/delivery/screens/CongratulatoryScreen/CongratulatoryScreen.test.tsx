@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CongratulatoryScreen } from '@/features/delivery/screens/CongratulatoryScreen/CongratulatoryScreen';
 
@@ -89,6 +89,17 @@ describe('CongratulatoryScreen', () => {
   });
 
   // States the artboard omits
+  it('goes Home with the back button of the phone, and not to the form of this order', async () => {
+    const listen = jest.spyOn(BackHandler, 'addEventListener');
+    (useFocusEffect as jest.Mock).mockImplementationOnce((effect: () => void) => effect());
+    await render(<CongratulatoryScreen />);
+    const [event, onBack] = listen.mock.calls[0];
+    expect(event).toBe('hardwareBackPress');
+    expect((onBack as () => boolean)()).toBe(true); // handled
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)');
+    listen.mockRestore();
+  });
+
   it('leaves out the handoff block when the server sent no code', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ ...PARAMS, handoffCode: '' });
     await render(<CongratulatoryScreen />);

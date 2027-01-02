@@ -1,16 +1,13 @@
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Animated, Button, Card, DottedLine, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
-import {
-  favoriteApi,
-  type Favorite,
-} from "@/features/favorites/services/favoriteApi";
-import { orderPlaced } from "@/features/delivery/utils/orderPlaced";
+import type { Favorite } from "@/features/favorites/services/favoriteApi";
+import { draftOf, draftParams } from "@/features/delivery/utils/draft";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -18,9 +15,6 @@ export function FavoritesScreen() {
   const router = useRouter();
   const bottom = useBottomPadding();
   const { data, loading, error, refetch, remove } = useFavorites();
-
-  // Track which favorite is currently being re-ordered to disable its button.
-  const [orderingId, setOrderingId] = useState<string | null>(null);
 
   const handleDelete = (id: string) => {
     Alert.alert(
@@ -43,17 +37,9 @@ export function FavoritesScreen() {
     );
   };
 
-  const handleOrderAgain = async (id: string) => {
-    if (orderingId) return;
-    try {
-      setOrderingId(id);
-      router.push(orderPlaced(await favoriteApi.orderFromFavorite(id)));
-    } catch (err: any) {
-      Alert.alert("Error", err?.message ?? "Failed to place the order");
-    } finally {
-      setOrderingId(null);
-    }
-  };
+  // Not ordered right away: the price of today and the promo code come first.
+  const handleOrderAgain = (favorite: Favorite) =>
+    router.push({ pathname: "/delivery-confirmation", params: draftParams(draftOf(favorite)) });
 
   return (
     <View style={s.root}>
@@ -83,7 +69,7 @@ export function FavoritesScreen() {
             <EmptyState
               icon="heart-outline"
               title="No favorites yet"
-              message="Save a delivery as a template to re-order it in one tap."
+              message="Save a delivery to order it again without filling in the form."
             />
           </Animated.View>
         ) : (
@@ -91,8 +77,7 @@ export function FavoritesScreen() {
             <Animated.View key={item.id} entering={FadeInRight.delay(index * 80).duration(400)}>
               <FavoriteCard
                 item={item}
-                ordering={orderingId === item.id}
-                onOrderAgain={() => handleOrderAgain(item.id)}
+                onOrderAgain={() => handleOrderAgain(item)}
                 onDelete={() => handleDelete(item.id)}
               />
             </Animated.View>
@@ -107,12 +92,10 @@ export function FavoritesScreen() {
 
 function FavoriteCard({
   item,
-  ordering,
   onOrderAgain,
   onDelete,
 }: {
   item: Favorite;
-  ordering: boolean;
   onOrderAgain: () => void;
   onDelete: () => void;
 }) {
@@ -159,7 +142,6 @@ function FavoriteCard({
           icon="repeat"
           size="sm"
           onPress={onOrderAgain}
-          loading={ordering}
           style={s.orderButton}
         />
         <Button
@@ -169,7 +151,6 @@ function FavoriteCard({
           label="Remove"
           icon="trash-outline"
           onPress={onDelete}
-          disabled={ordering}
         />
       </View>
     </Card>

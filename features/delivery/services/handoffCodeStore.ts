@@ -24,9 +24,11 @@ export function saveHandoffCode(deliveryId: string, code: string): Promise<void>
  * Keeps the code that came with a delivery. For the API calls that return one, so that no screen
  * has to think of it. Never throws: the order has gone through, also when this fails.
  */
-export async function keepHandoffCode<T extends { id: string; handoffCode: string }>(
+export async function keepHandoffCode<T extends { id: string; handoffCode?: string }>(
   delivery: T,
 ): Promise<T> {
+  // Without one when the same order was sent again after the customer got a new code.
+  if (!delivery.handoffCode) return delivery;
   try {
     await saveHandoffCode(delivery.id, delivery.handoffCode);
   } catch {
