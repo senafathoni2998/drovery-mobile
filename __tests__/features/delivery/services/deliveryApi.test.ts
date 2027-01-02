@@ -168,6 +168,26 @@ describe('deliveryApi.confirmHandoff', () => {
 // ==================== the handoff code of a new delivery ====================
 
 describe('the handoff code', () => {
+  const created = { id: 'd-2', handoffCode: '482913' };
+
+  it.each([
+    ['a new delivery', () => deliveryApi.create({} as never)],
+    ['one that is ordered again', () => deliveryApi.reorder('d-1')],
+  ])('of %s is kept on this phone', async (_, order) => {
+    mockPost.mockResolvedValue(created);
+
+    await expect(order()).resolves.toBe(created);
+
+    expect(mockSetItem).toHaveBeenCalledWith('drovery_handoff_d-2', '482913');
+  });
+
+  it('does not fail an order that went through when this phone cannot keep it', async () => {
+    mockPost.mockResolvedValue(created);
+    mockSetItem.mockRejectedValueOnce(new Error('Keystore is locked'));
+
+    await expect(deliveryApi.reorder('d-1')).resolves.toBe(created);
+  });
+
   it('is replaced by a new one, which is kept as well', async () => {
     mockPost.mockResolvedValue({ handoffCode: '730164' });
 

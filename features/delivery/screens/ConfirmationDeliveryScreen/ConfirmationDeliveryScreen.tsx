@@ -12,7 +12,6 @@ import { BottomBar, Button, Card, Chip, DetailRow, HeaderIconButton, Notice, Tex
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deliveryApi } from "../../services/deliveryApi";
-import { saveHandoffCode } from "../../services/handoffCodeStore";
 import { pricingApi } from "../../services/pricingApi";
 import { RouteBlock } from "@/features/delivery/components/RouteBlock";
 import { PromoCodeInput } from "@/features/promo/components/PromoCodeInput";
@@ -29,6 +28,7 @@ import {
   formatWireDate,
   formatWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
+import { orderPlaced } from "@/features/delivery/utils/orderPlaced";
 import { routeProblem, type RouteProblem } from "@/features/delivery/utils/routeProblem";
 import { parseWeight } from "@/features/delivery/utils/weight";
 import { formatCurrency } from "@/utils/currency";
@@ -200,31 +200,7 @@ export function ConfirmationDeliveryScreen() {
         // Only send a code the preview accepted; the backend re-validates + applies it.
         promoCode: promo?.valid && promo.code ? promo.code : undefined,
       });
-      // Persist the one-time handoff code so the user can re-read it at drop-off
-      // (it's never returned again). Best-effort — never block the success nav.
-      // Guard the write: only a non-empty code is worth storing (and writing an
-      // empty string would mask the cache-miss path with a useless entry).
-      if (delivery.handoffCode) {
-        try {
-          await saveHandoffCode(delivery.id, delivery.handoffCode);
-        } catch {
-          // ignore — the code still rides the nav param below
-        }
-      }
-      router.push({
-        pathname: "/delivery-congratulations",
-        params: {
-          deliveryId: delivery.id,
-          orderId: delivery.trackingId,
-          from: params.from,
-          to: params.to,
-          receiver: params.receiver ?? "",
-          pickupDate: params.pickupDate,
-          pickupTime: params.pickupTime,
-          price: String(delivery.estimatedPrice ?? price),
-          handoffCode: delivery.handoffCode,
-        },
-      });
+      router.push(orderPlaced(delivery));
     } catch (err) {
       Alert.alert("Error", err instanceof Error ? err.message : "Failed to create delivery");
     } finally {

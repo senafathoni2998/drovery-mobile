@@ -39,8 +39,9 @@ export function CongratulatoryScreen() {
     setTimeout(() => router.push({ pathname: "/delivery-detail", params: { id: params.deliveryId } }), 50);
   };
 
+  // Not dismissAll(): an order can start in any tab, and that one would be shown.
   const handleBackToHome = () => {
-    router.dismissAll();
+    router.dismissTo("/(tabs)");
   };
 
   return (
@@ -79,7 +80,7 @@ export function CongratulatoryScreen() {
       </View>
 
       <View style={s.cards}>
-        {/* Handoff code — shown once; the drone asks for it at drop-off */}
+        {/* Handoff code — the drone asks for it at drop-off */}
         {params.handoffCode ? (
           <Card>
             <Text accessibilityRole="header" style={textStyles.h2}>
@@ -92,10 +93,7 @@ export function CongratulatoryScreen() {
             </View>
             <Text style={s.codeHint}>Long-press the code to copy.</Text>
             <Notice tone="neutral" icon="information-circle-outline" style={s.note}>
-              {`Share this with ${params.receiver || "your recipient"}. The drone asks for it at drop-off to release your package.`}
-            </Notice>
-            <Notice tone="warning" style={s.note}>
-              Keep it handy — we can&apos;t show this code again.
+              {`Share this with ${params.receiver || "your recipient"}. The drone asks for it at drop-off to release your package. Once it has arrived, you can also look it up in the delivery.`}
             </Notice>
           </Card>
         ) : null}

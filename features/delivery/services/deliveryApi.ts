@@ -17,7 +17,7 @@ function buildQuery(params: Record<string, unknown>): string {
 export const deliveryApi = {
   create(data: CreateDeliveryDto) {
     // Response carries the one-time plaintext handoffCode (see ApiCreatedDelivery).
-    return api.post<ApiCreatedDelivery>('/deliveries', data);
+    return api.post<ApiCreatedDelivery>('/deliveries', data).then(keepHandoffCode);
   },
 
   // Finalize a delivery awaiting handoff by submitting the recipient's 6-digit
@@ -59,6 +59,6 @@ export const deliveryApi = {
 
   // Clone a past delivery into a new one. Both pickup fields omitted → immediate (now).
   reorder(id: string, body?: { pickupDate?: string; pickupTime?: string }) {
-    return api.post<ApiCreatedDelivery>(`/deliveries/${id}/reorder`, body ?? {});
+    return api.post<ApiCreatedDelivery>(`/deliveries/${id}/reorder`, body ?? {}).then(keepHandoffCode);
   },
 };

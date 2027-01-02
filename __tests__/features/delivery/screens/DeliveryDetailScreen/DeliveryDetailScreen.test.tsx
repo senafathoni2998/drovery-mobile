@@ -183,15 +183,34 @@ describe('DeliveryDetailScreen', () => {
     alert.mockRestore();
   });
 
-  it('offers to order again once the delivery is settled and opens the new one', async () => {
-    (deliveryApi.reorder as jest.Mock).mockResolvedValue({ id: 'd-2' });
+  it('offers to order again once the delivery is settled, and shows the new order with its handoff code', async () => {
+    (deliveryApi.reorder as jest.Mock).mockResolvedValue({
+      ...delivery,
+      id: 'd-2',
+      trackingId: 'B7D2E4F6',
+      status: 'PENDING',
+      handoffCode: '482913',
+    });
     mockDelivery({ status: 'DELIVERED' });
     await render(<DeliveryDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Cancel delivery' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Order again' }));
     await waitFor(() => expect(deliveryApi.reorder).toHaveBeenCalledWith('d-1'));
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-2' } }),
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/delivery-congratulations',
+        params: {
+          deliveryId: 'd-2',
+          orderId: 'B7D2E4F6',
+          from: 'Jl. Contoh Asal No. 21',
+          to: 'Jl. Contoh Tujuan No. 7',
+          receiver: 'Raka Contoh',
+          pickupDate: TODAY,
+          pickupTime: '09:00',
+          price: '14.53',
+          handoffCode: '482913',
+        },
+      }),
     );
   });
 

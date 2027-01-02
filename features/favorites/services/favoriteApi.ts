@@ -1,4 +1,6 @@
 import { api } from '@/services/api/apiClient';
+import type { ApiCreatedDelivery } from '@/services/api/types';
+import { keepHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 
 // ── Types (mirror FavoriteResponseDto / CreateFavoriteDto / OrderFavoriteDto) ──
 
@@ -36,28 +38,6 @@ export interface OrderFavoriteInput {
   pickupTime?: string;
 }
 
-// The delivery created by POST /favorites/:id/order. Includes the one-time
-// plaintext handoff code returned exactly once on create.
-export interface CreatedDelivery {
-  id: string;
-  trackingId: string;
-  userId: string;
-  status: string;
-  fromAddress: string;
-  toAddress: string;
-  receiver: string;
-  packages: string;
-  packageSize: string;
-  packageWeight: number;
-  packageTypes: string[];
-  pickupDate: string;
-  pickupTime: string;
-  estimatedPrice: number;
-  handoffCode: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 // ── Service ───────────────────────────────────────────────────────────────────
 
 export const favoriteApi = {
@@ -74,6 +54,6 @@ export const favoriteApi = {
   },
 
   orderFromFavorite(id: string, body?: OrderFavoriteInput) {
-    return api.post<CreatedDelivery>(`/favorites/${id}/order`, body);
+    return api.post<ApiCreatedDelivery>(`/favorites/${id}/order`, body).then(keepHandoffCode);
   },
 };

@@ -4,13 +4,11 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ConfirmationDeliveryScreen } from '@/features/delivery/screens/ConfirmationDeliveryScreen/ConfirmationDeliveryScreen';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
-import { saveHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { pricingApi } from '@/features/delivery/services/pricingApi';
 import { geoApi } from '@/features/delivery/services/geoApi';
 import { promoApi } from '@/features/promo/services/promoApi';
 
 jest.mock('@/features/delivery/services/deliveryApi', () => ({ deliveryApi: { create: jest.fn() } }));
-jest.mock('@/features/delivery/services/handoffCodeStore', () => ({ saveHandoffCode: jest.fn() }));
 jest.mock('@/features/delivery/services/pricingApi', () => ({ pricingApi: { estimate: jest.fn() } }));
 jest.mock('@/features/delivery/services/geoApi', () => ({ geoApi: { geocode: jest.fn() } }));
 jest.mock('@/features/promo/services/promoApi', () => ({ promoApi: { validate: jest.fn() } }));
@@ -37,6 +35,19 @@ const QUOTE = {
   distanceKm: 2.29,
   distanceFee: 3.43,
   total: 14.53,
+};
+
+/** What the server answers to a booking. */
+const CREATED = {
+  id: 'd-1',
+  trackingId: 'DRV-90001',
+  fromAddress: PARAMS.from,
+  toAddress: PARAMS.to,
+  receiver: PARAMS.receiver,
+  pickupDate: '2026-12-15T00:00:00.000Z',
+  pickupTime: '09:00',
+  estimatedPrice: 14.53,
+  handoffCode: '482913',
 };
 
 beforeEach(() => {
@@ -105,13 +116,8 @@ describe('ConfirmationDeliveryScreen', () => {
   });
 
   // Behaviour that must survive
-  it('books the delivery, keeps the handoff code and goes to the congratulations screen', async () => {
-    (deliveryApi.create as jest.Mock).mockResolvedValue({
-      id: 'd-1',
-      trackingId: 'DRV-90001',
-      estimatedPrice: 14.53,
-      handoffCode: '4821',
-    });
+  it('books the delivery and goes to the congratulations screen', async () => {
+    (deliveryApi.create as jest.Mock).mockResolvedValue(CREATED);
     await renderPriced();
     await fireEvent.press(screen.getByRole('button', { name: 'Deliver now' }));
     expect(deliveryApi.create).toHaveBeenCalledWith(
@@ -128,23 +134,25 @@ describe('ConfirmationDeliveryScreen', () => {
         promoCode: undefined,
       }),
     );
-    expect(saveHandoffCode).toHaveBeenCalledWith('d-1', '4821');
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/delivery-congratulations',
-      params: expect.objectContaining({
+      params: {
         deliveryId: 'd-1',
         orderId: 'DRV-90001',
+        from: PARAMS.from,
+        to: PARAMS.to,
         receiver: 'Moko Diska',
+        pickupDate: '2026-12-15',
         pickupTime: '09:00',
         price: '14.53',
-        handoffCode: '4821',
-      }),
+        handoffCode: '482913',
+      },
     });
   });
 
   it('prices, shows and books a weight typed with a comma', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ ...PARAMS, packageWeight: '1,5' });
-    (deliveryApi.create as jest.Mock).mockResolvedValue({ id: 'd-4', trackingId: 'DRV-90004', handoffCode: '' });
+    (deliveryApi.create as jest.Mock).mockResolvedValue(CREATED);
     await renderPriced();
     expect(pricingApi.estimate).toHaveBeenLastCalledWith(expect.objectContaining({ packageWeight: 1.5 }));
     expect(screen.getByText('Medium, 1.5 kg, Healthcare')).toBeOnTheScreen();
@@ -161,7 +169,7 @@ describe('ConfirmationDeliveryScreen', () => {
       originalTotal: 14.53,
       finalTotal: 11.53,
     });
-    (deliveryApi.create as jest.Mock).mockResolvedValue({ id: 'd-2', trackingId: 'DRV-90002', handoffCode: '' });
+    (deliveryApi.create as jest.Mock).mockResolvedValue(CREATED);
     await renderPriced();
     await fireEvent.changeText(screen.getByLabelText('Promo code'), 'welcome');
     await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
@@ -247,7 +255,7 @@ describe('ConfirmationDeliveryScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Deliver now' }));
     expect(deliveryApi.create).toHaveBeenCalledTimes(1);
     await act(async () => {
-      resolveCreate({ id: 'd-3', trackingId: 'DRV-90003', handoffCode: '' });
+      resolveCreate(CREATED);
       await press;
     });
   });
