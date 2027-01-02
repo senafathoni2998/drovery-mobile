@@ -20,8 +20,7 @@ interface HandoffConfirmCardProps {
 /**
  * Inline card shown ONLY while a delivery is AWAITING_HANDOFF. The recipient's
  * 6-digit code finalizes the delivery (→ DELIVERED). Errors are discriminated by
- * HTTP status (never message text); a wrong-code 401 stays in the card (the API
- * call opts out of the auth-refresh/logout interceptor via noAuthRetry).
+ * HTTP status (never message text).
  */
 export function HandoffConfirmCard({
   deliveryId,

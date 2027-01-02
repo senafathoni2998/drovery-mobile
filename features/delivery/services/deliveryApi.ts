@@ -20,14 +20,9 @@ export const deliveryApi = {
   },
 
   // Finalize a delivery awaiting handoff by submitting the recipient's 6-digit
-  // code → DELIVERED. noAuthRetry: a 401 here means "wrong code", NOT an expired
-  // session, so it must throw (not refresh+logout the user out of the app).
+  // code → DELIVERED. A wrong one is an ApiError with the code HANDOFF_INVALID_CODE.
   confirmHandoff(id: string, code: string) {
-    return api.post<ApiDelivery>(
-      `/deliveries/${id}/confirm-handoff`,
-      { code },
-      { noAuthRetry: true },
-    );
+    return api.post<ApiDelivery>(`/deliveries/${id}/confirm-handoff`, { code });
   },
 
   list(params: DeliveryQueryParams = {}) {

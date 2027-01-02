@@ -154,15 +154,11 @@ describe('deliveryApi.cancel', () => {
 // ==================== confirmHandoff ====================
 
 describe('deliveryApi.confirmHandoff', () => {
-  it('posts the code to /confirm-handoff with noAuthRetry (a 401 is wrong-code, not logout)', () => {
+  it('posts the code like any other request, so that an expired session is renewed first', () => {
     mockPost.mockResolvedValue({});
 
     deliveryApi.confirmHandoff('uuid-123', '123456');
 
-    expect(mockPost).toHaveBeenCalledWith(
-      '/deliveries/uuid-123/confirm-handoff',
-      { code: '123456' },
-      { noAuthRetry: true },
-    );
+    expect(mockPost).toHaveBeenCalledWith('/deliveries/uuid-123/confirm-handoff', { code: '123456' });
   });
 });

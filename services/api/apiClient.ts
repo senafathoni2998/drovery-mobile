@@ -7,13 +7,14 @@ interface RequestOptions {
   headers?: Record<string, string>;
   timeout?: number;
   skipAuth?: boolean;
-  // Keep the bearer token, but DON'T treat a 401 as token-expiry (no refresh, no
-  // logout) — let it throw as an ApiError. For endpoints where a 401 is a
-  // legitimate domain outcome, e.g. a wrong handoff code on /confirm-handoff.
+  // Set for the second try, after a refresh: a 401 is thrown then, without another refresh.
   noAuthRetry?: boolean;
 }
 
 export class ApiError extends Error {
+  /** Names the reason where the status alone does not tell, like HANDOFF_INVALID_CODE. */
+  readonly code?: string;
+
   constructor(
     public status: number,
     public body: unknown,
@@ -23,6 +24,7 @@ export class ApiError extends Error {
       : `Request failed with status ${status}`;
     super(msg);
     this.name = 'ApiError';
+    this.code = (body as { code?: string } | null)?.code;
   }
 }
 
@@ -98,9 +100,11 @@ async function request<T>(
 
     clearTimeout(timer);
 
-    // Handle 401 - try refresh (unless this endpoint opts out, because a 401 is a
-    // legitimate domain response there rather than an expired session).
+    // Handle 401 - try refresh, unless the server names another reason than the session
     if (res.status === 401 && !options.skipAuth && !options.noAuthRetry) {
+      const refusal = new ApiError(401, await res.json().catch(() => null));
+      if (refusal.code) throw refusal;
+
       refreshing ??= refreshAccessToken().finally(() => {
         refreshing = null;
       });
