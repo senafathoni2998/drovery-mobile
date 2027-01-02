@@ -7,6 +7,8 @@ export const useRouter = jest.fn(() => ({
 
 export const useLocalSearchParams = jest.fn(() => ({}));
 
+export const useIsFocused = jest.fn(() => true);
+
 export const useFocusEffect = jest.fn((cb: () => void) => {
   // no-op in tests
 });
