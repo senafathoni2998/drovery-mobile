@@ -66,6 +66,13 @@ for is:
 https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
 ```
 
+and the address where an account can be deleted without the app, which the data safety form
+asks for, is:
+
+```
+https://senafathoni2998.github.io/drovery-mobile/delete-account.html
+```
+
 ### 3. GitHub secrets — each unlocks one feature
 
 | Secret | Unlocks | Consequence if absent |

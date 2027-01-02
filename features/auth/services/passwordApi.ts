@@ -16,4 +16,12 @@ export const passwordApi = {
       { skipAuth: true },
     );
   },
+
+  /** Ends every other session. The answer is the new one of this phone. */
+  changePassword(currentPassword: string, newPassword: string) {
+    return api.post<{ accessToken: string; refreshToken: string }>('/auth/change-password', {
+      currentPassword,
+      newPassword,
+    });
+  },
 };

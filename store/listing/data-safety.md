@@ -25,8 +25,9 @@ permissions the app actually requests and the data the backend actually stores.
 ## Answers to the form's other questions
 
 - **Is data encrypted in transit?** Yes — TLS on all API and WebSocket traffic.
-- **Can users request data deletion?** Yes — via `privacy@drovery.com`, per the
-  "Your Rights" section of the privacy policy.
+- **Can users request data deletion?** Yes — in the app (Profile → Delete account).
+  The form also asks for a web address for it:
+  `https://senafathoni2998.github.io/drovery-mobile/delete-account.html`
 - **Is data collected required, or can users opt out?** The items above are
   required to perform a delivery. Notifications are optional.
 - **Is any data used for advertising or marketing?** No.
