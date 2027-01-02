@@ -6,15 +6,16 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { DeliveryDetailScreen } from '@/features/delivery/screens/DeliveryDetailScreen/DeliveryDetailScreen';
 import { useDelivery } from '@/features/delivery/hooks/useDelivery';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
-import { getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
+import { clearHandoffCode, getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
 import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDateTime';
+import { ApiError } from '@/services/api/apiClient';
 import { palette } from '@/styles/common';
 
 jest.mock('@/features/delivery/hooks/useDelivery', () => ({ useDelivery: jest.fn() }));
 jest.mock('@/features/delivery/hooks/useRating', () => ({ useRating: jest.fn() }));
 jest.mock('@/features/delivery/services/deliveryApi', () => ({
-  deliveryApi: { cancel: jest.fn(), reorder: jest.fn(), confirmHandoff: jest.fn() },
+  deliveryApi: { cancel: jest.fn(), reorder: jest.fn(), confirmHandoff: jest.fn(), newHandoffCode: jest.fn() },
 }));
 jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
   getHandoffCode: jest.fn(),
@@ -224,6 +225,98 @@ describe('DeliveryDetailScreen', () => {
     await act(async () => loaded());
     expect(confirm()).not.toBeBusy();
     alert.mockRestore();
+  });
+
+  describe('when the customer does not know the handoff code', () => {
+    const arrive = async () => {
+      mockDelivery({ status: 'AWAITING_HANDOFF' });
+      await render(<DeliveryDetailScreen />);
+    };
+    const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+    const SHOW = 'Forgot the code? Show mine';
+
+    it('shows the one that is kept on this phone', async () => {
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      await arrive();
+      await press(SHOW);
+      expect(await screen.findByText('482913')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Get a new code' })).toBeNull();
+    });
+
+    it('offers a new one when this phone has none, and warns that it replaces the old one', async () => {
+      (deliveryApi.newHandoffCode as jest.Mock).mockResolvedValue('730164');
+      await arrive();
+      expect(screen.queryByRole('button', { name: 'Get a new code' })).toBeNull();
+      await press(SHOW);
+      expect(await screen.findByText(/The code from before will stop working/)).toBeOnTheScreen();
+      expect(deliveryApi.newHandoffCode).not.toHaveBeenCalled();
+
+      await press('Get a new code');
+
+      expect(deliveryApi.newHandoffCode).toHaveBeenCalledWith('d-1');
+      expect(await screen.findByText('730164')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'Get a new code' })).toBeNull();
+    });
+
+    it('says why there is no new one, and lets the customer try again', async () => {
+      (deliveryApi.newHandoffCode as jest.Mock).mockRejectedValue(new ApiError(0, { message: 'Request timed out' }));
+      await arrive();
+      await press(SHOW);
+      await press('Get a new code');
+      expect(await screen.findByText(/Request timed out/)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Get a new code' })).toBeEnabled();
+    });
+
+    it('loads the delivery again when there is nothing left to hand over', async () => {
+      (deliveryApi.newHandoffCode as jest.Mock).mockRejectedValue(
+        new ApiError(409, { message: 'This delivery no longer needs a handoff code.' }),
+      );
+      await arrive();
+      await press(SHOW);
+      expect(refetch).not.toHaveBeenCalled();
+      await press('Get a new code');
+      await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+    });
+
+    it('offers a new one when the one on this phone was replaced elsewhere', async () => {
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      (deliveryApi.confirmHandoff as jest.Mock).mockRejectedValue(
+        new ApiError(401, { message: 'Invalid handoff code.', code: 'HANDOFF_INVALID_CODE' }),
+      );
+      await arrive();
+      await press(SHOW);
+      await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '482913');
+      await press('Confirm handoff');
+      expect(await screen.findByText(/That code isn't right/)).toBeOnTheScreen();
+      expect(clearHandoffCode).toHaveBeenCalledWith('d-1');
+      expect(screen.queryByText('482913')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Get a new code' })).toBeOnTheScreen();
+    });
+
+    it('keeps the one on this phone when something else was typed', async () => {
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      (deliveryApi.confirmHandoff as jest.Mock).mockRejectedValue(
+        new ApiError(401, { message: 'Invalid handoff code.', code: 'HANDOFF_INVALID_CODE' }),
+      );
+      await arrive();
+      await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '482931');
+      await press('Confirm handoff');
+      expect(await screen.findByText(/That code isn't right/)).toBeOnTheScreen();
+      expect(clearHandoffCode).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Get a new code' })).toBeNull();
+    });
+
+    it('keeps the one on this phone when the session ended', async () => {
+      // A 401 as well, but it says nothing about the code.
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      (deliveryApi.confirmHandoff as jest.Mock).mockRejectedValue(
+        new ApiError(401, { message: 'Session expired. Please login again.' }),
+      );
+      await arrive();
+      await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '482913');
+      await press('Confirm handoff');
+      expect(clearHandoffCode).not.toHaveBeenCalled();
+    });
   });
 
   // States the artboard omits

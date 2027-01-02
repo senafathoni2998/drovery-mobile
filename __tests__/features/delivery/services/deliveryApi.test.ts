@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { api } from '@/services/api/apiClient';
 
@@ -10,6 +11,7 @@ jest.mock('@/services/api/apiClient', () => ({
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
+const mockSetItem = SecureStore.setItemAsync as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -160,5 +162,18 @@ describe('deliveryApi.confirmHandoff', () => {
     deliveryApi.confirmHandoff('uuid-123', '123456');
 
     expect(mockPost).toHaveBeenCalledWith('/deliveries/uuid-123/confirm-handoff', { code: '123456' });
+  });
+});
+
+// ==================== the handoff code of a new delivery ====================
+
+describe('the handoff code', () => {
+  it('is replaced by a new one, which is kept as well', async () => {
+    mockPost.mockResolvedValue({ handoffCode: '730164' });
+
+    await expect(deliveryApi.newHandoffCode('d-2')).resolves.toBe('730164');
+
+    expect(mockPost).toHaveBeenCalledWith('/deliveries/d-2/handoff-code');
+    expect(mockSetItem).toHaveBeenCalledWith('drovery_handoff_d-2', '730164');
   });
 });

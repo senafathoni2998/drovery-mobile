@@ -6,6 +6,7 @@ import type {
   DeliveryQueryParams,
   PaginatedResponse,
 } from '@/services/api/types';
+import { keepHandoffCode } from './handoffCodeStore';
 
 function buildQuery(params: Record<string, unknown>): string {
   const entries = Object.entries(params).filter(([, v]) => v != null && v !== '');
@@ -23,6 +24,13 @@ export const deliveryApi = {
   // code → DELIVERED. A wrong one is an ApiError with the code HANDOFF_INVALID_CODE.
   confirmHandoff(id: string, code: string) {
     return api.post<ApiDelivery>(`/deliveries/${id}/confirm-handoff`, { code });
+  },
+
+  // Replaces the handoff code when it is not on this phone. The one before stops working.
+  async newHandoffCode(id: string) {
+    const { handoffCode } = await api.post<{ handoffCode: string }>(`/deliveries/${id}/handoff-code`);
+    await keepHandoffCode({ id, handoffCode });
+    return handoffCode;
   },
 
   list(params: DeliveryQueryParams = {}) {
