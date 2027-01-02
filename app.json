@@ -76,6 +76,7 @@
       "./plugins/withAndroidSigning",
       "./plugins/withStripeReleaseFixes",
       "./plugins/withReleaseKeepRules",
+      "./plugins/withTextAsMeasured",
       "expo-font",
       "expo-image",
       "expo-web-browser",
