@@ -22,7 +22,7 @@ Live demo: API `https://droverybackend.senafathoni.dev` · Admin `https://drover
 - **Delivery request workflow** — address input → price estimation → payment → handoff-code generation.
 - **Real-time tracking** — live map visualization (`react-native-maps`) driven by a WebSocket location feed.
 - **QR handoffs** — generate and scan QR codes to confirm pickup/delivery.
-- **Proof of delivery** — capture photo + geo-location + notes.
+- **Proof of delivery** — when, where and to whom, and a photo that the customer can add.
 - **Status lifecycle** — `SCHEDULED → PENDING → CONFIRMED → DRONE_ASSIGNED → PICKUP_IN_PROGRESS → IN_TRANSIT → AWAITING_HANDOFF → DELIVERED`, plus exception states (`RETURNING`, `DELIVERY_FAILED`, `RETURNED_TO_BASE`).
 - **Orders** — history and filtering (current / scheduled / completed / canceled).
 - **Saved addresses** and **favorite delivery locations**.

@@ -16,10 +16,6 @@ jest.mock('expo-status-bar', () => {
 });
 
 jest.mock('@/features/delivery/services/proofApi', () => ({ proofApi: { submit: jest.fn() } }));
-jest.mock('expo-location', () => ({
-  getForegroundPermissionsAsync: jest.fn().mockResolvedValue({ granted: false }),
-  getCurrentPositionAsync: jest.fn(),
-}));
 
 const mockTakePicture = jest.fn();
 const mockCamera = jest.fn();
@@ -98,9 +94,7 @@ describe('ProofCaptureScreen', () => {
   it('takes the picture, submits it for the delivery and leaves', async () => {
     await render(<ProofCaptureScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
-    await waitFor(() =>
-      expect(submit).toHaveBeenCalledWith('D-1', { photoBase64: 'abc', lat: undefined, lng: undefined }),
-    );
+    await waitFor(() => expect(submit).toHaveBeenCalledWith('D-1', { photoBase64: 'abc' }));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 

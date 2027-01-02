@@ -13,11 +13,10 @@ beforeEach(() => jest.clearAllMocks());
 describe('proofApi.submit', () => {
   it('posts the proof body to /deliveries/:id/proof', () => {
     mockPost.mockResolvedValue({});
-    proofApi.submit('d-1', { photoBase64: 'abc', lat: -6.9, lng: 107.6 });
+    proofApi.submit('d-1', { photoBase64: 'abc', notes: 'At the door' });
     expect(mockPost).toHaveBeenCalledWith('/deliveries/d-1/proof', {
       photoBase64: 'abc',
-      lat: -6.9,
-      lng: 107.6,
+      notes: 'At the door',
     });
   });
 });

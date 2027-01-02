@@ -1,5 +1,4 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useRef, useState } from "react";
@@ -30,26 +29,7 @@ export function ProofCaptureScreen() {
         base64: true,
         quality: 0.6,
       });
-
-      // Best-effort: stamp the proof with the device's current location.
-      let lat: number | undefined;
-      let lng: number | undefined;
-      try {
-        const perm = await Location.getForegroundPermissionsAsync();
-        if (perm.granted) {
-          const pos = await Location.getCurrentPositionAsync({});
-          lat = pos.coords.latitude;
-          lng = pos.coords.longitude;
-        }
-      } catch {
-        // location is optional
-      }
-
-      await proofApi.submit(params.id, {
-        photoBase64: photo?.base64 ?? undefined,
-        lat,
-        lng,
-      });
+      await proofApi.submit(params.id, { photoBase64: photo?.base64 });
       router.back();
     } catch {
       Alert.alert("Upload failed", "Couldn't save the photo. Please try again.");
