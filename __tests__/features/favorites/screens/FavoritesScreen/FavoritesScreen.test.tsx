@@ -86,11 +86,13 @@ describe('FavoritesScreen', () => {
     expect(screen.queryByTestId('MaterialIcons:place', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('shows the empty state with the artboard wording', async () => {
+  it('tells how to get a favorite while there is none', async () => {
     mockFavorites({ data: [] });
     await render(<FavoritesScreen />);
     expect(screen.getByText('No favorites yet')).toBeOnTheScreen();
-    expect(screen.getByText('Save a delivery to order it again without filling in the form.')).toBeOnTheScreen();
+    expect(screen.getByText(/choose Save to favorites/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'See my deliveries' }));
+    expect(router.push).toHaveBeenCalledWith('/orders?tab=completed');
   });
 
   // Behaviour that must survive
@@ -133,7 +135,7 @@ describe('FavoritesScreen', () => {
   it('shows the load error with a Try again button', async () => {
     mockFavorites({ data: [], error: 'Network down' });
     await render(<FavoritesScreen />);
-    expect(screen.getByText("Couldn't load favorites")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your favorites")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -143,7 +145,7 @@ describe('FavoritesScreen', () => {
     mockFavorites({ data: [], loading: true });
     await render(<FavoritesScreen />);
     expect(screen.queryByText('No favorites yet')).not.toBeOnTheScreen();
-    expect(screen.queryByText("Couldn't load favorites")).not.toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't load your favorites")).not.toBeOnTheScreen();
   });
 
   it('keeps the last card clear of the navigation bar', async () => {

@@ -8,6 +8,7 @@ import {
   Card,
   Chip,
   DetailRow,
+  KeyboardSpace,
   LoadProblem,
   ScreenHeader,
   ScreenScroll,
@@ -27,11 +28,10 @@ import {
   deliverySteps,
   type Delivery,
 } from "./DeliveryDetailScreen.types";
-import { FooterActions } from "./components/FooterActions";
+import { NextActions } from "./components/NextActions";
 import { StepItem } from "./components/StepItem";
 import { deliveryTime, expectedArrival, formatMoment, formatPickup } from "../../utils/deliveryTime";
 import { deliveryMoney } from "../../utils/deliveryMoney";
-import { draftOf, draftParams } from "../../utils/draft";
 import { formatCurrency } from "@/utils/currency";
 
 // Mirrors the backend: only these statuses can be canceled.
@@ -156,9 +156,6 @@ export function DeliveryDetailScreen() {
   const handleTrackMap = () => {
     router.push({ pathname: "/track-on-map", params: { id: params.id } });
   };
-  const handleContactSupport = () => {
-    router.push("/help-support");
-  };
   const handleAction = (workflowId: string) => {
     // apiDelivery.id, NOT delivery.id. The view-model above sets
     // `id: apiDelivery.trackingId` for display, so `delivery.id` is the 8-char
@@ -172,7 +169,7 @@ export function DeliveryDetailScreen() {
   };
 
   return (
-    <View style={commonStyles.container}>
+    <KeyboardSpace style={commonStyles.container}>
       <ScreenHeader title="Delivery detail" />
       <ScreenScroll
         testID="delivery-detail-scroll"
@@ -403,8 +400,7 @@ export function DeliveryDetailScreen() {
           <RateDeliverySheet deliveryId={apiDelivery.id} />
         )}
 
-        {/* Footer Actions */}
-        <FooterActions onContactSupport={handleContactSupport} />
+        <NextActions delivery={apiDelivery} isSettled={!!meta?.terminal} />
 
         {/* Cancel delivery (only while pending/confirmed) */}
         {canCancel && (
@@ -418,22 +414,8 @@ export function DeliveryDetailScreen() {
           />
         )}
 
-        {/* Order again — the same order, with the price of now to look at first */}
-        {meta?.terminal && (
-          <Button
-            label="Order again"
-            variant="secondary"
-            icon="refresh"
-            onPress={() =>
-              router.push({
-                pathname: "/delivery-confirmation",
-                params: draftParams(draftOf(apiDelivery)),
-              })
-            }
-          />
-        )}
       </ScreenScroll>
-    </View>
+    </KeyboardSpace>
   );
 }
 

@@ -3,11 +3,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
-import { Animated, Button, Card, DottedLine, EmptyState, IconBubble, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
+import { Animated, Button, Card, DottedLine, EmptyState, IconBubble, LoadProblem, ScreenHeader, Text, useBottomPadding } from "@/components/ui";
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useFavorites } from "@/features/favorites/hooks/useFavorites";
 import type { Favorite } from "@/features/favorites/services/favoriteApi";
 import { draftOf, draftParams } from "@/features/delivery/utils/draft";
+import { reasonOf } from "@/hooks/useLoaded";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -28,8 +29,8 @@ export function FavoritesScreen() {
           onPress: async () => {
             try {
               await remove(id);
-            } catch {
-              Alert.alert("Error", "Failed to remove favorite");
+            } catch (failure) {
+              Alert.alert("Couldn't remove it", reasonOf(failure));
             }
           },
         },
@@ -55,21 +56,15 @@ export function FavoritesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Couldn't load favorites"
-              message={error}
-              actionLabel="Try again"
-              onAction={refetch}
-            />
-          </Animated.View>
+          <LoadProblem what="your favorites" reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon="heart-outline"
               title="No favorites yet"
-              message="Save a delivery to order it again without filling in the form."
+              message="Open a delivery and choose Save to favorites, to order it again without the form."
+              actionLabel="See my deliveries"
+              onAction={() => router.push("/orders?tab=completed")}
             />
           </Animated.View>
         ) : (

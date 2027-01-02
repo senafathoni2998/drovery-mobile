@@ -8,6 +8,7 @@ import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracki
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { clearHandoffCode, getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
+import { favoriteApi } from '@/features/favorites/services/favoriteApi';
 import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDateTime';
 import { ApiError } from '@/services/api/apiClient';
@@ -22,6 +23,8 @@ jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
   getHandoffCode: jest.fn(),
   clearHandoffCode: jest.fn().mockResolvedValue(undefined),
 }));
+
+jest.mock('@/features/favorites/services/favoriteApi', () => ({ favoriteApi: { create: jest.fn() } }));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const refetch = jest.fn();
@@ -148,10 +151,54 @@ describe('DeliveryDetailScreen', () => {
   });
 
   // Behaviour that must survive
-  it('opens help and support from the contact button', async () => {
+  it('starts a conversation about this delivery', async () => {
     await render(<DeliveryDetailScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Contact support' }));
-    expect(router.push).toHaveBeenCalledWith('/help-support');
+    await fireEvent.press(screen.getByRole('button', { name: /Contact support/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/support-ticket', params: { about: 'A3F9C1B2' } });
+  });
+
+  describe('keeping it for later', () => {
+    const open = () => fireEvent.press(screen.getByRole('button', { name: /Save to favorites/ }));
+    const create = favoriteApi.create as jest.Mock;
+
+    it('is saved under a name, and then leads to the favorites', async () => {
+      create.mockResolvedValue({});
+      await render(<DeliveryDetailScreen />);
+      await open();
+      expect(screen.getByLabelText('Name')).toHaveProp('value', 'Aspirin (Healthcare) to Raka Contoh');
+      await fireEvent.changeText(screen.getByLabelText('Name'), ' Medicine for Raka ');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      expect(create).toHaveBeenCalledWith({ label: 'Medicine for Raka', deliveryId: 'd-1' });
+      await fireEvent.press(screen.getByRole('button', { name: /Saved to favorites/ }));
+      expect(router.push).toHaveBeenCalledWith('/favorites');
+    });
+
+    it('needs a name, and says why it was not saved', async () => {
+      await render(<DeliveryDetailScreen />);
+      await open();
+      await fireEvent.changeText(screen.getByLabelText('Name'), '  ');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByText('Give it a name')).toBeOnTheScreen();
+      expect(create).not.toHaveBeenCalled();
+      create.mockRejectedValueOnce(new Error('No connection'));
+      await fireEvent.changeText(screen.getByLabelText('Name'), 'Medicine');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByText('No connection')).toBeOnTheScreen();
+      expect(screen.queryByText('Saved to favorites')).toBeNull();
+    });
+  });
+
+  it('can be repeated, at the time that it was picked up', async () => {
+    await render(<DeliveryDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: /Repeat this delivery/ }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/repeat-delivery',
+      params: expect.objectContaining({
+        from: 'Jl. Contoh Asal No. 21',
+        receiver: 'Raka Contoh',
+        pickupTime: '09:00',
+      }),
+    });
   });
 
   it('starts the workflow of the current step with the delivery id, not the tracking id', async () => {
@@ -189,7 +236,7 @@ describe('DeliveryDetailScreen', () => {
     mockDelivery({ status: 'DELIVERED' });
     await render(<DeliveryDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Cancel delivery' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Order again' }));
+    await fireEvent.press(screen.getByRole('button', { name: /Order again/ }));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/delivery-confirmation',
       params: expect.objectContaining({
@@ -345,7 +392,7 @@ describe('DeliveryDetailScreen', () => {
   it('keeps the delivery in view while it is loaded again', async () => {
     mockDelivery({}, { loading: true });
     await render(<DeliveryDetailScreen />);
-    expect(screen.getByRole('button', { name: 'Contact support' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /Contact support/ })).toBeOnTheScreen();
   });
 
   it('does not show one delivery while it loads another', async () => {
@@ -435,7 +482,7 @@ describe('DeliveryDetailScreen', () => {
     it('can be ordered again', async () => {
       mockDelivery(canceled);
       await render(<DeliveryDetailScreen />);
-      expect(screen.getByRole('button', { name: 'Order again' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /Order again/ })).toBeOnTheScreen();
     });
   });
 
