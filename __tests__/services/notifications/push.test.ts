@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import {
+  onNotificationTap,
   presentLocalNotification,
   registerForPushNotifications,
 } from '@/services/notifications/push';
@@ -70,6 +71,41 @@ describe('push notifications service', () => {
         },
         trigger: null,
       });
+    });
+  });
+
+  describe('onNotificationTap', () => {
+    const tap = (data: unknown) =>
+      ({ notification: { request: { content: { data } } } }) as unknown as Notifications.NotificationResponse;
+    const last = mockedNotif.getLastNotificationResponse as jest.Mock;
+    const listen = mockedNotif.addNotificationResponseReceivedListener as jest.Mock;
+
+    it('hands over the tap that started the app, once', () => {
+      const open = jest.fn();
+      last.mockReturnValueOnce(tap({ deliveryId: 'd-1' }));
+      onNotificationTap(open);
+      expect(open).toHaveBeenCalledWith({ deliveryId: 'd-1' });
+      expect(mockedNotif.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+    });
+
+    it('hands over every tap after that, until it is told to stop', () => {
+      const open = jest.fn();
+      const remove = jest.fn();
+      listen.mockReturnValueOnce({ remove });
+      const stop = onNotificationTap(open);
+      expect(open).not.toHaveBeenCalled();
+      listen.mock.calls[0][0](tap({ deliveryId: 'd-2' }));
+      expect(open).toHaveBeenCalledWith({ deliveryId: 'd-2' });
+      expect(mockedNotif.clearLastNotificationResponse).toHaveBeenCalledTimes(1);
+      stop();
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing where there are no notifications, like on the web', () => {
+      last.mockImplementationOnce(() => {
+        throw new Error('not available');
+      });
+      expect(() => onNotificationTap(jest.fn())()).not.toThrow();
     });
   });
 });

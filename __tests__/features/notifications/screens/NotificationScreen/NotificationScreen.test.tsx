@@ -97,6 +97,21 @@ describe('NotificationScreen', () => {
     await render(<NotificationScreen />);
     await fireEvent.press(screen.getByRole('button', { name: /Drone assigned/ }));
     expect(actions.markAsRead).toHaveBeenCalledWith('n2');
+    expect(router.push).not.toHaveBeenCalled(); // it is not about a delivery
+  });
+
+  it('opens the delivery a notification is about, and marks only an unread one', async () => {
+    const data = { deliveryId: 'd-1', status: 'IN_TRANSIT' };
+    mockNotifications({ data: [{ ...unread, data }, { ...readOne, data }] });
+    await render(<NotificationScreen />);
+
+    await fireEvent.press(screen.getByRole('button', { name: /Drone is on the way/ }));
+    expect(actions.markAsRead).toHaveBeenCalledWith('n1');
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/delivery-detail', params: { id: 'd-1' } });
+
+    await fireEvent.press(screen.getByRole('button', { name: /Delivery completed/ }));
+    expect(actions.markAsRead).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledTimes(2);
   });
 
   it('marks everything as read with Read all', async () => {

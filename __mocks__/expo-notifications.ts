@@ -11,3 +11,5 @@ export const getExpoPushTokenAsync = jest.fn(async () => ({
 export const scheduleNotificationAsync = jest.fn(async () => 'local-notification-id');
 export const addNotificationReceivedListener = jest.fn(() => ({ remove: jest.fn() }));
 export const addNotificationResponseReceivedListener = jest.fn(() => ({ remove: jest.fn() }));
+export const getLastNotificationResponse = jest.fn(() => null);
+export const clearLastNotificationResponse = jest.fn();

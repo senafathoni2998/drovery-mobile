@@ -96,3 +96,22 @@ export async function presentLocalNotification(
     // Ignore — local notifications are a nicety, not a requirement.
   }
 }
+
+/**
+ * Hands over the data of every notification that is tapped, and of the one that started the app.
+ * Returns how to stop that.
+ */
+export function onNotificationTap(open: (data: unknown) => void): () => void {
+  const handle = (response: Notifications.NotificationResponse | null) => {
+    if (!response) return;
+    Notifications.clearLastNotificationResponse(); // or it is found again as the last one
+    open(response.notification.request.content.data);
+  };
+  try {
+    handle(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => subscription.remove();
+  } catch {
+    return () => undefined; // Native module missing, like on the web.
+  }
+}
