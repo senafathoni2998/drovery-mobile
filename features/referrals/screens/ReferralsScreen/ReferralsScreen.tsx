@@ -10,6 +10,7 @@ import {
   Chip,
   EmptyState,
   IconBubble,
+  LoadProblem,
   ScreenHeader,
   ScreenScroll,
   Text,
@@ -17,20 +18,9 @@ import {
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useReferrals } from "@/features/referrals/hooks/useReferrals";
 import type { ReferralItem } from "@/features/referrals/services/referralApi";
+import { formatCurrency } from "@/utils/currency";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatMoney(amount: number, currency: string) {
-  try {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${currency.toUpperCase()} ${amount.toFixed(2)}`;
-  }
-}
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -50,12 +40,12 @@ export function ReferralsScreen() {
 
   const handleShare = async () => {
     if (!data) return;
-    const reward = formatMoney(data.rewardPerReferral.referee, data.rewardPerReferral.currency);
+    const reward = formatCurrency(data.rewardPerReferral.referee, data.rewardPerReferral.currency);
     try {
       await Share.share({
         message:
-          `Join me on Drovery and get ${reward} off your first delivery! ` +
-          `Use my referral code: ${data.referralCode}`,
+          `Join me on Drovery. Sign up with my referral code ${data.referralCode}, and you get ` +
+          `${reward} in credit once your first delivery has arrived.`,
       });
     } catch {
       // User dismissed the share sheet — nothing to do.
@@ -82,16 +72,12 @@ export function ReferralsScreen() {
           <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
         </View>
       ) : error || !data ? (
-        <View style={s.center}>
-          <EmptyState
-            icon="alert-circle-outline"
-            title="Couldn't load referrals"
-            message={error ?? "Something went wrong"}
-            actionLabel="Try again"
-            onAction={refetch}
-            style={s.errorState}
-          />
-        </View>
+        <LoadProblem
+          what="your referrals"
+          reason={error ?? "Something went wrong"}
+          onRetry={refetch}
+          style={s.errorState}
+        />
       ) : (
         <ScreenScroll testID="referrals-scroll">
           {/* ── Referral code panel ── */}
@@ -136,12 +122,11 @@ export function ReferralsScreen() {
               <View style={s.rewardTextWrap}>
                 <Text style={s.rewardTitle}>
                   Give{" "}
-                  {formatMoney(data.rewardPerReferral.referee, data.rewardPerReferral.currency)}, get{" "}
-                  {formatMoney(data.rewardPerReferral.referrer, data.rewardPerReferral.currency)}
+                  {formatCurrency(data.rewardPerReferral.referee, data.rewardPerReferral.currency)}, get{" "}
+                  {formatCurrency(data.rewardPerReferral.referrer, data.rewardPerReferral.currency)}
                 </Text>
                 <Text style={s.rewardSubtitle}>
-                  Your friend gets credit on their first delivery, and you&apos;re rewarded once they
-                  complete it.
+                  You both get the credit once the first paid delivery of your friend has arrived.
                 </Text>
               </View>
             </Card>
