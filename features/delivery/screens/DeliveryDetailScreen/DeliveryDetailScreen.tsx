@@ -22,6 +22,7 @@ import {
 import { deliveryApi } from "../../services/deliveryApi";
 import { useDeliveryTracking } from "../../hooks/useDeliveryTracking";
 import { HandoffConfirmCard } from "./components/HandoffConfirmCard";
+import { ReceiverCard } from "@/features/delivery/components/ReceiverCard";
 import { RateDeliverySheet } from "../../components/RateDeliverySheet";
 import { RouteBlock } from "../../components/RouteBlock";
 import {
@@ -293,6 +294,8 @@ export function DeliveryDetailScreen() {
           </Card>
         )}
 
+        {meta?.terminal || offTrack ? null : <ReceiverCard delivery={apiDelivery} />}
+
         {/* Details */}
         <Card style={styles.detailsCard}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
@@ -302,6 +305,9 @@ export function DeliveryDetailScreen() {
           <View style={styles.rows}>
             <DetailRow first label="Sender" value={delivery.sender} />
             <DetailRow label="Receiver" value={delivery.receiver} />
+            {apiDelivery.receiverPhone ? (
+              <DetailRow label="Receiver's phone" value={apiDelivery.receiverPhone} />
+            ) : null}
             <DetailRow label="Pickup date" value={delivery.pickupAt} />
             {arrival ? (
               <DetailRow label="Estimated date" value={formatMoment(arrival)} />

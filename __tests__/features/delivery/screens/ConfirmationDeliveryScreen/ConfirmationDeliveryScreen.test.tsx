@@ -24,6 +24,7 @@ const PARAMS = {
   from: 'Jl. Padjajaran Raya No. 21',
   to: 'Jl. Otto Iskandar Dinata No. 21',
   receiver: 'Moko Diska',
+  receiverPhone: '0812 3456 7890',
   packages: 'Aspirin',
   packageSize: 'Medium',
   packageWeight: '0.7',
@@ -151,6 +152,7 @@ describe('ConfirmationDeliveryScreen', () => {
         fromAddress: PARAMS.from,
         toAddress: PARAMS.to,
         receiver: 'Moko Diska',
+        receiverPhone: '0812 3456 7890',
         packages: 'Aspirin',
         packageSize: 'Medium',
         packageWeight: 0.7,
@@ -191,6 +193,20 @@ describe('ConfirmationDeliveryScreen', () => {
       expect.objectContaining({ packageWeight: 1.5 }),
       expect.any(String),
     );
+  });
+
+  it('shows the phone number of the receiver', async () => {
+    await renderPriced();
+    expect(screen.getByText('0812 3456 7890')).toBeOnTheScreen();
+  });
+
+  it('sends no phone number when there is none', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ ...PARAMS, receiverPhone: '' });
+    (deliveryApi.create as jest.Mock).mockResolvedValue(CREATED);
+    await renderPriced();
+    expect(screen.queryByText("Receiver's phone")).toBeNull();
+    await press('Schedule delivery');
+    expect((deliveryApi.create as jest.Mock).mock.calls[0][0].receiverPhone).toBeUndefined();
   });
 
   describe('as soon as possible', () => {

@@ -1,10 +1,17 @@
 import React from 'react';
-import { BackHandler, StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { BackHandler, Linking, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { CongratulatoryScreen } from '@/features/delivery/screens/CongratulatoryScreen/CongratulatoryScreen';
 
+jest.mock('@/features/delivery/services/deliveryApi', () => ({ deliveryApi: { getById: jest.fn() } }));
+jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
+  getHandoffCode: jest.fn().mockResolvedValue('482913'),
+}));
+
+const getById = deliveryApi.getById as jest.Mock;
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn() };
 
 const PARAMS = {
@@ -24,6 +31,7 @@ beforeEach(() => {
   (useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 });
   (useRouter as jest.Mock).mockReturnValue(router);
   (useLocalSearchParams as jest.Mock).mockReturnValue(PARAMS);
+  getById.mockReturnValue(new Promise(() => undefined));
 });
 
 afterEach(() => {
@@ -69,6 +77,35 @@ describe('CongratulatoryScreen', () => {
     expect(screen.getByText('482913')).toBeOnTheScreen();
     expect(screen.getByText(/Share this with Moko Diska\./)).toBeOnTheScreen();
     expect(screen.getByText(/look it up in the delivery/)).toBeOnTheScreen();
+  });
+
+  describe('passing it on to the receiver', () => {
+    const shareUrl = 'https://drovery.example.com/api/v1/t/abc';
+    const openURL = jest.spyOn(Linking, 'openURL');
+    beforeEach(() => openURL.mockReset().mockResolvedValue(true));
+
+    it('has the link and the code', async () => {
+      getById.mockResolvedValue({ id: 'd-1', receiver: 'Moko Diska', receiverPhone: '081234567890', shareUrl });
+      await render(<CongratulatoryScreen />);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Send to Moko Diska on WhatsApp' }));
+      expect(getById).toHaveBeenCalledWith('d-1');
+      const sent = decodeURIComponent(openURL.mock.calls[0][0]);
+      expect(sent).toContain(shareUrl);
+      expect(sent).toContain('482913');
+    });
+
+    it('takes nothing for it from a link that opened the screen', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        ...PARAMS,
+        shareUrl: 'https://evil.example',
+        receiverPhone: '+1900555',
+      });
+      getById.mockRejectedValue(new Error('not yours'));
+      await render(<CongratulatoryScreen />);
+      await act(async () => undefined);
+      expect(screen.queryByRole('button', { name: /WhatsApp|Share/ })).toBeNull();
+      expect(screen.getByText('482913')).toBeOnTheScreen();
+    });
   });
 
   it('Track delivery closes the flow, then opens the delivery', async () => {

@@ -4,6 +4,7 @@ const DRAFT: Draft = {
   from: 'Jl. Sudirman No. 5',
   to: 'Jl. Gatot Subroto No. 12',
   receiver: 'Budi',
+  receiverPhone: '0812 3456 7890',
   packages: 'Papers',
   packageSize: 'Medium',
   packageWeight: '1,2',
@@ -31,6 +32,7 @@ describe('a draft order', () => {
     for (const missing of ['from', 'to', 'receiver', 'packages', 'packageSize', 'packageWeight'] as const)
       expect(isComplete({ ...DRAFT, [missing]: '' })).toBe(false);
     expect(isComplete({ ...DRAFT, packageTypes: [] })).toBe(false);
+    expect(isComplete({ ...DRAFT, receiverPhone: '' })).toBe(true);
   });
 
   it('is made of an earlier delivery, for now and not for its time', () => {
@@ -38,6 +40,7 @@ describe('a draft order', () => {
       fromAddress: DRAFT.from,
       toAddress: DRAFT.to,
       receiver: 'Budi',
+      receiverPhone: '0812 3456 7890',
       packages: 'Papers',
       packageSize: 'Medium',
       packageWeight: 1.2,

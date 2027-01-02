@@ -5,6 +5,8 @@ export interface Draft {
   from: string;
   to: string;
   receiver: string;
+  /** Can be empty. */
+  receiverPhone: string;
   packages: string;
   packageSize: string;
   packageWeight: string;
@@ -30,6 +32,7 @@ export function readDraft(params: Record<string, string | string[] | undefined>)
     from: text('from'),
     to: text('to'),
     receiver: text('receiver'),
+    receiverPhone: text('receiverPhone'),
     packages: text('packages'),
     packageSize: text('packageSize'),
     packageWeight: text('packageWeight'),
@@ -65,6 +68,7 @@ export const draftOf = (source: {
   fromAddress: string;
   toAddress: string;
   receiver: string;
+  receiverPhone?: string | null;
   packages: string;
   packageSize: string;
   packageWeight: number;
@@ -73,6 +77,7 @@ export const draftOf = (source: {
   from: source.fromAddress,
   to: source.toAddress,
   receiver: source.receiver,
+  receiverPhone: source.receiverPhone ?? '',
   packages: source.packages,
   packageSize: source.packageSize,
   packageWeight: String(source.packageWeight),

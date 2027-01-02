@@ -136,6 +136,7 @@ describe('PriceEstimationScreen', () => {
         packageWeight: '4.75',
         packageTypes: JSON.stringify(['healthcare']),
         receiver: '',
+        receiverPhone: '',
         packages: '',
         pickupDate: '',
         pickupTime: '',

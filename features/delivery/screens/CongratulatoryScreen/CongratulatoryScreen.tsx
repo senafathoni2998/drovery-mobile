@@ -15,7 +15,10 @@ import {
   Text,
 } from "@/components/ui";
 import { RouteBlock } from "@/features/delivery/components/RouteBlock";
+import { ReceiverCard } from "@/features/delivery/components/ReceiverCard";
+import { deliveryApi } from "@/features/delivery/services/deliveryApi";
 import { formatWireDate, formatWireTime } from "@/features/delivery/utils/pickupDateTime";
+import { useLoaded } from "@/hooks/useLoaded";
 import { formatCurrency } from "@/utils/currency";
 
 export function CongratulatoryScreen() {
@@ -33,6 +36,11 @@ export function CongratulatoryScreen() {
     price: string;
     handoffCode: string;
   }>();
+
+  // From the server, and not from the params: those can come from any link, and this is what the
+  // customer passes on to somebody else. Without an answer it is still in the delivery itself.
+  const { deliveryId } = params;
+  const { data: delivery } = useLoaded(() => deliveryApi.getById(deliveryId), deliveryId);
 
   const handleTrackDelivery = () => {
     router.dismissAll();
@@ -109,6 +117,8 @@ export function CongratulatoryScreen() {
             </Notice>
           </Card>
         ) : null}
+
+        {delivery ? <ReceiverCard delivery={delivery} /> : null}
 
         {/* Delivery summary */}
         <Card>

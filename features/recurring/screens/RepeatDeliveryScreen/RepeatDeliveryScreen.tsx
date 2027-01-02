@@ -76,6 +76,7 @@ export function RepeatDeliveryScreen() {
         fromAddress: draft.from,
         toAddress: draft.to,
         receiver: draft.receiver,
+        receiverPhone: draft.receiverPhone || undefined,
         packages: draft.packages,
         packageSize: draft.packageSize,
         packageWeight: Number(draft.packageWeight),
@@ -110,6 +111,9 @@ export function RepeatDeliveryScreen() {
           <RouteBlock from={draft.from} to={draft.to} />
           <View style={s.details}>
             <DetailRow first label="Receiver" value={draft.receiver} />
+            {draft.receiverPhone ? (
+              <DetailRow label="Receiver's phone" value={draft.receiverPhone} />
+            ) : null}
             <DetailRow label="Package" value={`${draft.packageSize}, ${draft.packageWeight} kg`} />
           </View>
         </Card>

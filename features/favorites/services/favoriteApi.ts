@@ -15,6 +15,7 @@ export interface Favorite {
   toLng: number | null;
 
   receiver: string;
+  receiverPhone?: string | null;
   packages: string;
   packageSize: string;
   packageWeight: number;
