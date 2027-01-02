@@ -1,13 +1,14 @@
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
   Animated,
   Chip,
   EmptyState,
   IconBubble,
+  LoadProblem,
   ScreenHeader,
   ScreenScroll,
   Text,
@@ -45,27 +46,37 @@ function formatUpdated(iso: string | null): string {
 
 export function TicketsScreen() {
   const router = useRouter();
-  const { data, loading, error, refetch } = useTickets();
+  const { data, error, refetch } = useTickets();
+
+  // An answer moves a ticket up, and changes what it says here.
+  const hasOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasOpened.current) void refetch();
+      hasOpened.current = true;
+    }, [refetch]),
+  );
 
   return (
     <View style={s.root}>
       <ScreenHeader title="Support tickets" onBack={() => router.back()} />
 
       <ScreenScroll testID="tickets-scroll">
-        {loading ? (
-          <View testID="tickets-loading" style={s.loadingState}>
-            <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
-          </View>
-        ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Couldn't load tickets"
-              message={error}
-              actionLabel="Try again"
-              onAction={refetch}
-            />
-          </Animated.View>
+        {error ? (
+          <LoadProblem
+            what="your tickets"
+            reason={error}
+            isStale={!!data}
+            onRetry={refetch}
+            style={data ? s.item : undefined}
+          />
+        ) : null}
+        {!data ? (
+          error ? null : (
+            <View testID="tickets-loading" style={s.loadingState}>
+              <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+            </View>
+          )
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState

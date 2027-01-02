@@ -30,12 +30,12 @@ describe('useUserStats', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('default data is { total: 0, active: 0, completed: 0 }', async () => {
+  it('does not claim zero while it does not know', async () => {
     mockedProfileApi.getStats.mockReturnValueOnce(new Promise(() => {}));
 
     const { result } = await renderHook(() => useUserStats());
 
-    expect(result.current.data).toEqual({ total: 0, active: 0, completed: 0 });
+    expect(result.current.data).toBeUndefined();
   });
 
   it('sets error on API failure', async () => {

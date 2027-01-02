@@ -43,12 +43,12 @@ describe('useNotifications', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('data defaults to empty array', async () => {
+  it('does not claim that there are none while it does not know', async () => {
     mockedNotificationApi.getAll.mockReturnValueOnce(new Promise(() => {}));
 
     const { result } = await renderHook(() => useNotifications());
 
-    expect(result.current.data).toEqual([]);
+    expect(result.current.data).toBeUndefined();
   });
 
   it('markAsRead(id) calls API and updates matching notification to read: true', async () => {
@@ -70,8 +70,8 @@ describe('useNotifications', () => {
     });
 
     expect(mockedNotificationApi.markAsRead).toHaveBeenCalledWith('notif-1');
-    expect(result.current.data.find(n => n.id === 'notif-1')?.read).toBe(true);
-    expect(result.current.data.find(n => n.id === 'notif-2')?.read).toBe(false);
+    expect(result.current.data?.find(n => n.id === 'notif-1')?.read).toBe(true);
+    expect(result.current.data?.find(n => n.id === 'notif-2')?.read).toBe(false);
   });
 
   it('markAsRead(id) on error silently fails and state is unchanged', async () => {
@@ -90,7 +90,7 @@ describe('useNotifications', () => {
     });
 
     // state unchanged — still read: false
-    expect(result.current.data[0].read).toBe(false);
+    expect(result.current.data?.[0].read).toBe(false);
   });
 
   it('markAllAsRead() calls API and sets all notifications to read: true', async () => {
@@ -113,7 +113,7 @@ describe('useNotifications', () => {
     });
 
     expect(mockedNotificationApi.markAllAsRead).toHaveBeenCalledTimes(1);
-    expect(result.current.data.every(n => n.read === true)).toBe(true);
+    expect(result.current.data?.every(n => n.read === true)).toBe(true);
   });
 
   it('markAllAsRead() on error silently fails and state is unchanged', async () => {
@@ -135,6 +135,18 @@ describe('useNotifications', () => {
     });
 
     // state unchanged — both still read: false
-    expect(result.current.data.every(n => n.read === false)).toBe(true);
+    expect(result.current.data?.every(n => n.read === false)).toBe(true);
+  });
+
+  it('shows what the server says once it is loaded again', async () => {
+    mockedNotificationApi.getAll.mockImplementation(() =>
+      Promise.resolve([makeMockNotification({ id: 'notif-1', read: false })]),
+    );
+    mockedNotificationApi.markAllAsRead.mockResolvedValueOnce({ count: 1 });
+    const { result } = await renderHook(() => useNotifications());
+    await act(() => result.current.markAllAsRead());
+    expect(result.current.data?.[0].read).toBe(true);
+    await act(() => result.current.refetch());
+    expect(result.current.data?.[0].read).toBe(false);
   });
 });

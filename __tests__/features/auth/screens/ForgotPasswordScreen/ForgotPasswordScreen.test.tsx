@@ -74,11 +74,16 @@ describe('ForgotPasswordScreen', () => {
   });
 
   // States the artboard omits
-  it('shows the same sent state when the request fails', async () => {
-    forgotPassword.mockRejectedValue(new Error('boom'));
+  // The server answers the same whether there is an account or not, so this gives nothing away.
+  it('does not promise an email that was not sent', async () => {
+    forgotPassword.mockRejectedValue(new Error('No internet connection'));
     await render(<ForgotPasswordScreen />);
     await submit('mika@example.com');
-    expect(await screen.findByRole('header', { name: 'Check your email' })).toBeOnTheScreen();
+    expect(screen.getByText('No internet connection')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Check your email' })).toBeNull();
+    forgotPassword.mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(screen.getByRole('header', { name: 'Check your email' })).toBeOnTheScreen();
   });
 
   it('blocks a second press and locks the field while sending', async () => {

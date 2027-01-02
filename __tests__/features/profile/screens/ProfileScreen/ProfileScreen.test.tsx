@@ -116,4 +116,11 @@ describe('ProfileScreen', () => {
     expect(screen.getByRole('header', { name: 'User' })).toBeOnTheScreen();
     expect(screen.getAllByText('0')).toHaveLength(2);
   });
+
+  it('does not say zero deliveries when it does not know', async () => {
+    (useUserStats as jest.Mock).mockReturnValue({ data: undefined, error: 'No connection' });
+    await render(<ProfileScreen />);
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.getAllByLabelText('Not known')).toHaveLength(2);
+  });
 });

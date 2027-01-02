@@ -20,6 +20,7 @@ import {
   EmptyState,
   IconBubble,
   InlineError,
+  LoadProblem,
   ScreenHeader,
   Text,
   TextField,
@@ -29,6 +30,7 @@ import { FadeInDown, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import type { SavedAddress } from "@/features/addresses/services/addressApi";
+import { reasonOf } from "@/hooks/useLoaded";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -72,8 +74,8 @@ export function AddressesScreen() {
   const handleSetDefault = async (id: string) => {
     try {
       await setDefault(id);
-    } catch {
-      Alert.alert("Error", "Failed to set default address");
+    } catch (reason) {
+      Alert.alert("Couldn't change the default", reasonOf(reason));
     }
   };
 
@@ -89,8 +91,8 @@ export function AddressesScreen() {
           onPress: async () => {
             try {
               await remove(id);
-            } catch {
-              Alert.alert("Error", "Failed to remove address");
+            } catch (reason) {
+              Alert.alert("Couldn't remove the address", reasonOf(reason));
             }
           },
         },
@@ -117,8 +119,8 @@ export function AddressesScreen() {
         await create({ label: trimmedLabel, address: trimmedAddress });
       }
       closeModal();
-    } catch (err: any) {
-      Alert.alert("Error", err?.message ?? "Failed to save address");
+    } catch (reason) {
+      Alert.alert("Couldn't save the address", reasonOf(reason));
     } finally {
       setSaving(false);
     }
@@ -140,15 +142,7 @@ export function AddressesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState
-              icon="alert-circle-outline"
-              title="Couldn't load addresses"
-              message={error}
-              actionLabel="Try again"
-              onAction={refetch}
-            />
-          </Animated.View>
+          <LoadProblem what="your addresses" reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
