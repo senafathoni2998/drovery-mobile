@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { DeliveryDetailScreen } from '@/features/delivery/screens/DeliveryDetailScreen/DeliveryDetailScreen';
 import { useDelivery } from '@/features/delivery/hooks/useDelivery';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
@@ -207,11 +207,46 @@ describe('DeliveryDetailScreen', () => {
     alert.mockRestore();
   });
 
+  it('cannot confirm the handoff again while the delivery is loaded again', async () => {
+    (deliveryApi.confirmHandoff as jest.Mock).mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    let loaded = () => {};
+    refetch.mockReturnValue(new Promise<void>((resolve) => { loaded = resolve; }));
+    mockDelivery({ status: 'AWAITING_HANDOFF' });
+    await render(<DeliveryDetailScreen />);
+    const confirm = () => screen.getByRole('button', { name: 'Confirm handoff' });
+    await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '482913');
+    await fireEvent.press(confirm());
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+
+    expect(confirm()).toBeBusy();
+
+    await act(async () => loaded());
+    expect(confirm()).not.toBeBusy();
+    alert.mockRestore();
+  });
+
   // States the artboard omits
   it('shows a spinner and no content while loading', async () => {
     mockDelivery({}, { data: null, loading: true });
     await render(<DeliveryDetailScreen />);
     expect(screen.queryByText('Status')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Contact support' })).toBeNull();
+  });
+
+  it('loads the delivery again when the screen is shown again, and keeps it in view meanwhile', async () => {
+    // Back from the camera, say: the photo belongs on the screen, and not a spinner first.
+    mockDelivery({}, { loading: true });
+    await render(<DeliveryDetailScreen />);
+    // The mock does not run what the screen hands to useFocusEffect.
+    for (const [onFocus] of (useFocusEffect as jest.Mock).mock.calls) onFocus();
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Contact support' })).toBeOnTheScreen();
+  });
+
+  it('does not show one delivery while it loads another', async () => {
+    mockDelivery({ id: 'd-0' }, { loading: true });
+    await render(<DeliveryDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Contact support' })).toBeNull();
   });
 
