@@ -310,6 +310,34 @@ describe('DeliveryDetailScreen', () => {
     expect(page.indexOf('Confirm handoff')).toBeLessThan(page.indexOf('"Status"'));
   });
 
+  it('says that the receiver can type it too, when they have a page for it', async () => {
+    mockDelivery({ status: 'AWAITING_HANDOFF', shareUrl: 'https://drovery.example.com/api/v1/t/abc' });
+    await render(<DeliveryDetailScreen />);
+    const theyCan = 'Raka Contoh can also type it on the page of the link that you sent.';
+    expect(screen.getByText(theyCan)).toBeOnTheScreen();
+
+    mockDelivery({ status: 'AWAITING_HANDOFF', shareUrl: null });
+    await screen.rerender(<DeliveryDetailScreen />);
+    expect(screen.queryByText(theyCan)).toBeNull();
+  });
+
+  it('says what too many wrong codes lead to, before and after', async () => {
+    (deliveryApi.confirmHandoff as jest.Mock).mockRejectedValue(new ApiError(423, { message: 'Locked' }));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockDelivery({ status: 'AWAITING_HANDOFF' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText('After 5 wrong codes the drone takes the package back.')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('6-digit handoff code'), '000000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm handoff' }));
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+    expect(alert).toHaveBeenCalledWith(
+      'Too many wrong codes',
+      'The drone takes the package back to its base. Write to support about what happens next.',
+    );
+    alert.mockRestore();
+  });
+
   it('cannot confirm the handoff again while the delivery is loaded again', async () => {
     (deliveryApi.confirmHandoff as jest.Mock).mockResolvedValue(undefined);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -593,6 +621,17 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.getByText('Received by Raka Contoh')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Take delivery photo' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/capture-proof', params: { id: 'd-1' } });
+  });
+
+  it.each([
+    ['RECEIVER', 'Raka Contoh entered the code'],
+    ['SENDER', 'You entered the code'],
+    [null, null], // handed over before the receiver could
+  ])('says who entered the code: %s', async (confirmedBy, says) => {
+    mockDelivery({ status: 'DELIVERED', proofOfDelivery: { ...proof, confirmedBy } });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryAllByText(/entered the code/)).toHaveLength(says ? 1 : 0);
+    if (says) expect(screen.getByText(says)).toBeOnTheScreen();
   });
 
   it('says so when there is no photo of the delivery', async () => {
