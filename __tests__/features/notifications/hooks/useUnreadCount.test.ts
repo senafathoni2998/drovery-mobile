@@ -1,7 +1,9 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount';
 import { notificationApi } from '@/features/notifications/services/notificationApi';
+import { useInView } from '@/hooks/useInView';
 
+jest.mock('@/hooks/useInView', () => ({ useInView: jest.fn() }));
 // ── Mock notificationApi ──────────────────────────────────────────────────────
 jest.mock('@/features/notifications/services/notificationApi');
 
@@ -12,6 +14,20 @@ const mockedNotificationApi = notificationApi as jest.Mocked<typeof notification
 describe('useUnreadCount', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    (useInView as jest.Mock).mockReturnValue(true);
+  });
+
+  it('counts again when the screen comes back into view', async () => {
+    mockedNotificationApi.getUnreadCount.mockResolvedValueOnce({ count: 5 }).mockResolvedValueOnce({ count: 0 });
+    const { result, rerender } = await renderHook(() => useUnreadCount());
+    await waitFor(() => expect(result.current.count).toBe(5));
+
+    (useInView as jest.Mock).mockReturnValue(false); // the notifications are open, and read
+    await rerender(undefined);
+    (useInView as jest.Mock).mockReturnValue(true);
+    await rerender(undefined);
+
+    await waitFor(() => expect(result.current.count).toBe(0));
   });
 
   it('calls notificationApi.getUnreadCount() on mount and sets count', async () => {

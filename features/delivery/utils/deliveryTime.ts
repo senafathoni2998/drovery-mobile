@@ -8,7 +8,7 @@ type Timed = Pick<ApiDelivery, 'status' | 'pickupDate' | 'pickupTime'> &
 export interface DeliveryTime {
   /** What the time is: "Arrives by" or "Pickup", with the day when that is not today. */
   label: string;
-  /** "11:00 AM" */
+  /** "11:00 AM", or "Arrived" for a drone that is there. */
   time: string;
   /** Both on one line, for a list. */
   text: string;
@@ -42,6 +42,9 @@ export function expectedArrival(delivery: Timed): Date | null {
  */
 export function deliveryTime(delivery: Timed): DeliveryTime | null {
   if (statusMeta(delivery.status).terminal) return null;
+  if (delivery.status === 'AWAITING_HANDOFF') {
+    return { label: 'Drone', time: 'Arrived', text: 'Drone arrived' };
+  }
 
   const arrival = expectedArrival(delivery);
   return arrival

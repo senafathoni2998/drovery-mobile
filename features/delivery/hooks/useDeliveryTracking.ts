@@ -7,6 +7,7 @@ import {
 } from '@/features/delivery/services/deliveryTrackingMerge';
 import { presentLocalNotification } from '@/services/notifications/push';
 import { statusMeta } from '@/services/deliveryStatus';
+import { useInView } from '@/hooks/useInView';
 import {
   openTracking,
   type TrackingCallbacks,
@@ -33,15 +34,19 @@ const STATUS_MESSAGE: Record<DeliveryStatus, string> = {
 };
 
 /**
- * Loads a delivery and keeps it live. WS-PRIMARY / POLL-FALLBACK: while a
- * tracking socket is connected+subscribed, position/status frames are merged in
- * place (zero HTTP); if the socket is unavailable or drops past its reconnect
+ * Loads a delivery and keeps it live for as long as the screen is in view. WS-PRIMARY /
+ * POLL-FALLBACK: while a tracking socket is connected+subscribed, position/status frames are
+ * merged in place (zero HTTP); if the socket is unavailable or drops past its reconnect
  * budget, the hook falls back to the proven 4s getById poll so tracking never
  * goes dark. A genuine status transition fires a local notification (never on
  * first load); polling/socket both stop once the delivery reaches a terminal
  * status. The socket is owned per hook instance and torn down on unmount/id-change.
+ *
+ * The socket only tells what changes from now on. So the delivery is loaded as well every time
+ * that the screen comes into view, and every time that the socket is subscribed.
  */
 export function useDeliveryTracking(id: string | undefined) {
+  const inView = useInView();
   const [data, setData] = useState<ApiDelivery | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,14 +64,16 @@ export function useDeliveryTracking(id: string | undefined) {
   // switched (mountedRef alone can't tell "unmounted" from "a newer mount") is
   // dropped instead of stomping the new delivery's data.
   const idRef = useRef(id);
-  // Monotonic token so only the latest reconcile may write (out-of-order getById).
-  const reconcileSeqRef = useRef(0);
+  // Every getById is numbered, so that a slow answer cannot undo what was learnt after it was
+  // asked for: the last number given out, and the last one that is out of date.
+  const askedRef = useRef(0);
+  const outdatedRef = useRef(0);
   // Cross-handshake guard: a 1008 → refresh-token → re-open may only happen once
   // before we give up on the socket and poll (prevents a 1008→getById→1008 loop).
   const auth1008DidReconcileRef = useRef(false);
 
   // The SINGLE place prevStatusRef is read/advanced, so the WS push, the
-  // reconcile getById, and the fallback poll all de-dup through it.
+  // getById after it, and the fallback poll all de-dup through it.
   const notifyOnStatusTransition = useCallback(
     (nextStatus: DeliveryStatus, deliveryId: string) => {
       if (
@@ -109,12 +116,15 @@ export function useDeliveryTracking(id: string | undefined) {
     async (opts?: { silent?: boolean }) => {
       if (!id) return;
       const reqId = id; // resolution that crosses an id-switch is stale → drop
+      const asked = ++askedRef.current;
       const silent = opts?.silent ?? false;
       try {
         if (!silent && mountedRef.current) setLoading(true);
         if (mountedRef.current) setError(null);
         const result = await deliveryApi.getById(reqId);
         if (!mountedRef.current || idRef.current !== reqId) return;
+        if (asked <= outdatedRef.current) return;
+        outdatedRef.current = asked;
         notifyOnStatusTransition(result.status, result.id);
         statusRef.current = result.status;
         dataRef.current = result; // keep the merge base in sync (critical)
@@ -142,44 +152,38 @@ export function useDeliveryTracking(id: string | undefined) {
     }, POLL_INTERVAL_MS);
   }, [id, fetchTracking, stopPoll]);
 
-  // One authoritative getById after a non-terminal status change, to backfill
-  // eta/proof/payment/failureReason the push omits. prevStatusRef was already
-  // advanced by the push, so this does NOT re-notify.
-  const reconcile = useCallback(async () => {
-    if (!id) return;
-    const reqId = id;
-    const token = ++reconcileSeqRef.current;
-    const r = await deliveryApi.getById(reqId).catch(() => null);
-    if (!mountedRef.current || idRef.current !== reqId || !r) return;
-    if (token !== reconcileSeqRef.current) return; // a newer reconcile won — drop
-    dataRef.current = r;
-    notifyOnStatusTransition(r.status, r.id);
-    statusRef.current = r.status;
-    setData(r);
-    if (statusMeta(r.status).terminal) applyTerminalIfNeeded(r.status, r.id);
-  }, [id, notifyOnStatusTransition, applyTerminalIfNeeded]);
-
   const handlePush = useCallback(
     (u: TrackingUpdate) => {
       if (!mountedRef.current || !id) return;
       const before = dataRef.current;
+      if (before === null) {
+        // Nothing to merge it into, and the answer that is on its way can be from before it.
+        if (u.status !== undefined) void fetchTracking({ silent: true });
+        return;
+      }
       const next = mergeTrackingUpdate(before, u);
-      if (next === before) return; // referential no-op (e.g. push before first load)
+      if (next === before) return; // referential no-op
       dataRef.current = next;
       setData(next); // immediate marker glide
       if (isStatusChange(before, u) && u.status !== undefined) {
-        notifyOnStatusTransition(u.status, id); // advance BEFORE reconcile (de-dup)
-        if (statusMeta(u.status).terminal) applyTerminalIfNeeded(u.status, id);
-        else {
-          statusRef.current = u.status;
-          void reconcile();
-        }
+        outdatedRef.current = askedRef.current;
+        notifyOnStatusTransition(u.status, id);
+        applyTerminalIfNeeded(u.status, id);
+        // One authoritative getById, to backfill eta/proof/payment/failureReason the push omits.
+        void fetchTracking({ silent: true });
       }
     },
-    [id, notifyOnStatusTransition, applyTerminalIfNeeded, reconcile],
+    [id, notifyOnStatusTransition, applyTerminalIfNeeded, fetchTracking],
   );
 
+  // For what the customer just did on the screen: they know, so it is not announced.
+  const refetch = useCallback(() => {
+    prevStatusRef.current = null;
+    return fetchTracking();
+  }, [fetchTracking]);
+
   useEffect(() => {
+    if (!inView) return;
     mountedRef.current = true;
     // `active` is captured fresh per effect run and flipped false in THIS run's
     // cleanup. Unlike the shared mountedRef, it lets a stale-closure callback
@@ -187,16 +191,17 @@ export function useDeliveryTracking(id: string | undefined) {
     // so a suspended onAuthFailed can't resurrect a socket for the old delivery.
     let active = true;
     // Reset per-delivery tracking when (re)subscribing.
-    idRef.current = id;
-    prevStatusRef.current = null;
-    statusRef.current = null;
-    dataRef.current = null;
-    reconcileSeqRef.current = 0;
+    if (idRef.current !== id) {
+      idRef.current = id;
+      statusRef.current = null;
+      dataRef.current = null;
+    }
+    prevStatusRef.current = null; // what changed while nobody looked is shown, not announced
     auth1008DidReconcileRef.current = false;
 
-    // Initial full fetch: seeds data + primes prevStatusRef (so a WS push can't
+    // Full fetch: seeds data + primes prevStatusRef (so a WS push can't
     // false-notify) and warms the access token via apiClient's 401-refresh.
-    fetchTracking();
+    void fetchTracking({ silent: dataRef.current !== null });
 
     if (!id) {
       // No delivery to track — settle the public state so a consumer gating a
@@ -216,6 +221,7 @@ export function useDeliveryTracking(id: string | undefined) {
       onSubscribed: () => {
         if (!active) return;
         stopPoll(); // socket is authoritative — no dual sources
+        void fetchTracking({ silent: true }); // for what changed before
       },
       onUpdate: (u) => {
         if (active) handlePush(u);
@@ -243,7 +249,9 @@ export function useDeliveryTracking(id: string | undefined) {
         connRef.current = openTracking({ deliveryId: id, callbacks });
       },
     };
-    connRef.current = openTracking({ deliveryId: id, callbacks });
+    if (!statusRef.current || !statusMeta(statusRef.current).terminal) {
+      connRef.current = openTracking({ deliveryId: id, callbacks });
+    }
 
     return () => {
       active = false;
@@ -252,7 +260,7 @@ export function useDeliveryTracking(id: string | undefined) {
       connRef.current = null;
       stopPoll();
     };
-  }, [id, fetchTracking, startPoll, handlePush, stopPoll]);
+  }, [id, inView, fetchTracking, startPoll, handlePush, stopPoll]);
 
-  return { data, loading, error, refetch: fetchTracking };
+  return { data, loading, error, refetch };
 }

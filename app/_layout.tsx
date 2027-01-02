@@ -6,7 +6,9 @@ import { LaunchView } from "@/components/ui/LaunchView";
 import { UnreachableView } from "@/components/ui/UnreachableView";
 import { useAppFonts } from "@/components/ui/useAppFonts";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { notificationRoute } from "@/features/notifications/notificationRoute";
 import { PushRegistrar } from "@/features/notifications/PushRegistrar";
+import { onNotificationTap } from "@/services/notifications/push";
 import { colors } from "@/styles/common";
 
 // Keep the native splash screen up until Figtree is ready (see RootLayout), so no
@@ -68,6 +70,17 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       router.replace("/(tabs)");
     }
   }, [isAuthenticated, isLoading, isUnreachable, segments, router]);
+
+  // A tap on a notification can be what starts the app. It is followed once the app stands on a
+  // screen of its own, so that there is one to go back to.
+  const isSettled = isAuthenticated && !AUTH_ONLY_SEGMENTS.has(segments[0] ?? "");
+  useEffect(() => {
+    if (!isSettled) return;
+    return onNotificationTap((data) => {
+      const route = notificationRoute(data);
+      if (route) router.navigate(route);
+    });
+  }, [isSettled, router]);
 
   if (isLoading) {
     return <LaunchView />;

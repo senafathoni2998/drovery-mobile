@@ -4,6 +4,8 @@ import { Platform } from 'react-native';
 import { notificationApi } from '@/features/notifications/services/notificationApi';
 
 let handlerConfigured = false;
+/** True once the server can reach this phone, and sends it every status change. */
+let isRegistered = false;
 
 /**
  * Configures how notifications are presented while the app is foregrounded.
@@ -30,6 +32,7 @@ export function configureNotificationHandler(): void {
  * when permission is denied — the app still works, just without remote push.
  */
 export async function registerForPushNotifications(): Promise<string | null> {
+  isRegistered = false;
   try {
     configureNotificationHandler();
 
@@ -41,6 +44,13 @@ export async function registerForPushNotifications(): Promise<string | null> {
         // and in the typings).
         // eslint-disable-next-line import/namespace
         importance: Notifications.AndroidImportance.DEFAULT,
+      });
+      // The drone is there and waits for a code: shown on top of whatever is open. The server
+      // sends the arrival, and nothing else, to this id.
+      await Notifications.setNotificationChannelAsync('arrival', {
+        name: 'Drone arrival',
+        // eslint-disable-next-line import/namespace
+        importance: Notifications.AndroidImportance.HIGH,
       });
     }
 
@@ -65,6 +75,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
       const platform = Platform.OS === 'ios' ? 'ios' : 'android';
       try {
         await notificationApi.registerDevice(token, platform);
+        isRegistered = true;
       } catch {
         // Token obtained but backend registration failed — non-fatal.
       }
@@ -80,12 +91,15 @@ export async function registerForPushNotifications(): Promise<string | null> {
 /**
  * Immediately presents a local notification (e.g. when the app detects a
  * delivery status change while foregrounded). Best-effort and never throws.
+ * Stands in for the server on a phone it cannot reach; on any other, the same
+ * news would come twice.
  */
 export async function presentLocalNotification(
   title: string,
   body: string,
   data?: Record<string, unknown>,
 ): Promise<void> {
+  if (isRegistered) return;
   try {
     configureNotificationHandler();
     await Notifications.scheduleNotificationAsync({
@@ -94,5 +108,24 @@ export async function presentLocalNotification(
     });
   } catch {
     // Ignore — local notifications are a nicety, not a requirement.
+  }
+}
+
+/**
+ * Hands over the data of every notification that is tapped, and of the one that started the app.
+ * Returns how to stop that.
+ */
+export function onNotificationTap(open: (data: unknown) => void): () => void {
+  const handle = (response: Notifications.NotificationResponse | null) => {
+    if (!response) return;
+    Notifications.clearLastNotificationResponse(); // or it is found again as the last one
+    open(response.notification.request.content.data);
+  };
+  try {
+    handle(Notifications.getLastNotificationResponse());
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => subscription.remove();
+  } catch {
+    return () => undefined; // Native module missing, like on the web.
   }
 }

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useInView } from '@/hooks/useInView';
 import { notificationApi } from '../services/notificationApi';
 
+/** Counts again every time the screen comes into view: they are read on another one. */
 export function useUnreadCount() {
+  const inView = useInView();
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -17,7 +20,7 @@ export function useUnreadCount() {
     }
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => { if (inView) fetch(); }, [inView, fetch]);
 
   return { count, loading, refetch: fetch };
 }

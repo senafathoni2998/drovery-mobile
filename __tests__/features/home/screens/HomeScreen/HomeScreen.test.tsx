@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet, ToastAndroid } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useInView } from '@/hooks/useInView';
 import { HomeScreen } from '@/features/home/screens/HomeScreen/HomeScreen';
 import { useActiveDeliveries } from '@/features/home/hooks/useActiveDeliveries';
 import { useRecentDeliveries } from '@/features/home/hooks/useRecentDeliveries';
@@ -14,6 +15,7 @@ jest.mock('@/features/home/hooks/useActiveDeliveries', () => ({ useActiveDeliver
 jest.mock('@/features/home/hooks/useRecentDeliveries', () => ({ useRecentDeliveries: jest.fn() }));
 jest.mock('@/features/notifications/hooks/useUnreadCount', () => ({ useUnreadCount: jest.fn() }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('@/hooks/useInView', () => ({ useInView: jest.fn() }));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const refetch = jest.fn();
@@ -57,6 +59,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useSafeAreaInsets as jest.Mock).mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 });
   (useRouter as jest.Mock).mockReturnValue(router);
+  (useInView as jest.Mock).mockReturnValue(true);
   (useAuth as jest.Mock).mockReturnValue({
     user: { name: 'Mika Ratna', email: 'mika.ratna@example.com', emailVerified: true },
     isAuthenticated: true,
@@ -125,6 +128,65 @@ describe('HomeScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/track-on-map', params: { id: 'uuid-1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'View details' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'uuid-1' } });
+  });
+
+  describe('when a drone has arrived', () => {
+    const arrived = { ...second, status: 'AWAITING_HANDOFF' };
+
+    it('asks for the code', async () => {
+      load([arrived]);
+      await render(<HomeScreen />);
+      expect(screen.getByText('Arrived')).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: 'View details' })).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Enter code' }));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'uuid-2' } });
+    });
+
+    it('puts that delivery first, also when it is not the newest', async () => {
+      load([current, arrived]);
+      await render(<HomeScreen />);
+      expect(screen.getByText('ID 7D20E4A9')).toBeOnTheScreen(); // in the panel
+      expect(screen.getByRole('button', { name: /Aspirin/ })).toBeOnTheScreen(); // in the list
+    });
+  });
+
+  describe('while Home is open', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const active = jest.fn();
+    const open = async (deliveries: unknown[]) => {
+      load(deliveries);
+      (useActiveDeliveries as jest.Mock).mockReturnValue({ data: deliveries, refetch: active });
+      const view = await render(<HomeScreen />);
+      active.mockClear();
+      return view;
+    };
+
+    it('notices that a drone has arrived', async () => {
+      await open([current]);
+      jest.advanceTimersByTime(10_000);
+      expect(active).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(10_000);
+      expect(active).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not keep asking when nothing is on its way', async () => {
+      await open([]);
+      jest.advanceTimersByTime(60_000);
+      expect(active).not.toHaveBeenCalled();
+    });
+
+    it('stops out of view, and asks at once when it is back', async () => {
+      const view = await open([current]);
+      (useInView as jest.Mock).mockReturnValue(false);
+      await view.rerender(<HomeScreen />);
+      jest.advanceTimersByTime(60_000);
+      expect(active).not.toHaveBeenCalled();
+
+      (useInView as jest.Mock).mockReturnValue(true);
+      await view.rerender(<HomeScreen />);
+      expect(active).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('names the notifications button with the unread count', async () => {

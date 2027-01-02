@@ -26,6 +26,9 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
   // An exception (e.g. returning to base) must not read as normal progress.
   const progressColor = delivery.exception ? colors.warning : palette.greenGraphic;
   const knobColor = delivery.exception ? colors.warning : colors.primary.DEFAULT;
+  const isWaitingForCode = delivery.status === "AWAITING_HANDOFF";
+  const openDetail = () =>
+    router.push({ pathname: "/delivery-detail", params: { id: delivery.deliveryId } });
 
   return (
     <View style={styles.panel}>
@@ -111,23 +114,27 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
       ) : null}
 
       <View style={styles.actions}>
+        {isWaitingForCode ? (
+          <Button label="Enter code" size="md" style={styles.action} onPress={openDetail} />
+        ) : null}
         <Button
           label="Track on map"
           size="md"
+          variant={isWaitingForCode ? "secondary" : "primary"}
           style={styles.action}
           onPress={() =>
             router.push({ pathname: "/track-on-map", params: { id: delivery.deliveryId } })
           }
         />
-        <Button
-          label="View details"
-          size="md"
-          variant="secondary"
-          style={styles.action}
-          onPress={() =>
-            router.push({ pathname: "/delivery-detail", params: { id: delivery.deliveryId } })
-          }
-        />
+        {isWaitingForCode ? null : (
+          <Button
+            label="View details"
+            size="md"
+            variant="secondary"
+            style={styles.action}
+            onPress={openDetail}
+          />
+        )}
       </View>
     </View>
   );

@@ -13,6 +13,7 @@ import {
 import { FadeInDown } from "react-native-reanimated";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { useNotifications } from "../../hooks/useNotifications";
+import { notificationRoute } from "../../notificationRoute";
 import type { ApiNotification } from "@/services/api/types";
 
 function timeAgo(dateStr: string): string {
@@ -34,7 +35,7 @@ function NotificationItem({
 }: {
   item: ApiNotification;
   first: boolean;
-  onPress: (id: string) => void;
+  onPress: (item: ApiNotification) => void;
 }) {
   return (
     <Pressable
@@ -47,7 +48,7 @@ function NotificationItem({
           : `Unread. ${item.title}. ${item.body}. ${timeAgo(item.createdAt)}`
       }
       style={[styles.row, !first && styles.rowDivider, !item.read && styles.rowUnread]}
-      onPress={() => onPress(item.id)}
+      onPress={() => onPress(item)}
     >
       <IconBubble
         icon="notifications-outline"
@@ -90,6 +91,12 @@ export function NotificationScreen() {
   );
 
   const unreadCount = data.filter((n) => !n.read).length;
+
+  const open = (item: ApiNotification) => {
+    if (!item.read) void markAsRead(item.id);
+    const route = notificationRoute(item.data);
+    if (route) router.push(route);
+  };
 
   return (
     <View style={styles.root}>
@@ -139,7 +146,7 @@ export function NotificationScreen() {
                 key={item.id}
                 item={item}
                 first={index === 0}
-                onPress={markAsRead}
+                onPress={open}
               />
             ))}
           </Animated.View>

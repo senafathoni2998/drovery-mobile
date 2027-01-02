@@ -3,6 +3,7 @@ import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracki
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import type { ApiDelivery } from '@/services/api/types';
 
+jest.mock('@/hooks/useInView', () => ({ useInView: () => true }));
 // ── Mock deliveryApi ──────────────────────────────────────────────────────────
 jest.mock('@/features/delivery/services/deliveryApi');
 

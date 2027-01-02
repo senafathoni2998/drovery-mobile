@@ -40,6 +40,14 @@ describe('deliveryTime', () => {
     });
   });
 
+  it('is no time at all, but that it is there, once the drone has arrived', () => {
+    expect(deliveryTime(delivery({ status: 'AWAITING_HANDOFF', ...eta(31, 11, 0) }))).toEqual({
+      label: 'Drone',
+      time: 'Arrived',
+      text: 'Drone arrived',
+    });
+  });
+
   it('names the day when it is not today', () => {
     expect(deliveryTime(delivery({ status: 'SCHEDULED', pickupDate: '2027-01-02T00:00:00.000Z' }))).toEqual({
       label: 'Pickup Jan 2, 2027',
@@ -53,12 +61,9 @@ describe('deliveryTime', () => {
     });
   });
 
-  it.each<DeliveryStatus>(['AWAITING_HANDOFF', 'RETURNING'])(
-    'announces no arrival for %s: the drone is already there, or no longer coming',
-    (status) => {
-      expect(deliveryTime(delivery({ status, ...eta(31, 14, 12) }))?.text).toBe('Pickup 10:05 AM');
-    },
-  );
+  it('announces no arrival for a drone that is no longer coming', () => {
+    expect(deliveryTime(delivery({ status: 'RETURNING', ...eta(31, 14, 12) }))?.text).toBe('Pickup 10:05 AM');
+  });
 
   it.each<DeliveryStatus>(['DELIVERED', 'CANCELED', 'DELIVERY_FAILED', 'RETURNED_TO_BASE'])(
     'is nothing for a settled delivery (%s)',

@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import React, { useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import {
   Button,
@@ -19,8 +19,7 @@ import {
   statusMeta,
 } from "@/services/deliveryStatus";
 import { deliveryApi } from "../../services/deliveryApi";
-import { useDelivery } from "../../hooks/useDelivery";
-import { clearHandoffCode } from "../../services/handoffCodeStore";
+import { useDeliveryTracking } from "../../hooks/useDeliveryTracking";
 import { HandoffConfirmCard } from "./components/HandoffConfirmCard";
 import { RateDeliverySheet } from "../../components/RateDeliverySheet";
 import { RouteBlock } from "../../components/RouteBlock";
@@ -48,20 +47,9 @@ const PAYMENT_LABEL: Record<string, string> = {
 export function DeliveryDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
-  const { data: apiDelivery, loading, error, refetch } = useDelivery(params.id);
+  const { data: apiDelivery, loading, error, refetch } = useDeliveryTracking(params.id);
   const [canceling, setCanceling] = useState(false);
   const [reordering, setReordering] = useState(false);
-
-  // The photo is taken on a screen of its own, and a delivery moves on while the map is open.
-  useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
-
-  // Once the delivery settles, drop the cached handoff code (spent or moot) so a
-  // stale secret doesn't linger on the device.
-  const settledId =
-    apiDelivery && statusMeta(apiDelivery.status).terminal ? apiDelivery.id : null;
-  useEffect(() => {
-    if (settledId) void clearHandoffCode(settledId);
-  }, [settledId]);
 
   const canCancel =
     !!apiDelivery && CANCELABLE_STATUSES.includes(apiDelivery.status);
@@ -305,6 +293,16 @@ export function DeliveryDetailScreen() {
           </View>
         )}
 
+        {/* Recipient handoff — finalize the delivery with the 6-digit code. First, because the
+            drone waits for it. */}
+        {apiDelivery.status === "AWAITING_HANDOFF" && (
+          <HandoffConfirmCard
+            deliveryId={apiDelivery.id}
+            toAddress={apiDelivery.toAddress}
+            onConfirmed={refetch}
+          />
+        )}
+
         {/* Status. A canceled delivery takes none of the steps still to come. */}
         {canceled ? null : (
           <Card>
@@ -334,7 +332,7 @@ export function DeliveryDetailScreen() {
                   state={state}
                   isLast={index === steps.length - 1}
                   onAction={handleAction}
-                  // At AWAITING_HANDOFF the confirm card below is the single primary
+                  // At AWAITING_HANDOFF the confirm card above is the single primary
                   // action — suppress the step's "Unload Package" workflow CTA.
                   hideAction={
                     apiDelivery.status === "AWAITING_HANDOFF" &&
@@ -344,15 +342,6 @@ export function DeliveryDetailScreen() {
               );
             })}
           </Card>
-        )}
-
-        {/* Recipient handoff — finalize the delivery with the 6-digit code */}
-        {apiDelivery.status === "AWAITING_HANDOFF" && (
-          <HandoffConfirmCard
-            deliveryId={apiDelivery.id}
-            toAddress={apiDelivery.toAddress}
-            onConfirmed={refetch}
-          />
         )}
 
         {/* Details */}

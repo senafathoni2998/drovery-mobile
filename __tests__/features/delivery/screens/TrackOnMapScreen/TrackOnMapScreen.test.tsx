@@ -143,6 +143,14 @@ describe('TrackOnMapScreen', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  it('asks for the code when the drone has arrived', async () => {
+    mockTracking({ status: 'AWAITING_HANDOFF' });
+    await render(<TrackOnMapScreen />);
+    expect(screen.queryByRole('button', { name: 'View details' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enter code' }));
+    expect(router.dismissTo).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-1' } });
+  });
+
   it('shows the arrival in the same clock as every other time in the app', async () => {
     mockTracking({ tracking: { ...delivery.tracking, eta: todayAt(14, 5) } });
     await render(<TrackOnMapScreen />);
