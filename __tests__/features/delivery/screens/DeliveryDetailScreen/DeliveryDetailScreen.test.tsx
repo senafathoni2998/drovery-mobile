@@ -2,9 +2,9 @@ import React from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { DeliveryDetailScreen } from '@/features/delivery/screens/DeliveryDetailScreen/DeliveryDetailScreen';
-import { useDelivery } from '@/features/delivery/hooks/useDelivery';
+import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracking';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { clearHandoffCode, getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
@@ -12,7 +12,7 @@ import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDate
 import { ApiError } from '@/services/api/apiClient';
 import { palette } from '@/styles/common';
 
-jest.mock('@/features/delivery/hooks/useDelivery', () => ({ useDelivery: jest.fn() }));
+jest.mock('@/features/delivery/hooks/useDeliveryTracking', () => ({ useDeliveryTracking: jest.fn() }));
 jest.mock('@/features/delivery/hooks/useRating', () => ({ useRating: jest.fn() }));
 jest.mock('@/features/delivery/services/deliveryApi', () => ({
   deliveryApi: { cancel: jest.fn(), reorder: jest.fn(), confirmHandoff: jest.fn(), newHandoffCode: jest.fn() },
@@ -52,7 +52,7 @@ const delivery = {
 };
 
 function mockDelivery(overrides: Record<string, unknown> = {}, state: Record<string, unknown> = {}) {
-  (useDelivery as jest.Mock).mockReturnValue({
+  (useDeliveryTracking as jest.Mock).mockReturnValue({
     data: { ...delivery, ...overrides },
     loading: false,
     error: null,
@@ -227,6 +227,14 @@ describe('DeliveryDetailScreen', () => {
     alert.mockRestore();
   });
 
+  it('asks for the code before anything else when the drone waits for it', async () => {
+    mockDelivery({ status: 'AWAITING_HANDOFF' });
+    await render(<DeliveryDetailScreen />);
+    const page = JSON.stringify(screen.toJSON());
+    expect(page).toContain('Confirm handoff');
+    expect(page.indexOf('Confirm handoff')).toBeLessThan(page.indexOf('"Status"'));
+  });
+
   it('cannot confirm the handoff again while the delivery is loaded again', async () => {
     (deliveryApi.confirmHandoff as jest.Mock).mockResolvedValue(undefined);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -346,13 +354,9 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'Contact support' })).toBeNull();
   });
 
-  it('loads the delivery again when the screen is shown again, and keeps it in view meanwhile', async () => {
-    // Back from the camera, say: the photo belongs on the screen, and not a spinner first.
+  it('keeps the delivery in view while it is loaded again', async () => {
     mockDelivery({}, { loading: true });
     await render(<DeliveryDetailScreen />);
-    // The mock does not run what the screen hands to useFocusEffect.
-    for (const [onFocus] of (useFocusEffect as jest.Mock).mock.calls) onFocus();
-    expect(refetch).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Contact support' })).toBeOnTheScreen();
   });
 
