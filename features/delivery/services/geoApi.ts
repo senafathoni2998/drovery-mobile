@@ -1,5 +1,11 @@
 import { api } from '@/services/api/apiClient';
 
+export interface FoundPlace {
+  address: string;
+  lat: number;
+  lng: number;
+}
+
 /**
  * Geocoding via the backend's keyed/rate-managed /geo endpoints (single source of truth),
  * instead of calling Nominatim directly from the client.
@@ -18,6 +24,14 @@ export const geoApi = {
     );
     const c = res?.data;
     return c ? { latitude: c.lat, longitude: c.lng } : null;
+  },
+
+  /**
+   * Places for what somebody typed, best first. Ask when they are done typing, and not with every
+   * letter: the map service behind it allows one question a second for all of us together.
+   */
+  search(query: string): Promise<FoundPlace[]> {
+    return api.get<FoundPlace[]>(`/geo/search?q=${encodeURIComponent(query)}`);
   },
 
   // GET /geo/reverse?lat=&lng= → { data: string | null }

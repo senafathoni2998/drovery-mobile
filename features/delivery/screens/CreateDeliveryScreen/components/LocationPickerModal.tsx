@@ -8,34 +8,15 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Button, HeaderIconButton, IconBubble, Text, TextInput } from "@/components/ui";
-import MapView, { Marker, Region } from "react-native-maps";
+import { Button, HeaderIconButton, IconBubble, Notice, Text, TextInput } from "@/components/ui";
+import MapView, { Marker, type LatLng } from "react-native-maps";
 import * as Location from "expo-location";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, commonStyles, floatingShadow, radius, textStyles } from "@/styles/common";
-import { geoApi } from "@/features/delivery/services/geoApi";
+import { geoApi, type FoundPlace } from "@/features/delivery/services/geoApi";
+import { SERVICE_REGION } from "@/features/delivery/utils/serviceRegion";
 import { getCurrentCoordsSafely } from "@/features/delivery/utils/currentLocation";
-
-const NOMINATIM = "https://nominatim.openstreetmap.org";
-const HEADERS = {
-  "Accept-Language": "en",
-  "User-Agent": "Drovery/1.0",
-};
-
-const DEFAULT_REGION: Region = {
-  latitude: 3.139,
-  longitude: 101.6869,
-  latitudeDelta: 0.05,
-  longitudeDelta: 0.05,
-};
-
-interface SearchResult {
-  place_id: string;
-  display_name: string;
-  lat: string;
-  lon: string;
-}
 
 interface Props {
   visible: boolean;
@@ -49,137 +30,104 @@ interface Props {
 export function LocationPickerModal({ visible, title, label, onConfirm, onCancel }: Props) {
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Only the last place that was chosen counts: the answer about an earlier one can come in later.
+  const chosen = useRef(0);
 
-  const [marker, setMarker] = useState<{ lat: number; lng: number } | null>(null);
+  const [marker, setMarker] = useState<LatLng | null>(null);
   const [address, setAddress] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [naming, setNaming] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<FoundPlace[]>([]);
   const [searching, setSearching] = useState(false);
-  const [reversing, setReversing] = useState(false);
-  const [locatingCurrent, setLocatingCurrent] = useState(false);
+  const [locating, setLocating] = useState(false);
 
-  // Center map on user's current location when modal opens
-  useEffect(() => {
-    if (!visible) return;
-    setMarker(null);
+  const moveTo = (place: LatLng, delta: number) =>
+    mapRef.current?.animateToRegion({ ...place, latitudeDelta: delta, longitudeDelta: delta }, 400);
+
+  /** Puts the pin somewhere. What was known about an earlier place is over. */
+  const choose = (place: LatLng | null) => {
+    chosen.current += 1;
+    setMarker(place);
     setAddress("");
-    setSearchText("");
+    setProblem(null);
+    setNaming(false);
     setResults([]);
-    (async () => {
-      // getCurrentCoordsSafely never rejects. That matters here: this IIFE is
-      // not awaited and has no catch, so a rejection would escape unhandled.
-      const coords = await getCurrentCoordsSafely(Location.Accuracy.Balanced);
-      if (!coords) return; // no permission, no fix, or location services off
-      const region: Region = {
-        ...coords,
-        latitudeDelta: 0.02,
-        longitudeDelta: 0.02,
-      };
-      mapRef.current?.animateToRegion(region, 600);
-    })();
-  }, [visible]);
-
-  const reverseGeocode = async (lat: number, lng: number) => {
-    setReversing(true);
-    try {
-      // Backend /geo/reverse (keyed/rate-managed) instead of Nominatim directly. The
-      // multi-result autocomplete (searchAddress) stays on Nominatim — /geo has no list search.
-      const found = (await geoApi.reverse(lat, lng)) ?? "";
-      setAddress(found);
-      setSearchText(found);
-    } catch {
-      setAddress("");
-    } finally {
-      setReversing(false);
-    }
+    return chosen.current;
   };
 
-  const searchAddress = async (query: string) => {
-    if (!query.trim()) { setResults([]); return; }
+  // Starts afresh, around where the customer is.
+  useEffect(() => {
+    if (!visible) return;
+    const opened = choose(null);
+    setSearchText("");
+    // getCurrentCoordsSafely never rejects. That matters here: nobody would catch it.
+    getCurrentCoordsSafely(Location.Accuracy.Balanced).then((coords) => {
+      if (coords && opened === chosen.current) moveTo(coords, 0.02);
+    });
+  }, [visible]);
+
+  const chooseOnMap = async (place: LatLng) => {
+    const mine = choose(place);
+    Keyboard.dismiss();
+    moveTo(place, 0.01);
+    setNaming(true);
+    const found = await geoApi.reverse(place.latitude, place.longitude).catch(() => null);
+    if (mine !== chosen.current) return;
+    setNaming(false);
+    setAddress(found ?? "");
+    setSearchText(found ?? "");
+    if (!found) setProblem("We can't find the address of this place. Try another one, or search.");
+  };
+
+  const chooseResult = (place: FoundPlace) => {
+    const at = { latitude: place.lat, longitude: place.lng };
+    choose(at);
+    setAddress(place.address);
+    setSearchText(place.address);
+    Keyboard.dismiss();
+    moveTo(at, 0.01);
+  };
+
+  const search = async () => {
+    const query = searchText.trim();
+    if (!query || searching) return;
     setSearching(true);
+    setProblem(null);
     try {
-      const res = await fetch(
-        `${NOMINATIM}/search?q=${encodeURIComponent(query)}&format=json&limit=5`,
-        { headers: HEADERS },
-      );
-      const data: SearchResult[] = await res.json();
-      setResults(data);
-    } catch {
+      const places = await geoApi.search(query);
+      setResults(places);
+      if (!places.length) setProblem("We can't find this address. Try fewer words, or tap on the map.");
+    } catch (error) {
       setResults([]);
+      setProblem(error instanceof Error ? error.message : "The search did not work. Try again.");
     } finally {
       setSearching(false);
     }
   };
 
-  const handleSearchChange = (text: string) => {
-    setSearchText(text);
-    if (searchTimer.current) clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => searchAddress(text), 500);
-  };
-
-  const handleMapPress = (e: { nativeEvent: { coordinate: { latitude: number; longitude: number } } }) => {
-    const { latitude, longitude } = e.nativeEvent.coordinate;
-    setMarker({ lat: latitude, lng: longitude });
-    setResults([]);
-    Keyboard.dismiss();
-    reverseGeocode(latitude, longitude);
-    mapRef.current?.animateToRegion(
-      { latitude, longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 },
-      400,
-    );
-  };
-
-  const handleUseCurrentLocation = async () => {
-    setLocatingCurrent(true);
-    try {
-      const coords = await getCurrentCoordsSafely(Location.Accuracy.High);
-      if (!coords) return;
-      const { latitude, longitude } = coords;
-      setMarker({ lat: latitude, lng: longitude });
-      setResults([]);
-      Keyboard.dismiss();
-      mapRef.current?.animateToRegion(
-        { latitude, longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 },
-        400,
-      );
-      reverseGeocode(latitude, longitude);
-    } finally {
-      setLocatingCurrent(false);
-    }
-  };
-
-  const handleSelectResult = (result: SearchResult) => {
-    const lat = parseFloat(result.lat);
-    const lng = parseFloat(result.lon);
-    setMarker({ lat, lng });
-    setAddress(result.display_name);
-    setSearchText(result.display_name);
-    setResults([]);
-    Keyboard.dismiss();
-    mapRef.current?.animateToRegion(
-      { latitude: lat, longitude: lng, latitudeDelta: 0.01, longitudeDelta: 0.01 },
-      400,
-    );
+  const useCurrentLocation = async () => {
+    setLocating(true);
+    const coords = await getCurrentCoordsSafely(Location.Accuracy.High);
+    setLocating(false);
+    if (coords) void chooseOnMap(coords);
+    else setProblem("We can't get your location. Turn it on, or tap on the map.");
   };
 
   return (
-    <Modal visible={visible} animationType="slide" statusBarTranslucent>
+    <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onCancel}>
       <View style={s.container}>
         {/* Map */}
         <MapView
           ref={mapRef}
           style={StyleSheet.absoluteFill}
-          initialRegion={DEFAULT_REGION}
-          onPress={handleMapPress}
+          initialRegion={SERVICE_REGION}
+          onPress={(e) => void chooseOnMap(e.nativeEvent.coordinate)}
           showsUserLocation
           showsMyLocationButton={false}
         >
           {marker && (
-            <Marker
-              coordinate={{ latitude: marker.lat, longitude: marker.lng }}
-              pinColor={colors.primary.DEFAULT}
-            />
+            <Marker coordinate={marker} pinColor={colors.primary.DEFAULT} />
           )}
         </MapView>
 
@@ -204,12 +152,14 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
               placeholder="Search an address..."
               placeholderTextColor={colors.text.placeholder}
               value={searchText}
-              onChangeText={handleSearchChange}
+              onChangeText={(text) => {
+                setSearchText(text);
+                setResults([]);
+              }}
               returnKeyType="search"
-              onSubmitEditing={() => searchAddress(searchText)}
+              onSubmitEditing={search}
             />
-            {searching && <ActivityIndicator size="small" color={colors.primary.DEFAULT} />}
-            {searchText.length > 0 && !searching && (
+            {searchText.length > 0 && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
@@ -219,25 +169,38 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
                 <MaterialIcons name="close" size={20} color={colors.text.muted} />
               </Pressable>
             )}
+            <Button
+              label="Search"
+              size="sm"
+              loading={searching}
+              disabled={!searchText.trim()}
+              onPress={search}
+            />
           </View>
+
+          {problem ? (
+            <Notice tone="error" icon="alert-circle-outline">
+              {problem}
+            </Notice>
+          ) : null}
 
           {/* Dropdown results */}
           {results.length > 0 && (
             <View style={s.dropdown}>
               <FlatList
                 data={results}
-                keyExtractor={(item) => item.place_id}
+                keyExtractor={(item) => `${item.lat},${item.lng}`}
                 keyboardShouldPersistTaps="handled"
                 renderItem={({ item }) => (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={item.display_name}
+                    accessibilityLabel={item.address}
                     style={s.resultItem}
-                    onPress={() => handleSelectResult(item)}
+                    onPress={() => chooseResult(item)}
                   >
                     <MaterialIcons name="location-on" size={18} color={colors.primary.DEFAULT} />
                     <Text style={s.resultText} numberOfLines={2}>
-                      {item.display_name}
+                      {item.address}
                     </Text>
                   </Pressable>
                 )}
@@ -254,7 +217,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
             <IconBubble icon="location-outline" tone="mint" />
             <View style={s.addressBody}>
               {label ? <Text style={textStyles.small}>{label}</Text> : null}
-              {reversing ? (
+              {naming ? (
                 <ActivityIndicator style={s.spinner} color={colors.primary.DEFAULT} />
               ) : (
                 <Text style={[s.addressText, !address && s.addressEmpty]} numberOfLines={2}>
@@ -265,12 +228,12 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
           </View>
 
           <Button
-            label={locatingCurrent ? "Getting location…" : "Use my current location"}
+            label={locating ? "Getting location…" : "Use my current location"}
             variant="secondary"
             size="md"
             icon="locate-outline"
-            disabled={locatingCurrent}
-            onPress={handleUseCurrentLocation}
+            disabled={locating}
+            onPress={useCurrentLocation}
             style={s.currentBtn}
           />
           <Button
@@ -331,6 +294,7 @@ const s = StyleSheet.create({
     minHeight: 52,
     paddingLeft: 16,
     paddingRight: 4,
+    paddingVertical: 4,
     borderRadius: radius.pill,
     backgroundColor: colors.white,
   },
