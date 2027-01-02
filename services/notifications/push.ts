@@ -4,8 +4,13 @@ import { Platform } from 'react-native';
 import { notificationApi } from '@/features/notifications/services/notificationApi';
 
 let handlerConfigured = false;
-/** True once the server can reach this phone, and sends it every status change. */
-let isRegistered = false;
+/** The address of this phone, once the server sends every status change to it. */
+let registered: string | null = null;
+
+/** For signing out: the server stops sending to this phone when it gets its address along. */
+export function registeredPushToken(): string | null {
+  return registered;
+}
 
 /**
  * Configures how notifications are presented while the app is foregrounded.
@@ -32,7 +37,7 @@ export function configureNotificationHandler(): void {
  * when permission is denied — the app still works, just without remote push.
  */
 export async function registerForPushNotifications(): Promise<string | null> {
-  isRegistered = false;
+  registered = null;
   try {
     configureNotificationHandler();
 
@@ -75,7 +80,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
       const platform = Platform.OS === 'ios' ? 'ios' : 'android';
       try {
         await notificationApi.registerDevice(token, platform);
-        isRegistered = true;
+        registered = token;
       } catch {
         // Token obtained but backend registration failed — non-fatal.
       }
@@ -99,7 +104,7 @@ export async function presentLocalNotification(
   body: string,
   data?: Record<string, unknown>,
 ): Promise<void> {
-  if (isRegistered) return;
+  if (registered) return;
   try {
     configureNotificationHandler();
     await Notifications.scheduleNotificationAsync({
