@@ -1,5 +1,6 @@
 import { statusMeta } from '@/services/deliveryStatus';
 import type { ApiDelivery } from '@/services/api/types';
+import { jakartaTime } from './jakartaTime';
 import { formatWireDate, formatWireTime, toWireDate, toWireTime } from './pickupDateTime';
 
 type Timed = Pick<ApiDelivery, 'status' | 'pickupDate' | 'pickupTime'> &
@@ -48,12 +49,24 @@ export function deliveryTime(delivery: Timed): DeliveryTime | null {
 
   const arrival = expectedArrival(delivery);
   return arrival
-    ? phrase('Arrives by', 'Arrives', toWireDate(arrival), clock(arrival))
-    : phrase('Pickup', 'Pickup', pickupDay(delivery), formatWireTime(delivery.pickupTime) || 'Pending');
+    ? phrase('Arrives by', 'Arrives', toWireDate(arrival), clock(arrival), toWireDate(new Date()))
+    : phrase(
+        'Pickup',
+        'Pickup',
+        pickupDay(delivery),
+        formatWireTime(delivery.pickupTime) || 'Pending',
+        jakartaTime().date,
+      );
 }
 
-function phrase(today: string, otherDay: string, day: string, time: string): DeliveryTime {
-  if (day === toWireDate(new Date())) return { label: today, time, text: `${today} ${time}` };
+function phrase(
+  today: string,
+  otherDay: string,
+  day: string,
+  time: string,
+  currentDay: string,
+): DeliveryTime {
+  if (day === currentDay) return { label: today, time, text: `${today} ${time}` };
   const label = `${otherDay} ${formatWireDate(day)}`;
   return { label, time, text: `${label}, ${time}` };
 }

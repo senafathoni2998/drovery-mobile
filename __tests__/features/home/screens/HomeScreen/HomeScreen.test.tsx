@@ -9,7 +9,7 @@ import { useActiveDeliveries } from '@/features/home/hooks/useActiveDeliveries';
 import { useRecentDeliveries } from '@/features/home/hooks/useRecentDeliveries';
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount';
 import { useAuth } from '@/contexts/AuthContext';
-import { toWireDate } from '@/features/delivery/utils/pickupDateTime';
+import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 
 jest.mock('@/features/home/hooks/useActiveDeliveries', () => ({ useActiveDeliveries: jest.fn() }));
 jest.mock('@/features/home/hooks/useRecentDeliveries', () => ({ useRecentDeliveries: jest.fn() }));
@@ -28,7 +28,7 @@ const current = {
   receiver: 'Moko Diska',
   fromAddress: 'Jl. Padjajaran Raya No. 21',
   toAddress: 'Jl. Otto Iskandar Dinata No. 21',
-  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
+  pickupDate: `${jakartaTime().date}T00:00:00.000Z`,
   pickupTime: '11:00',
   updatedAt: '2026-12-15T08:00:00.000Z',
 };

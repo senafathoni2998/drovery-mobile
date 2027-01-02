@@ -7,6 +7,12 @@ import { pricingApi } from '@/features/delivery/services/pricingApi';
 jest.mock('@/features/delivery/services/pricingApi', () => ({
   pricingApi: { estimate: jest.fn() },
 }));
+jest.mock('@/features/addresses/hooks/useAddressShortcuts', () => ({
+  useAddressShortcuts: () => [
+    { label: 'Home', address: 'Jl. Satu', icon: 'bookmark-outline' },
+    { label: 'Office', address: 'Jl. Dua', icon: 'bookmark-outline' },
+  ],
+}));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const estimate = pricingApi.estimate as jest.Mock;
@@ -26,9 +32,12 @@ beforeEach(() => {
   (useRouter as jest.Mock).mockReturnValue(router);
 });
 
+const weigh = (weight: string) => fireEvent.changeText(screen.getByLabelText('Package weight'), weight);
+
 async function pickSizeAndType() {
   await fireEvent.press(screen.getByRole('radio', { name: 'XL' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Healthcare' }));
+  await weigh('2');
 }
 
 describe('PriceEstimationScreen', () => {
@@ -78,7 +87,7 @@ describe('PriceEstimationScreen', () => {
     await waitFor(() =>
       expect(estimate).toHaveBeenLastCalledWith({
         packageSize: 'XL',
-        packageWeight: 0,
+        packageWeight: 2,
         packageTypes: ['healthcare'],
         fromAddress: undefined,
         toAddress: undefined,
@@ -90,7 +99,7 @@ describe('PriceEstimationScreen', () => {
     estimate.mockResolvedValue(QUOTE);
     await render(<PriceEstimationScreen />);
     await pickSizeAndType();
-    await fireEvent.changeText(screen.getByLabelText('Package weight'), '4,75');
+    await weigh('4,75');
     await waitFor(() => expect(estimate).toHaveBeenLastCalledWith(expect.objectContaining({ packageWeight: 4.75 })));
     expect(await screen.findByText('Weight, 4.75 kg')).toBeOnTheScreen();
   });
@@ -102,9 +111,10 @@ describe('PriceEstimationScreen', () => {
     );
     await render(<PriceEstimationScreen />);
     await pickSizeAndType();
-    const field = screen.getByLabelText('Package weight');
-    await fireEvent.changeText(field, '1');
-    await fireEvent.changeText(field, '1,5');
+    await weigh('1');
+    await waitFor(() => expect(answers[1]).toBeDefined());
+    await weigh('1,5');
+    await waitFor(() => expect(answers[1.5]).toBeDefined());
     await act(async () => answers[1.5]({ ...QUOTE, total: 13.5 }));
     await act(async () => answers[1]({ ...QUOTE, total: 12 }));
     expect(screen.getByText('$13.50')).toBeOnTheScreen();
@@ -114,7 +124,7 @@ describe('PriceEstimationScreen', () => {
     estimate.mockResolvedValue(QUOTE);
     await render(<PriceEstimationScreen />);
     await pickSizeAndType();
-    await fireEvent.changeText(screen.getByLabelText('Package weight'), '4.75');
+    await weigh('4.75');
     await waitFor(() => expect(estimate).toHaveBeenLastCalledWith(expect.objectContaining({ packageWeight: 4.75 })));
     await fireEvent.press(await screen.findByRole('button', { name: 'Create delivery' }));
     expect(router.push).toHaveBeenCalledWith({
@@ -125,10 +135,37 @@ describe('PriceEstimationScreen', () => {
         packageSize: 'XL',
         packageWeight: '4.75',
         packageTypes: JSON.stringify(['healthcare']),
+        receiver: '',
+        packages: '',
+        pickupDate: '',
+        pickupTime: '',
       },
     });
   });
 
+  it('asks once for what was typed, and not with every letter', async () => {
+    estimate.mockResolvedValue(QUOTE);
+    await render(<PriceEstimationScreen />);
+    await pickSizeAndType();
+    for (const text of ['1', '1.', '1.2', '1.25']) await weigh(text);
+    await screen.findByText('$36.68');
+    expect(estimate.mock.calls.map(([asked]) => asked.packageWeight)).toEqual([1.25]);
+  });
+
+  it('says that the distance is not in the price while there is no route', async () => {
+    estimate.mockResolvedValueOnce({ ...QUOTE, distanceKm: 0, distanceFee: 0, total: 33.25 }).mockResolvedValue(QUOTE);
+    await render(<PriceEstimationScreen />);
+    await pickSizeAndType();
+    expect(await screen.findByText('Without the distance')).toBeOnTheScreen();
+    expect(screen.getByText('Choose a pickup and a drop-off to add the distance to this price.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pickup: Home' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Drop-off: Office' }));
+    expect(await screen.findByText('Estimated total')).toBeOnTheScreen();
+    expect(screen.queryByText(/to add the distance/)).not.toBeOnTheScreen();
+    expect(estimate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fromAddress: 'Jl. Satu', toAddress: 'Jl. Dua' }),
+    );
+  });
 
   describe('a route the server will not fly', () => {
     const refusal = (reason: string, weatherHold = false) => ({
@@ -158,19 +195,28 @@ describe('PriceEstimationScreen', () => {
   });
 
   // States the artboard omits
-  it('says so, and offers no main action, until a size and a type are chosen', async () => {
+  it('names what is still missing, and offers no main action until then', async () => {
     await render(<PriceEstimationScreen />);
-    expect(screen.getByText('Select a package size to see the estimate')).toBeOnTheScreen();
+    const bar = (text: string) => expect(screen.getByText(`${text} to see the estimate`)).toBeOnTheScreen();
+    bar('Select a package size');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Small' }));
+    bar('Enter the package weight');
+    await weigh('2'); // more than a small one can be
+    bar('Enter the package weight');
+    await weigh('0.4');
+    bar('Select a package type');
     expect(screen.queryByRole('button', { name: 'Create delivery' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Estimated price' })).not.toBeOnTheScreen();
+    expect(estimate).not.toHaveBeenCalled();
   });
 
-  it('falls back to the same empty state when the quote cannot be fetched', async () => {
-    estimate.mockRejectedValue(new Error('offline'));
+  it('says it when the price cannot be fetched, and can ask again', async () => {
+    estimate.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(QUOTE);
     await render(<PriceEstimationScreen />);
     await pickSizeAndType();
-    await waitFor(() => expect(estimate).toHaveBeenCalled());
-    expect(screen.getByText('Select a package size to see the estimate')).toBeOnTheScreen();
+    expect(await screen.findByText('We could not get the price')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Create delivery' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('$36.68')).toBeOnTheScreen();
   });
 });

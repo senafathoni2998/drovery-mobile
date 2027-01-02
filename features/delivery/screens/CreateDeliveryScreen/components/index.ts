@@ -4,7 +4,7 @@ export type { InputFieldProps } from "./InputField";
 export { FormSection } from "./FormSection";
 export { PackageSizeSelector } from "./PackageSizeSelector";
 export { SwapButton } from "./SwapButton";
-export { DateTimeRow } from "./DateTimeRow";
+export { PickupChoice } from "./PickupChoice";
 export { DateTimePickerField } from "./DateTimePickerField";
 export { CustomCalendar } from "./CustomCalendar";
 export { CustomTimePicker } from "./CustomTimePicker";

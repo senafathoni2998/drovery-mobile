@@ -1,7 +1,7 @@
 import { colors, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   KeyboardAvoidingView,
@@ -22,7 +22,9 @@ import {
   SwapButton,
 } from "../CreateDeliveryScreen/components";
 import { styles as formStyles } from "../CreateDeliveryScreen/CreateDeliveryScreen.styles";
-import type { PackageType } from "../CreateDeliveryScreen/CreateDeliveryScreen.types";
+import { PACKAGE_SIZES, PACKAGE_TYPES } from "../../packageTypes";
+import { draftParams, readDraft } from "../../utils/draft";
+import { useAddressShortcuts } from "@/features/addresses/hooks/useAddressShortcuts";
 import { MAX_WEIGHT_KG, validateWeight } from "../CreateDeliveryScreen/validators";
 import { routeProblem } from "../../utils/routeProblem";
 import { parseWeight } from "../../utils/weight";
@@ -30,19 +32,8 @@ import { pricingApi } from "../../services/pricingApi";
 import type { PriceEstimate } from "@/services/api/types";
 import type { PriceEstimationFormData } from "./pricing";
 
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const PACKAGE_TYPES: PackageType[] = [
-  { id: "food", label: "Food", icon: "restaurant" },
-  { id: "document", label: "Document", icon: "description" },
-  { id: "fragile", label: "Fragile", icon: "wine-bar" },
-  { id: "electronics", label: "Electronics", icon: "devices" },
-  { id: "clothing", label: "Clothing", icon: "checkroom" },
-  { id: "healthcare", label: "Healthcare", icon: "medical-services" },
-  { id: "other", label: "Other", icon: "category" },
-];
-
-const PACKAGE_SIZES = ["Small", "Medium", "Large", "XL"] as const;
+/** How long to wait after the last change before asking for the price. */
+const TYPING_PAUSE_MS = 400;
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -59,87 +50,70 @@ export function PriceEstimationScreen() {
     },
   });
 
+  const shortcuts = useAddressShortcuts();
+
   const watched = useWatch({ control });
+  const size = watched.packageSize ?? "";
   const weight = parseWeight(watched.packageWeight ?? "") ?? 0;
-  const [apiBreakdown, setApiBreakdown] = useState<PriceEstimate | null>(null);
-  const [estimating, setEstimating] = useState(false);
+  const types = (watched.packageTypes ?? []).join();
+  const from = watched.from ?? "";
+  const to = watched.to ?? "";
 
-  // The server is the ONLY source. There used to be a calcBreakdownLocal fallback
-  // here, and it had no distance term at all — so on every keystroke, and forever
-  // after any failed request, this screen showed a total missing the largest
-  // component of the price. Its twin on the confirm screen (calcPrice) was deleted
-  // for the same reason; a screen whose entire job is showing a price must not
-  // invent one.
-  const breakdown = apiBreakdown;
+  /** What is still needed for a price, in the order of the screen. */
+  const missing = !size
+    ? "Select a package size"
+    : validateWeight(watched.packageWeight ?? "", size) !== true
+      ? "Enter the package weight"
+      : !types
+        ? "Select a package type"
+        : null;
 
-  // Fetch price from API when size/weight/types or the addresses change.
-  // Sending the addresses lets the backend price the flight distance too.
-  React.useEffect(() => {
-    const size = watched.packageSize;
-    const types = watched.packageTypes;
-    if (!size || !types?.length) {
-      setApiBreakdown(null);
-      return;
-    }
+  // The server is the ONLY source. There used to be a local calculation here, without the distance:
+  // on every keystroke, and for ever after a failed request, it showed a total without the largest
+  // part of the price.
+  const [quote, setQuote] = useState<PriceEstimate | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setQuote(null);
+    setFailed(false);
+    if (missing) return;
     // An answer for what was typed a moment ago must not replace the current one.
-    let cancelled = false;
-    setEstimating(true);
-    pricingApi
-      .estimate({
-        packageSize: size,
-        packageWeight: weight,
-        packageTypes: types,
-        fromAddress: watched.from || undefined,
-        toAddress: watched.to || undefined,
-      })
-      .then((quote) => {
-        if (!cancelled) setApiBreakdown(quote);
-      })
-      // Left null on failure: the UI shows a retry-able empty state rather than a
-      // fabricated number.
-      .catch(() => {
-        if (!cancelled) setApiBreakdown(null);
-      })
-      .finally(() => {
-        if (!cancelled) setEstimating(false);
-      });
+    let left = false;
+    const timer = setTimeout(() => {
+      pricingApi
+        .estimate({
+          packageSize: size,
+          packageWeight: weight,
+          packageTypes: types.split(","),
+          fromAddress: from || undefined,
+          toAddress: to || undefined,
+        })
+        .then((answer) => {
+          if (!left) setQuote(answer);
+        })
+        .catch(() => {
+          if (!left) setFailed(true);
+        });
+    }, TYPING_PAUSE_MS);
     return () => {
-      cancelled = true;
+      left = true;
+      clearTimeout(timer);
     };
-  }, [
-    watched.packageSize,
-    weight,
-    watched.packageTypes,
-    watched.from,
-    watched.to,
-  ]);
+  }, [missing, size, weight, types, from, to, attempt]);
 
-  const distanceFee =
-    apiBreakdown && "distanceFee" in apiBreakdown ? apiBreakdown.distanceFee : 0;
-  const distanceKm =
-    apiBreakdown && "distanceKm" in apiBreakdown ? apiBreakdown.distanceKm : 0;
-
-  // A size alone is no longer enough to claim we have an estimate — the number has to
-  // have come back from the server. This was previously true the moment a size was
-  // picked, which is what let the local fallback's distance-free total render as if
-  // it were a real quote.
-  // And not for a route that cannot be flown: the server still puts a total on it.
-  const problem = breakdown ? routeProblem(breakdown) : null;
+  // The server also puts a total on a route that it will not fly.
+  const problem = quote ? routeProblem(quote) : null;
   const refused = !!problem && !problem.temporary;
-  const hasEstimate = !!watched.packageSize && breakdown !== null && !refused;
+  const breakdown = refused ? null : quote;
+  const hasDistance = !!breakdown?.distanceKm;
 
-  const handleCreateDelivery = () => {
+  const handleCreateDelivery = () =>
     router.push({
       pathname: "/create-delivery",
-      params: {
-        from: watched.from ?? "",
-        to: watched.to ?? "",
-        packageSize: watched.packageSize ?? "",
-        packageWeight: watched.packageWeight ?? "",
-        packageTypes: JSON.stringify(watched.packageTypes ?? []),
-      },
+      params: draftParams(readDraft({ ...getValues(), packageTypes: JSON.stringify(getValues("packageTypes")) })),
     });
-  };
 
   const handleSwap = () => {
     const { from, to } = getValues();
@@ -177,6 +151,7 @@ export function PriceEstimationScreen() {
                     placeholder="Select pickup location"
                     value={value}
                     onChange={onChange}
+                    shortcuts={shortcuts.filter(({ address }) => address !== to)}
                   />
                 )}
               />
@@ -191,6 +166,7 @@ export function PriceEstimationScreen() {
                     placeholder="Select destination"
                     value={value}
                     onChange={onChange}
+                    shortcuts={shortcuts.filter(({ address }) => address !== from)}
                   />
                 )}
               />
@@ -266,7 +242,7 @@ export function PriceEstimationScreen() {
           </FormSection>
 
           {/* Estimated price */}
-          {hasEstimate && (
+          {breakdown && (
             <Card>
               <Text accessibilityRole="header" style={formStyles.sectionTitle}>
                 Estimated price
@@ -289,13 +265,20 @@ export function PriceEstimationScreen() {
                     value={breakdown.typeFee}
                   />
                 )}
-                {distanceFee > 0 && (
+                {hasDistance && (
                   <BreakdownRow
-                    label={`Distance, ${distanceKm.toFixed(2)} km`}
-                    value={distanceFee}
+                    label={`Distance, ${breakdown.distanceKm.toFixed(2)} km`}
+                    value={breakdown.distanceFee}
                   />
                 )}
               </View>
+              {hasDistance ? null : (
+                <Notice icon="navigate-outline" style={s.withoutDistance}>
+                  {from && to
+                    ? "We could not work out the distance, so it is not in this price yet."
+                    : "Choose a pickup and a drop-off to add the distance to this price."}
+                </Notice>
+              )}
             </Card>
           )}
         </Animated.View>
@@ -303,16 +286,26 @@ export function PriceEstimationScreen() {
 
       {/* ── Total and main action ── */}
       <BottomBar>
-        {hasEstimate ? (
+        {breakdown ? (
           <>
             <View style={s.totalBox}>
-              <Text style={textStyles.small}>Estimated total</Text>
+              <Text style={textStyles.small}>{hasDistance ? "Estimated total" : "Without the distance"}</Text>
               <Text style={s.totalValue}>${breakdown.total.toFixed(2)}</Text>
             </View>
             <Button
               label="Create delivery"
               style={formStyles.submit}
               onPress={handleCreateDelivery}
+            />
+          </>
+        ) : failed ? (
+          <>
+            <Text style={[s.emptyEstimateText, s.failed]}>We could not get the price</Text>
+            <Button
+              label="Try again"
+              variant="secondary"
+              icon="refresh"
+              onPress={() => setAttempt((n) => n + 1)}
             />
           </>
         ) : (
@@ -325,7 +318,9 @@ export function PriceEstimationScreen() {
             <Text style={s.emptyEstimateText}>
               {refused
                 ? "Choose another address to see the estimate"
-                : "Select a package size to see the estimate"}
+                : missing
+                  ? `${missing} to see the estimate`
+                  : "Getting price…"}
             </Text>
           </View>
         )}
@@ -354,6 +349,12 @@ const s = StyleSheet.create({
   breakdownRows: {
     gap: 8,
     marginTop: 12,
+  },
+  withoutDistance: {
+    marginTop: 12,
+  },
+  failed: {
+    flex: 1,
   },
   breakdownRow: {
     flexDirection: "row",
