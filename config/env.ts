@@ -28,16 +28,9 @@ const PRODUCTION_API_URL = 'https://droverybackend.senafathoni.dev/api/v1';
 const DEFAULT_API_URL = __DEV__ ? DEV_API_URL : PRODUCTION_API_URL;
 
 export const ENV = {
-  // Set to 'mock' for local/demo mode, 'api' for backend integration
-  AUTH_MODE: process.env.EXPO_PUBLIC_AUTH_MODE || 'api',
-
   // API Configuration (must include the /api/v1 prefix)
   API_URL: process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL,
   API_TIMEOUT: process.env.EXPO_PUBLIC_API_TIMEOUT || '10000',
-
-  // Mock credentials for demo mode (also the seeded backend account)
-  MOCK_EMAIL: 'demo@drovery.com',
-  MOCK_PASSWORD: 'demo123',
 
   // How customers reach us. Without a WhatsApp number (like "+62 812 …") the app does not offer
   // WhatsApp: the one that used to be in here was made up, and could be anybody's.
@@ -48,5 +41,3 @@ export const ENV = {
   // Without it the app does not take cards.
   STRIPE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || '',
 } as const;
-
-export type AuthMode = 'mock' | 'api';

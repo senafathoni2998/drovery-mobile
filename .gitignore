@@ -20,8 +20,7 @@ expo-env.d.ts
 *.mobileprovision
 *.keystore
 google-services.json
-google-play-service-account*.json
-play-service-account*.json
+*service-account*.json
 
 # Metro
 .metro-health-check*
@@ -36,6 +35,7 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
