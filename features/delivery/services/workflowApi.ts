@@ -26,6 +26,9 @@ export const workflowApi = {
   },
 
   validateQR(payload: string) {
-    return api.post<{ valid: boolean; deliveryId?: string }>('/workflows/qr/validate', { payload });
+    return api.post<{ valid: boolean; deliveryId?: string; reason?: string }>(
+      '/workflows/qr/validate',
+      { payload },
+    );
   },
 };

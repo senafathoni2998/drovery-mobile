@@ -1,39 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Text } from "@/components/ui/Text";
+import { LoadProblem, Text } from "@/components/ui";
 import QRCode from "react-native-qrcode-svg";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import { workflowApi } from "@/features/delivery/services/workflowApi";
+import { useLoaded } from "@/hooks/useLoaded";
 import type { QRDisplayStepData } from "../../../workflow/types";
 
 interface Props {
   step: QRDisplayStepData;
-  deliveryId?: string;
+  deliveryId: string;
 }
 
-export function QRDisplayStep({ step, deliveryId }: Props) {
-  // Fetch the backend-signed handoff payload and render it as a real, scannable QR.
-  const [payload, setPayload] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+/** The code is good for five minutes, and somebody can take longer to walk up to the drone. */
+const RENEW_MS = 4 * 60 * 1000;
 
+export function QRDisplayStep({ step, deliveryId }: Props) {
+  const { data, error, refetch } = useLoaded(() => workflowApi.generateQR(deliveryId), deliveryId);
   useEffect(() => {
-    if (!deliveryId) return;
-    let active = true;
-    setPayload(null);
-    setFailed(false);
-    workflowApi
-      .generateQR(deliveryId)
-      .then((res) => {
-        if (active) setPayload(res.payload);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [deliveryId]);
+    const timer = setInterval(() => void refetch(), RENEW_MS);
+    return () => clearInterval(timer);
+  }, [refetch]);
+
+  if (error) {
+    return <LoadProblem what="your QR code" reason={error} onRetry={refetch} />;
+  }
 
   return (
     <View>
@@ -41,17 +33,19 @@ export function QRDisplayStep({ step, deliveryId }: Props) {
 
       <View style={styles.qrBox}>
         <View style={styles.qrContent}>
-          {payload ? (
+          {data ? (
             <QRCode
-              value={payload}
+              value={data.payload}
               size={168}
               color={palette.ink}
               backgroundColor={colors.background}
             />
-          ) : failed ? (
-            <Ionicons name="qr-code" size={120} color={colors.text.primary} />
           ) : (
-            <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+            <ActivityIndicator
+              size="large"
+              color={colors.primary.DEFAULT}
+              accessibilityLabel="Loading your QR code"
+            />
           )}
         </View>
         {/* Corner marks */}
@@ -60,8 +54,6 @@ export function QRDisplayStep({ step, deliveryId }: Props) {
         <View style={[styles.corner, styles.cornerBL]} />
         <View style={[styles.corner, styles.cornerBR]} />
       </View>
-
-      {deliveryId && <Text style={styles.deliveryId}>{deliveryId}</Text>}
 
       <View style={styles.hintRow}>
         <Ionicons name="information-circle-outline" size={18} color={colors.text.muted} />
@@ -127,12 +119,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: CORNER_W,
     borderRightWidth: CORNER_W,
     borderBottomRightRadius: radius.card,
-  },
-  deliveryId: {
-    ...textStyles.caption,
-    marginTop: 8,
-    textAlign: "center",
-    letterSpacing: 1,
   },
   hintRow: {
     flexDirection: "row",

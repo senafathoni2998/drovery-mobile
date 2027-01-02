@@ -42,7 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
   (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'D-1' });
-  (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: true }, jest.fn()]);
+  (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: true }, jest.fn(), jest.fn()]);
   mockTakePicture.mockResolvedValue({ base64: 'abc' });
   submit.mockResolvedValue(undefined);
 });
@@ -85,7 +85,7 @@ describe('ProofCaptureScreen', () => {
     const view = await render(<ProofCaptureScreen />);
     expect(screen.getByTestId('status-bar')).toHaveProp('style', 'light');
     await view.unmount();
-    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, jest.fn()]);
+    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, jest.fn(), jest.fn()]);
     await render(<ProofCaptureScreen />);
     expect(screen.queryByTestId('status-bar')).toBeNull();
   });
@@ -112,12 +112,12 @@ describe('ProofCaptureScreen', () => {
   });
 
   it('reports a failed upload and stays on the screen', async () => {
-    submit.mockRejectedValue(new Error('x'));
+    submit.mockRejectedValue(new Error('No connection'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<ProofCaptureScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
     await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith('Upload failed', "Couldn't save the photo. Please try again."),
+      expect(alert).toHaveBeenCalledWith("Couldn't save the photo", 'No connection'),
     );
     expect(router.back).not.toHaveBeenCalled();
     alert.mockRestore();
@@ -126,7 +126,7 @@ describe('ProofCaptureScreen', () => {
   // States the artboard omits
   it('asks for camera access when it is not granted', async () => {
     const request = jest.fn();
-    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, request]);
+    (useCameraPermissions as jest.Mock).mockReturnValue([{ granted: false }, request, jest.fn()]);
     await render(<ProofCaptureScreen />);
     expect(screen.getByText('Camera access required')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Allow camera' }));
