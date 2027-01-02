@@ -10,6 +10,10 @@ export const profileApi = {
     return api.patch<ApiUser>('/users/me', data);
   },
 
+  deleteAccount(password: string) {
+    return api.post<{ success: boolean }>('/users/me/delete', { password });
+  },
+
   getStats() {
     return api.get<UserStats>('/users/me/stats');
   },

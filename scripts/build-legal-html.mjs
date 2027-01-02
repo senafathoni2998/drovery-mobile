@@ -60,6 +60,7 @@ function page({ title, subtitle, sections }) {
     <a href="./index.html">Home</a>
     <a href="./privacy-policy.html">Privacy Policy</a>
     <a href="./terms.html">Terms of Service</a>
+    <a href="./delete-account.html">Delete your account</a>
   </nav>
 ${sections
   .map((s) => `  <section><h2>${esc(s.title)}</h2><p>${esc(s.body)}</p></section>`)
@@ -79,6 +80,9 @@ await writeFile(join(OUT, 'privacy-policy.html'),
   page({ title: 'Privacy Policy', subtitle: effective, sections: data.privacy }));
 await writeFile(join(OUT, 'terms.html'),
   page({ title: 'Terms of Service', subtitle: effective, sections: data.terms }));
+// Google Play asks for an address where somebody without the app can do this too.
+await writeFile(join(OUT, 'delete-account.html'),
+  page({ title: 'Delete your account', subtitle: effective, sections: data.deletion }));
 await writeFile(join(OUT, 'index.html'),
   page({
     title: data.meta.appName,
@@ -86,7 +90,8 @@ await writeFile(join(OUT, 'index.html'),
     sections: [
       { title: 'Privacy Policy', body: 'How Drovery collects, uses, and protects your data. See the link above.' },
       { title: 'Terms of Service', body: 'The terms governing your use of Drovery. See the link above.' },
+      { title: 'Delete your account', body: 'How to delete your Drovery account and your data. See the link above.' },
     ],
   }));
 
-console.log('wrote site/index.html, site/privacy-policy.html, site/terms.html');
+console.log('wrote site/index.html, site/privacy-policy.html, site/terms.html, site/delete-account.html');

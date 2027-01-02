@@ -76,6 +76,7 @@ describe('ProfileScreen', () => {
   // Behaviour that must survive
   it.each([
     ['Change password', '/change-password'],
+    ['Delete account', '/delete-account'],
     ['Payment methods', '/payment-methods'],
     ['Saved addresses', '/addresses'],
     ['Notification settings', '/notification-settings'],
