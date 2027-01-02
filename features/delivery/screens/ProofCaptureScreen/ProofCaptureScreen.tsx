@@ -3,11 +3,16 @@ import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, HeaderIconButton, IconBubble, Text } from "@/components/ui";
 import { colors, floatingShadow, radius, spacing, textStyles } from "@/styles/common";
 import { proofApi } from "../../services/proofApi";
+
+// Sharp enough for the card, and about 0.2 MB. In full size a photo is several times the 1 MB that
+// the server takes. iOS only knows a few sizes. Android takes the nearest one that the camera has,
+// and prefers 4:3.
+const pictureSize = () => (Platform.OS === "ios" ? "1280x720" : "1280x960");
 
 export function ProofCaptureScreen() {
   const router = useRouter();
@@ -23,7 +28,7 @@ export function ProofCaptureScreen() {
     try {
       const photo = await cameraRef.current.takePictureAsync({
         base64: true,
-        quality: 0.4,
+        quality: 0.6,
       });
 
       // Best-effort: stamp the proof with the device's current location.
@@ -78,6 +83,7 @@ export function ProofCaptureScreen() {
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         facing="back"
+        pictureSize={pictureSize()}
       />
       <View style={styles.overlay}>
         <View style={[styles.topBar, { paddingTop: insets.top + spacing.lg }]}>
