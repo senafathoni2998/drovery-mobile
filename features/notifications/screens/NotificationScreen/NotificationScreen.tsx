@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import {
   Animated,
   Button,
   EmptyState,
   IconBubble,
+  LoadProblem,
   ScreenHeader,
   ScreenScroll,
   Text,
@@ -81,16 +82,18 @@ function NotificationItem({
 
 export function NotificationScreen() {
   const router = useRouter();
-  const { data, loading, refetch, markAsRead, markAllAsRead } =
-    useNotifications();
+  const { data, error, refetch, markAsRead, markAllAsRead } = useNotifications();
 
+  // It loads when the screen opens, and again each time it comes back into view.
+  const hasOpened = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      refetch();
+      if (hasOpened.current) void refetch();
+      hasOpened.current = true;
     }, [refetch])
   );
 
-  const unreadCount = data.filter((n) => !n.read).length;
+  const unreadCount = data?.filter((n) => !n.read).length ?? 0;
 
   const open = (item: ApiNotification) => {
     if (!item.read) void markAsRead(item.id);
@@ -116,12 +119,24 @@ export function NotificationScreen() {
         }
       />
 
-      {loading ? (
-        <ActivityIndicator
-          size="large"
-          color={colors.primary.DEFAULT}
-          style={styles.spinner}
+      {error ? (
+        <LoadProblem
+          what="your notifications"
+          reason={error}
+          isStale={!!data}
+          onRetry={refetch}
+          style={data ? styles.stale : undefined}
         />
+      ) : null}
+      {!data ? (
+        error ? null : (
+          <ActivityIndicator
+            size="large"
+            color={colors.primary.DEFAULT}
+            accessibilityLabel="Loading notifications"
+            style={styles.spinner}
+          />
+        )
       ) : data.length === 0 ? (
         <Animated.View entering={FadeInDown.delay(200).duration(500)}>
           <EmptyState
@@ -159,6 +174,7 @@ export function NotificationScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   spinner: { marginTop: 60 },
+  stale: { marginTop: 12, marginHorizontal: spacing.lg },
   summary: {
     ...textStyles.label,
     color: colors.text.muted,

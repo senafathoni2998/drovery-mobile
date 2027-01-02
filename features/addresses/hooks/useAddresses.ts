@@ -52,15 +52,16 @@ export function useAddresses() {
   }, []);
 
   const setDefault = useCallback(async (id: string) => {
-    // Optimistic flip; reconcile from the server response.
-    setData(prev => prev.map(a => ({ ...a, isDefault: a.id === id })));
+    // Only once the server has done it. Shown before that, it stayed on the screen when it failed.
     const updated = await addressApi.setDefault(id);
     setData(prev => prev.map(a => (a.id === id ? updated : { ...a, isDefault: false })));
   }, []);
 
   const remove = useCallback(async (id: string) => {
-    setData(prev => prev.filter(a => a.id !== id));
     await addressApi.remove(id);
+    setData(prev => prev.filter(a => a.id !== id));
+    // The server makes another one the default when it was this one.
+    await addressApi.list().then(setData, () => undefined);
   }, []);
 
   return { data, loading, error, refetch: fetch, create, update, setDefault, remove };

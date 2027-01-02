@@ -7,12 +7,14 @@ import { useInView } from '@/hooks/useInView';
 import { HomeScreen } from '@/features/home/screens/HomeScreen/HomeScreen';
 import { useActiveDeliveries } from '@/features/home/hooks/useActiveDeliveries';
 import { useRecentDeliveries } from '@/features/home/hooks/useRecentDeliveries';
+import { useUpcomingDeliveries } from '@/features/home/hooks/useUpcomingDeliveries';
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount';
 import { useAuth } from '@/contexts/AuthContext';
 import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 
 jest.mock('@/features/home/hooks/useActiveDeliveries', () => ({ useActiveDeliveries: jest.fn() }));
 jest.mock('@/features/home/hooks/useRecentDeliveries', () => ({ useRecentDeliveries: jest.fn() }));
+jest.mock('@/features/home/hooks/useUpcomingDeliveries', () => ({ useUpcomingDeliveries: jest.fn() }));
 jest.mock('@/features/notifications/hooks/useUnreadCount', () => ({ useUnreadCount: jest.fn() }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('@/hooks/useInView', () => ({ useInView: jest.fn() }));
@@ -49,9 +51,17 @@ const done = {
   packages: 'Vitamin C (Healthcare)',
 };
 
+const none = { data: [], total: 0, error: null, loading: false, refetch };
+
 function load(active: unknown[], recent: unknown[] = [], unread = 0) {
-  (useActiveDeliveries as jest.Mock).mockReturnValue({ data: active, refetch });
-  (useRecentDeliveries as jest.Mock).mockReturnValue({ data: recent, refetch });
+  (useActiveDeliveries as jest.Mock).mockReturnValue({
+    ...none,
+    data: active,
+    total: active.length,
+    isKnown: true,
+  });
+  (useUpcomingDeliveries as jest.Mock).mockReturnValue(none);
+  (useRecentDeliveries as jest.Mock).mockReturnValue({ ...none, data: recent });
   (useUnreadCount as jest.Mock).mockReturnValue({ count: unread });
 }
 
@@ -319,5 +329,92 @@ describe('HomeScreen', () => {
     load([current], [], 14);
     await render(<HomeScreen />);
     expect(screen.getByRole('button', { name: 'Notifications, 9+ unread' })).toBeOnTheScreen();
+  });
+
+  it('counts all the active deliveries, and not only the ones it shows', async () => {
+    (useActiveDeliveries as jest.Mock).mockReturnValue({ ...none, data: [current], total: 29, isKnown: true });
+    await render(<HomeScreen />);
+    expect(screen.getByText('29 active deliveries')).toBeOnTheScreen();
+  });
+
+  describe('what is planned for later', () => {
+    const planned = {
+      ...current,
+      id: 'uuid-9',
+      trackingId: '9F21BB07',
+      status: 'SCHEDULED',
+      packages: 'Batik (Clothing)',
+      receiver: 'Sari Contoh',
+      // Far off, so that it is never today.
+      pickupDate: '2099-01-03T00:00:00.000Z',
+      pickupTime: '09:00',
+    };
+
+    it('is shown with its day, and opens', async () => {
+      load([]);
+      (useUpcomingDeliveries as jest.Mock).mockReturnValue({ ...none, data: [planned], total: 1 });
+      await render(<HomeScreen />);
+      expect(screen.getByRole('header', { name: 'Upcoming' })).toBeOnTheScreen();
+      expect(screen.getByText('Pickup Jan 3, 2099, 09:00 AM, to Sari Contoh')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: /Batik/ }));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'uuid-9' } });
+    });
+
+    it('says how many there are when it does not show all', async () => {
+      (useUpcomingDeliveries as jest.Mock).mockReturnValue({ ...none, data: [planned], total: 7 });
+      await render(<HomeScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: 'View all 7' }));
+      expect(router.push).toHaveBeenCalledWith('/orders?tab=scheduled');
+    });
+
+    it('has no heading when nothing is', async () => {
+      await render(<HomeScreen />);
+      expect(screen.queryByText('Upcoming')).toBeNull();
+    });
+  });
+
+  describe('when the deliveries cannot be loaded', () => {
+    it('says so, instead of looking empty', async () => {
+      (useActiveDeliveries as jest.Mock).mockReturnValue({ ...none, isKnown: false, error: 'No connection' });
+      (useRecentDeliveries as jest.Mock).mockReturnValue({ ...none, error: 'No connection' });
+      await render(<HomeScreen />);
+      expect(screen.getByText("Couldn't load your deliveries")).toBeOnTheScreen();
+      expect(screen.getByText('No connection')).toBeOnTheScreen();
+      refetch.mockClear();
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(refetch).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps what it had, and says that it may be out of date', async () => {
+      (useActiveDeliveries as jest.Mock).mockReturnValue({
+        ...none,
+        data: [current],
+        total: 1,
+        isKnown: true,
+        error: 'No connection',
+      });
+      await render(<HomeScreen />);
+      expect(screen.getByText("Couldn't refresh your deliveries. This may be out of date.")).toBeOnTheScreen();
+      expect(screen.getByText('Aspirin (Healthcare)')).toBeOnTheScreen();
+    });
+
+    it.each([
+      ['planned', useUpcomingDeliveries],
+      ['recent', useRecentDeliveries],
+    ])('says so for the %s ones alone as well', async (_which, hook) => {
+      (hook as jest.Mock).mockReturnValue({ ...none, error: 'No connection' });
+      await render(<HomeScreen />);
+      expect(screen.getByText("Couldn't refresh your deliveries. This may be out of date.")).toBeOnTheScreen();
+    });
+  });
+
+  it('loads again when it comes back into view, and not a second time when it opens', async () => {
+    const { rerender } = await render(<HomeScreen />);
+    expect(refetch).not.toHaveBeenCalled();
+    (useInView as jest.Mock).mockReturnValue(false);
+    await rerender(<HomeScreen />);
+    (useInView as jest.Mock).mockReturnValue(true);
+    await rerender(<HomeScreen />);
+    expect(refetch).toHaveBeenCalledTimes(3);
   });
 });

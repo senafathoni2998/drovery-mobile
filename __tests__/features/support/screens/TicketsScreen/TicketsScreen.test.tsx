@@ -31,7 +31,9 @@ const tickets = [
   ticket({ id: 't4', message: 'Old question', status: 'CLOSED' }),
 ];
 
-function mockTickets(state: Partial<{ data: unknown[]; loading: boolean; error: string | null }> = {}) {
+function mockTickets(
+  state: Partial<{ data: unknown[] | undefined; loading: boolean; error: string | null }> = {},
+) {
   (useTickets as jest.Mock).mockReturnValue({ data: tickets, loading: false, error: null, refetch, ...state });
 }
 
@@ -82,7 +84,7 @@ describe('TicketsScreen', () => {
 
   // States the artboard omits
   it('shows a spinner while loading and no tickets', async () => {
-    mockTickets({ loading: true, data: [] });
+    mockTickets({ loading: true, data: undefined });
     await render(<TicketsScreen />);
     expect(screen.queryByText('Package returned to base')).toBeNull();
     expect(screen.queryByText('No support tickets')).toBeNull();
@@ -97,9 +99,9 @@ describe('TicketsScreen', () => {
   });
 
   it('shows the error and retries from the button', async () => {
-    mockTickets({ data: [], error: 'Network down' });
+    mockTickets({ data: undefined, error: 'Network down' });
     await render(<TicketsScreen />);
-    expect(screen.getByText("Couldn't load tickets")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your tickets")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -110,5 +112,12 @@ describe('TicketsScreen', () => {
     await render(<TicketsScreen />);
     const scroll = screen.getByTestId('tickets-scroll');
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(24 + 24);
+  });
+
+  it('keeps the list when it cannot be refreshed', async () => {
+    mockTickets({ error: 'Network down' });
+    await render(<TicketsScreen />);
+    expect(screen.getByText("Couldn't refresh your tickets. This may be out of date.")).toBeOnTheScreen();
+    expect(screen.getByText('Package returned to base')).toBeOnTheScreen();
   });
 });

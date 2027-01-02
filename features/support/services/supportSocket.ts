@@ -13,11 +13,9 @@ import type { Message } from './ticketsApi';
  * support-chat.gateway.ts) and speaks:
  *   - 'subscribe'   {ticketId}            → ack 'subscribed' {ticketId}
  *   - 'unsubscribe' {ticketId}            → ack 'unsubscribed' {ticketId}
- *   - 'send'        {ticketId, content}   → sync ack 'message:sent' {...message}
  * Persisted messages fan out from Redis as 'message:new' {...message} frames to
- * every subscribed client (incl. the sender's other devices). We surface BOTH
- * 'message:new' and the synchronous 'message:sent' ack via onMessage — the
- * caller dedupes by id, so the overlap is harmless.
+ * every subscribed client, the sender included. The gateway takes messages as well,
+ * but the app sends them over REST, where a lost one is noticed.
  *
  * Fail-safe by design: no WebSocket impl (jest/node), no token, or a derivation
  * error fires onUnavailable so the caller can fall back to REST polling instead
@@ -35,7 +33,7 @@ export type SupportUnavailableReason =
 export interface SupportCallbacks {
   /** Server acked the subscribe — the socket is the authoritative source now. */
   onSubscribed: () => void;
-  /** A persisted chat message for THIS ticket (live fanout or send-ack). */
+  /** A persisted chat message for THIS ticket. */
   onMessage: (message: Message) => void;
   /** Socket closed 1008 (auth). Fired on the first occurrence so the caller can
    *  refresh the token and re-open; a second 1008 routes to onUnavailable. */
@@ -54,8 +52,6 @@ export interface SupportBackoffConfig {
 }
 
 export interface SupportConnection {
-  /** Send a chat message over the live socket. No-op if not open. */
-  send: (content: string) => void;
   /** Idempotent teardown: detaches handlers, unsubscribes, closes, clears timers. */
   close: () => void;
 }
@@ -98,7 +94,7 @@ export function openSupportChat(opts: OpenSupportOptions): SupportConnection {
     // No WebSocket (jest-expo/node). Defer so the caller's effect has wired up
     // before we report — and so the callback lands inside React's act() window.
     queueMicrotask(() => callbacks.onUnavailable('no-websocket'));
-    return { send: () => {}, close: () => {} };
+    return { close: () => {} };
   }
 
   let wsBaseUrl: string;
@@ -106,7 +102,7 @@ export function openSupportChat(opts: OpenSupportOptions): SupportConnection {
     wsBaseUrl = opts.wsBaseUrl ?? deriveWsBaseUrl(ENV.API_URL);
   } catch {
     queueMicrotask(() => callbacks.onUnavailable('connect-error'));
-    return { send: () => {}, close: () => {} };
+    return { close: () => {} };
   }
 
   let ws: WebSocket | null = null;
@@ -186,10 +182,7 @@ export function openSupportChat(opts: OpenSupportOptions): SupportConnection {
         subscribed = true;
         callbacks.onSubscribed();
         break;
-      // Live Redis fanout AND the synchronous ack for our own 'send' both carry a
-      // full message payload. Surface both; the caller dedupes by id.
       case 'message:new':
-      case 'message:sent':
         if (isMessage(msg.data) && msg.data.ticketId === ticketId) {
           callbacks.onMessage(msg.data);
         }
@@ -248,16 +241,6 @@ export function openSupportChat(opts: OpenSupportOptions): SupportConnection {
     ws.onclose = onClose;
   };
 
-  const send = (content: string) => {
-    const trimmed = content.trim();
-    if (closedFlag || !subscribed || !ws || !trimmed) return;
-    try {
-      ws.send(JSON.stringify({ event: 'send', data: { ticketId, content: trimmed } }));
-    } catch {
-      /* noop — the caller's REST fallback owns delivery if the socket is down */
-    }
-  };
-
   const close = () => {
     closedFlag = true;
     clearReconnect();
@@ -284,5 +267,5 @@ export function openSupportChat(opts: OpenSupportOptions): SupportConnection {
   };
 
   void connect();
-  return { send, close };
+  return { close };
 }

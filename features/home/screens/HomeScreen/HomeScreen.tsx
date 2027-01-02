@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   BackHandler,
   ScrollView,
@@ -13,12 +13,15 @@ import { useInView } from "@/hooks/useInView";
 import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
 import { useActiveDeliveries } from "../../hooks/useActiveDeliveries";
 import { useRecentDeliveries } from "../../hooks/useRecentDeliveries";
+import { useUpcomingDeliveries } from "../../hooks/useUpcomingDeliveries";
+import { LoadProblem } from "@/components/ui";
 import { commonStyles } from "@/styles/common";
 import { ActiveDeliveries } from "./components/ActiveDeliveries";
 import { CurrentDelivery } from "./components/CurrentDelivery";
 import { HeaderSection } from "./components/HeaderSection";
 import { QuickActions } from "./components/QuickActions";
 import { RecentDeliveries } from "./components/RecentDeliveries";
+import { UpcomingDeliveries } from "./components/UpcomingDeliveries";
 import type { Delivery, QuickAction, RecentItem } from "./HomeScreen.types";
 import { deliveryTime } from "@/features/delivery/utils/deliveryTime";
 
@@ -37,15 +40,27 @@ const REFRESH_MS = 10_000;
 export function HomeScreen() {
   const { user } = useAuth();
   const userName = user?.name ?? "User";
-  const { data: activeData, refetch: refetchActive } = useActiveDeliveries();
-  const { data: recentData, refetch: refetchRecent } = useRecentDeliveries();
+  const active = useActiveDeliveries();
+  const upcoming = useUpcomingDeliveries();
+  const recent = useRecentDeliveries();
+  const { data: activeData, refetch: refetchActive } = active;
+  const { refetch: refetchUpcoming } = upcoming;
+  const { refetch: refetchRecent } = recent;
 
+  const refresh = useCallback(() => {
+    void refetchActive();
+    void refetchUpcoming();
+    void refetchRecent();
+  }, [refetchActive, refetchUpcoming, refetchRecent]);
+
+  // They load when the screen opens, and again each time it comes back into view.
   const inView = useInView();
+  const wasInView = useRef(inView);
   useEffect(() => {
-    if (!inView) return;
-    refetchActive();
-    refetchRecent();
-  }, [inView, refetchActive, refetchRecent]);
+    if (inView && !wasInView.current) refresh();
+    wasInView.current = inView;
+  }, [inView, refresh]);
+  const problem = active.error ?? upcoming.error ?? recent.error;
 
   const hasActive = activeData.length > 0;
   useEffect(() => {
@@ -74,7 +89,14 @@ export function HomeScreen() {
     };
   });
 
-  const recentDeliveries: RecentItem[] = recentData.map((d) => ({
+  const upcomingDeliveries: RecentItem[] = upcoming.data.map((d) => ({
+    id: d.trackingId,
+    deliveryId: d.id,
+    title: d.packages,
+    sub: `${deliveryTime(d)?.text ?? "Planned"}, to ${d.receiver}`,
+  }));
+
+  const recentDeliveries: RecentItem[] = recent.data.map((d) => ({
     id: d.trackingId,
     deliveryId: d.id,
     title: d.packages,
@@ -116,15 +138,23 @@ export function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <HeaderSection userName={userName} activeCount={activeDeliveries.length} />
+        <HeaderSection userName={userName} activeCount={active.total} />
         <EmailVerificationBanner />
+        {problem ? (
+          <LoadProblem
+            what="your deliveries"
+            reason={problem}
+            isStale={active.isKnown}
+            onRetry={refresh}
+            style={active.isKnown ? styles.stale : styles.problem}
+          />
+        ) : null}
         {activeDeliveries.length > 0 && <CurrentDelivery delivery={activeDeliveries[0]} />}
         <QuickActions actions={quickActions} />
         {/* The first active delivery has the panel above; the list holds the others. */}
         {activeDeliveries.length > 1 && <ActiveDeliveries deliveries={activeDeliveries.slice(1)} />}
-        {/* <PromoCard code="FLYFAST" description="Free delivery for your next order" /> */}
+        <UpcomingDeliveries items={upcomingDeliveries} total={upcoming.total} />
         <RecentDeliveries items={recentDeliveries} />
-        {/* <MapCard /> */}
       </ScrollView>
     </View>
   );
@@ -133,5 +163,12 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 20,
+  },
+  stale: {
+    marginTop: 12,
+    marginHorizontal: 16,
+  },
+  problem: {
+    paddingTop: 24,
   },
 });

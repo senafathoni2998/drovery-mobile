@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import {
   onNotificationTap,
   presentLocalNotification,
+  registeredPushToken,
   registerForPushNotifications,
 } from '@/services/notifications/push';
 import { notificationApi } from '@/features/notifications/services/notificationApi';
@@ -33,6 +34,14 @@ describe('push notifications service', () => {
         'ExponentPushToken[test-token]',
         expect.stringMatching(/^(ios|android)$/),
       );
+    });
+
+    it('knows the address of this phone only while the server sends to it', async () => {
+      await registerForPushNotifications();
+      expect(registeredPushToken()).toBe('ExponentPushToken[test-token]');
+      (notificationApi.registerDevice as jest.Mock).mockRejectedValueOnce(new Error('No connection'));
+      await registerForPushNotifications();
+      expect(registeredPushToken()).toBeNull();
     });
 
     it('has a channel of its own for the arrival, shown on top of what is open', async () => {

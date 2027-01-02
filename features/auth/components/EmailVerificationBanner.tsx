@@ -71,6 +71,7 @@ export function EmailVerificationBanner() {
 
 const styles = StyleSheet.create({
   banner: {
+    marginTop: spacing.md,
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },

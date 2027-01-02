@@ -16,8 +16,8 @@ export function StatsSection() {
 
   return (
     <View style={styles.container}>
-      <StatCard icon="cube-outline" label="Total orders" value={String(stats.total)} />
-      <StatCard icon="checkmark-circle-outline" label="Completed" value={String(stats.completed)} />
+      <StatCard icon="cube-outline" label="Total orders" value={String(stats?.total ?? "—")} />
+      <StatCard icon="checkmark-circle-outline" label="Completed" value={String(stats?.completed ?? "—")} />
     </View>
   );
 }
@@ -27,7 +27,9 @@ function StatCard({ icon, label, value }: StatCardProps) {
     <Card style={styles.card}>
       <IconBubble icon={icon} iconSize={22} />
       <View style={styles.info}>
-        <Text style={styles.value}>{value}</Text>
+        <Text style={styles.value} accessibilityLabel={value === "—" ? "Not known" : undefined}>
+          {value}
+        </Text>
         <Text style={styles.label}>{label}</Text>
       </View>
     </Card>

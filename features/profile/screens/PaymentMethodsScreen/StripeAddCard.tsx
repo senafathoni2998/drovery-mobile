@@ -15,10 +15,7 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
     try {
       const session = await paymentApi.setupIntent();
       if (session.mock || !session.setupIntentClientSecret) {
-        Alert.alert(
-          "Stripe not configured",
-          "The backend has no Stripe key set, so card entry runs in mock mode. Use the manual form for now.",
-        );
+        Alert.alert("Not available yet", "Cards can't be added right now. You can place orders without one.");
         return;
       }
 
@@ -51,8 +48,8 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
 
   return (
     <Button
-      label="Add card with Stripe"
-      variant="secondary"
+      label="Add card"
+      style={{ flex: 1 }}
       icon={({ color, size }) => <MaterialIcons name="lock" size={size} color={color} />}
       onPress={handleAddCard}
       loading={loading}
@@ -61,12 +58,10 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
 }
 
 /**
- * Renders the native Stripe card-entry button — only when a publishable key is
- * configured (`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`). Otherwise renders nothing
- * and the screen's manual card form is used.
+ * Card entry in the sheet of Stripe, which keeps the number away from this app. Needs
+ * `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
  */
 export function StripeAddCard({ onAdded }: { onAdded: () => void }) {
-  if (!ENV.STRIPE_PUBLISHABLE_KEY) return null;
   return (
     <StripeProvider publishableKey={ENV.STRIPE_PUBLISHABLE_KEY}>
       <CardSetupButton onAdded={onAdded} />

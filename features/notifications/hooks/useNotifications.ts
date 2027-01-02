@@ -1,44 +1,31 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useLoaded } from '@/hooks/useLoaded';
 import { notificationApi } from '../services/notificationApi';
-import type { ApiNotification } from '@/services/api/types';
 
+const ALL = 'all';
+
+/** The notifications of this customer. `data` is undefined while it is not known, which is not none. */
 export function useNotifications() {
-  const [data, setData] = useState<ApiNotification[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: loaded, error, loading, refetch } = useLoaded(() => notificationApi.getAll());
+  // What was read since then, until the list is loaded again.
+  const [read, setRead] = useState<{ of: unknown; ids: string[] }>({ of: null, ids: [] });
+  const ids = read.of === loaded ? read.ids : [];
 
-  const fetch = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const result = await notificationApi.getAll();
-      setData(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load notifications');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const data = loaded?.map((n) => (ids.includes(n.id) || ids.includes(ALL) ? { ...n, read: true } : n));
 
-  useEffect(() => { fetch(); }, [fetch]);
+  const mark = useCallback(
+    async (id: string, send: Promise<unknown>) => {
+      try {
+        await send;
+        setRead((prev) => ({ of: loaded, ids: [...(prev.of === loaded ? prev.ids : []), id] }));
+      } catch {
+        // It stays unread, and can be opened again.
+      }
+    },
+    [loaded],
+  );
+  const markAsRead = useCallback((id: string) => mark(id, notificationApi.markAsRead(id)), [mark]);
+  const markAllAsRead = useCallback(() => mark(ALL, notificationApi.markAllAsRead()), [mark]);
 
-  const markAsRead = useCallback(async (id: string) => {
-    try {
-      await notificationApi.markAsRead(id);
-      setData((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    } catch {
-      // silently fail, user can retry
-    }
-  }, []);
-
-  const markAllAsRead = useCallback(async () => {
-    try {
-      await notificationApi.markAllAsRead();
-      setData((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch {
-      // silently fail
-    }
-  }, []);
-
-  return { data, loading, error, refetch: fetch, markAsRead, markAllAsRead };
+  return { data, loading, error, refetch, markAsRead, markAllAsRead };
 }

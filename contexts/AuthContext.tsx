@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import { saveTokens, getTokens, clearTokens } from '@/services/api/tokenStorage';
 import type { AuthResponse, ApiUser } from '@/services/api/types';
+import { registeredPushToken } from '@/services/notifications/push';
 
 interface AuthState {
   user: ApiUser | null;
@@ -38,7 +39,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { refreshToken } = await getTokens();
       if (refreshToken) {
-        await api.post('/auth/logout', { refreshToken }, { skipAuth: true });
+        const pushToken = registeredPushToken();
+        await api.post(
+          '/auth/logout',
+          // Or this phone goes on getting the notifications of this account.
+          { refreshToken, ...(pushToken && { pushToken }) },
+          { skipAuth: true },
+        );
       }
     } catch {
       // ignore — logout must succeed locally regardless

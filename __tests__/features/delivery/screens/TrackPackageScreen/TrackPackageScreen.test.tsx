@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { TrackPackageScreen } from '@/features/delivery/screens/TrackPackageScreen/TrackPackageScreen';
 import { useActiveDeliveries } from '@/features/home/hooks/useActiveDeliveries';
-import { useTrackDelivery } from '@/features/delivery/hooks/useTrackDelivery';
+import { deliveryApi } from '@/features/delivery/services/deliveryApi';
+import { ApiError } from '@/services/api/apiClient';
 
 jest.mock('@/features/home/hooks/useActiveDeliveries', () => ({ useActiveDeliveries: jest.fn() }));
-jest.mock('@/features/delivery/hooks/useTrackDelivery', () => ({ useTrackDelivery: jest.fn() }));
+jest.mock('@/features/delivery/services/deliveryApi', () => ({ deliveryApi: { track: jest.fn() } }));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
-const track = jest.fn();
+const track = deliveryApi.track as jest.Mock;
 
 const aspirin = {
   id: 'd-1',
@@ -37,8 +38,7 @@ function mockActive(data: unknown[] = [aspirin, bento]) {
 beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
-  (useTrackDelivery as jest.Mock).mockReturnValue({ track, data: null, loading: false, error: null });
-  track.mockResolvedValue(null);
+  track.mockRejectedValue(new ApiError(404, { message: 'Delivery not found' }));
   mockActive();
 });
 
@@ -63,7 +63,7 @@ describe('TrackPackageScreen', () => {
     expect(screen.getByLabelText('Tracking ID')).toBeOnTheScreen();
     expect(screen.getByPlaceholderText('For example A3F9C1B2')).toBeOnTheScreen();
     expect(
-      screen.getByText('You can find your tracking ID in the delivery confirmation SMS or email.'),
+      screen.getByText('You see the tracking ID when you place an order, and on the page of the delivery.'),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Track package' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Scan QR' })).toBeOnTheScreen();
@@ -78,9 +78,9 @@ describe('TrackPackageScreen', () => {
     expect(screen.getByLabelText('Tracking ID').props.value).toBe('');
   });
 
-  it('lists the recent tracks as one card with route, status and id', async () => {
+  it('lists what is on the way as one card with route, status and id', async () => {
     await render(<TrackPackageScreen />);
-    expect(screen.getByRole('header', { name: 'Recent tracks' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'On the way' })).toBeOnTheScreen();
     expect(screen.getByText('Aspirin (Healthcare)')).toBeOnTheScreen();
     expect(screen.getByText('Jl. Contoh Asal No. 21')).toBeOnTheScreen();
     expect(screen.getByText('Jl. Contoh Tujuan No. 7')).toBeOnTheScreen();
@@ -129,7 +129,22 @@ describe('TrackPackageScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-2' } });
   });
 
+  it('opens the list of everything that is on the way', async () => {
+    await render(<TrackPackageScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'View all' }));
+    expect(router.push).toHaveBeenCalledWith('/orders?tab=current');
+  });
+
   // States the artboard omits
+  it('does not say that there is none when nobody answered', async () => {
+    track.mockRejectedValue(new ApiError(0, { message: 'No internet connection' }));
+    await render(<TrackPackageScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Tracking ID'), 'A3F9C1B2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Track package' }));
+    expect(screen.getByRole('alert', { name: 'No internet connection' })).toBeOnTheScreen();
+    expect(screen.queryByText(/No delivery found/)).toBeNull();
+  });
+
   it('says so under the field when no delivery matches, announces it, and drops the message once the id changes', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => undefined);
@@ -147,10 +162,10 @@ describe('TrackPackageScreen', () => {
     announce.mockRestore();
   });
 
-  it('leaves out the recent tracks card when nothing is active', async () => {
+  it('leaves out that card when nothing is active', async () => {
     mockActive([]);
     await render(<TrackPackageScreen />);
-    expect(screen.queryByRole('header', { name: 'Recent tracks' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'On the way' })).toBeNull();
     expect(screen.queryByText('View all')).toBeNull();
     expect(screen.queryByText('Aspirin (Healthcare)')).toBeNull();
   });

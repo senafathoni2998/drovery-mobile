@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { AuthHero, ScreenScroll, Button, Text, TextField } from "@/components/ui";
 import { passwordApi } from "@/features/auth/services/passwordApi";
+import { reasonOf } from "@/hooks/useLoaded";
 import { authStyles } from "../LoginScreen/LoginScreen.styles";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,9 +26,10 @@ export function ForgotPasswordScreen() {
     try {
       await passwordApi.forgotPassword(trimmed);
       setSent(true);
-    } catch {
-      // Backend never reveals whether the email exists — show the same success.
-      setSent(true);
+    } catch (reason) {
+      // The server never says whether an account exists: it answers the same for both. So a
+      // failure is one, and waiting for an email that was not sent helps nobody.
+      setError(reasonOf(reason));
     } finally {
       setLoading(false);
     }

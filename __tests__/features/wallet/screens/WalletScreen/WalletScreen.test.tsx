@@ -10,6 +10,7 @@ jest.mock('@/features/wallet/hooks/useWallet', () => ({ useWallet: jest.fn() }))
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const loadMore = jest.fn();
+const refetch = jest.fn();
 
 const recent = new Date(Date.now() - 5 * 60000).toISOString();
 const credit = { id: 't1', type: 'CREDIT', reason: 'REFERRAL_REWARD', amount: 5, balanceAfter: 12.5, createdAt: recent };
@@ -23,7 +24,8 @@ function mockWallet(state: Record<string, unknown> = {}) {
     loading: false,
     loadingMore: false,
     error: null,
-    refetch: jest.fn(),
+    moreError: null,
+    refetch,
     loadMore,
     hasMore: false,
     ...state,
@@ -48,7 +50,7 @@ describe('WalletScreen', () => {
     expect(screen.getByText('Available credits')).toBeOnTheScreen();
     expect(screen.getByText('12.50')).toBeOnTheScreen();
     expect(screen.getByText('USD')).toBeOnTheScreen();
-    expect(screen.getByText('Credits are applied automatically at checkout.')).toBeOnTheScreen();
+    expect(screen.getByText('Taken off your next delivery. You can also keep them when you order.')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Transactions' })).toBeOnTheScreen();
     expect(screen.getByText('Referral reward')).toBeOnTheScreen();
     expect(screen.getByText('Delivery payment')).toBeOnTheScreen();
@@ -89,17 +91,45 @@ describe('WalletScreen', () => {
 
   // States the artboard omits
   it('shows a spinner while loading, without the list', async () => {
-    mockWallet({ loading: true, transactions: [] });
+    mockWallet({ loading: true, balance: null, transactions: [] });
     await render(<WalletScreen />);
+    expect(screen.getByLabelText('Not known')).toHaveTextContent('—');
     expect(screen.queryByText('No transactions yet')).not.toBeOnTheScreen();
     expect(screen.queryByText("That’s everything")).not.toBeOnTheScreen();
   });
 
-  it('shows the error with its message', async () => {
-    mockWallet({ error: 'Network down', transactions: [] });
+  it('does not show a balance of zero when it could not be loaded', async () => {
+    mockWallet({ error: 'Network down', balance: null, transactions: [] });
     await render(<WalletScreen />);
-    expect(screen.getByText('Couldn’t load wallet')).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your wallet")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
+    expect(screen.queryByText('0.00')).toBeNull();
+    expect(screen.queryByText('No transactions yet')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what it had, and says that it may be out of date', async () => {
+    mockWallet({ error: 'Network down' });
+    await render(<WalletScreen />);
+    expect(screen.getByText("Couldn't refresh your wallet. This may be out of date.")).toBeOnTheScreen();
+    expect(screen.getByText('12.50')).toBeOnTheScreen();
+    expect(screen.getByText('Referral reward')).toBeOnTheScreen();
+  });
+
+  it('offers a button when the next page failed, and does not keep trying by itself', async () => {
+    mockWallet({ hasMore: true, moreError: 'Network down' });
+    await render(<WalletScreen />);
+    await fireEvent.scroll(screen.getByTestId('wallet-scroll'), {
+      nativeEvent: {
+        contentOffset: { y: 400 },
+        contentSize: { height: 1000 },
+        layoutMeasurement: { height: 600 },
+      },
+    });
+    expect(loadMore).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Load more' }));
+    expect(loadMore).toHaveBeenCalledTimes(1);
   });
 
   it('shows the empty state', async () => {

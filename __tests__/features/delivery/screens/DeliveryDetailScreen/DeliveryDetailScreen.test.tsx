@@ -354,11 +354,20 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'Contact support' })).toBeNull();
   });
 
-  it('shows the error and the id when the delivery cannot be loaded', async () => {
-    mockDelivery({}, { data: null, error: 'Network down' });
+  it('offers to try again when the delivery cannot be loaded', async () => {
+    (useDeliveryTracking as jest.Mock).mockReturnValue({ data: null, loading: false, error: 'Network error', refetch });
     await render(<DeliveryDetailScreen />);
-    expect(screen.getByText('Network down')).toBeOnTheScreen();
-    expect(screen.getByText('id: d-1')).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load this delivery")).toBeOnTheScreen();
+    expect(screen.getByText('Network error')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the page when it cannot be loaded again, and says that it may be out of date', async () => {
+    mockDelivery({}, { error: 'Network error' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByText("Couldn't refresh this delivery. This may be out of date.")).toBeOnTheScreen();
+    expect(screen.getByText('Raka Contoh')).toBeOnTheScreen();
   });
 
   it('names the day and time the customer booked in the first step', async () => {
@@ -393,13 +402,16 @@ describe('DeliveryDetailScreen', () => {
       expect(StyleSheet.flatten(pill.props.style).color).toBe(palette.red);
     });
 
-    // Without the amount: support can refund a part, and the delivery only knows its full price.
-    it('says where the refund went', async () => {
-      mockDelivery(canceled);
+    it('says how much is back, and where', async () => {
+      mockDelivery({ ...canceled, money: { creditsUsed: 2, returned: 16.53 } });
       await render(<DeliveryDetailScreen />);
       expect(
-        screen.getByText('This delivery is not going ahead. Your refund is in your Drovery wallet.'),
+        screen.getByText('This delivery is not going ahead. $16.53 is back in your Drovery wallet.'),
       ).toBeOnTheScreen();
+      expect(screen.getByText('Paid with credits')).toBeOnTheScreen();
+      expect(screen.getByText('$2.00')).toBeOnTheScreen();
+      expect(screen.getByText('Back in your wallet')).toBeOnTheScreen();
+      expect(screen.getByText('$16.53')).toBeOnTheScreen();
     });
 
     it.each([
@@ -436,8 +448,30 @@ describe('DeliveryDetailScreen', () => {
   it('explains why a delivery failed', async () => {
     mockDelivery({ status: 'DELIVERY_FAILED', failureReason: 'WEATHER_ABORT' });
     await render(<DeliveryDetailScreen />);
-    expect(screen.getByText('The flight was aborted due to unsafe weather.')).toBeOnTheScreen();
+    expect(screen.getByText(/The flight was aborted due to unsafe weather\./)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Unload package' })).toBeNull();
+  });
+
+  it('does not tick any step of a delivery that failed: the drone may never have left', async () => {
+    mockDelivery({ status: 'DELIVERY_FAILED', failureReason: 'WEATHER_ABORT' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryByRole('header', { name: 'Status' })).toBeNull();
+    expect(screen.queryByText('Drone Arrived at Pickup Location')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Track on map' })).toBeNull();
+  });
+
+  it('keeps the steps of one that is flown back: it was picked up', async () => {
+    mockDelivery({ status: 'RETURNING', failureReason: 'WEATHER_ABORT' });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.getByLabelText('Drone Arrived at Pickup Location, done')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Track on map' })).toBeOnTheScreen();
+  });
+
+  it('leaves out credits and money back when there are none', async () => {
+    mockDelivery({ money: { creditsUsed: 0, returned: 0 } });
+    await render(<DeliveryDetailScreen />);
+    expect(screen.queryByText('Paid with credits')).toBeNull();
+    expect(screen.queryByText('Back in your wallet')).toBeNull();
   });
 
   it('says where the refund of a failed delivery went', async () => {

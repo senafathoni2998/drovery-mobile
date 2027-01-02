@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import * as tokenStorage from '@/services/api/tokenStorage';
+import { registeredPushToken } from '@/services/notifications/push';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 jest.mock('@/services/api/apiClient', () => ({
@@ -12,6 +13,7 @@ jest.mock('@/services/api/apiClient', () => ({
 }));
 
 jest.mock('@/services/api/tokenStorage');
+jest.mock('@/services/notifications/push', () => ({ registeredPushToken: jest.fn() }));
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
@@ -292,6 +294,23 @@ describe('logout', () => {
     expect(result.current.user).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it.each([
+    ['lets go of this phone', 'ExponentPushToken[test-token]', { pushToken: 'ExponentPushToken[test-token]' }],
+    ['has nothing to let go of', null, {}],
+  ])('%s', async (_what, token, sent) => {
+    // Or the notifications of this account go on coming to whoever uses the phone next.
+    (registeredPushToken as jest.Mock).mockReturnValue(token);
+    mockGetTokens.mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh' });
+    mockGet.mockResolvedValue(mockUser);
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await act(() => result.current.logout());
+    expect(mockPost).toHaveBeenCalledWith(
+      '/auth/logout',
+      { refreshToken: 'refresh', ...sent },
+      { skipAuth: true },
+    );
   });
 });
 

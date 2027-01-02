@@ -10,8 +10,20 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from "react-native";
-import { Animated, BottomBar, EmptyState, ScreenHeader, Text, TextField } from "@/components/ui";
+import {
+  Animated,
+  BottomBar,
+  Button,
+  EmptyState,
+  InlineError,
+  LoadProblem,
+  ScreenHeader,
+  Text,
+  TextField,
+} from "@/components/ui";
 import { FadeInDown } from "react-native-reanimated";
 import { useTicketThread } from "@/features/support/hooks/useTicketThread";
 import type { Message } from "@/features/support/services/ticketsApi";
@@ -19,7 +31,9 @@ import type { Message } from "@/features/support/services/ticketsApi";
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, ${time}`;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -27,23 +41,42 @@ function formatTime(iso: string): string {
 export function TicketThreadScreen() {
   const router = useRouter();
   const { ticketId } = useLocalSearchParams<{ ticketId: string }>();
-  const { messages, loading, error, send } = useTicketThread(ticketId ?? "");
+  const { messages, isKnown, hasMore, loading, loadingEarlier, error, refetch, loadEarlier, send } =
+    useTicketThread(ticketId ?? "");
 
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+
+  // The newest message stays in view, when it comes in and when the keyboard takes away room.
+  // Except for somebody who scrolled up to read, and did not just send something.
+  const newest = messages[messages.length - 1];
+  const shown = useRef<string>(undefined);
+  const isAtEnd = useRef(true);
+  const toEnd = (animated: boolean) => scrollRef.current?.scrollToEnd({ animated });
+  const handleSizeChange = () => {
+    if (shown.current === newest?.id) return;
+    if (isAtEnd.current || newest?.senderRole === "USER") toEnd(shown.current !== undefined);
+    shown.current = newest?.id;
+  };
+  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    isAtEnd.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 40;
+  };
 
   const handleSend = async () => {
     const trimmed = draft.trim();
     if (!trimmed || sending) return;
     setDraft("");
+    setProblem(null);
     try {
       setSending(true);
       await send(trimmed);
-      requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
-    } catch {
-      // Restore the draft so the user can retry; nothing was persisted.
-      setDraft(trimmed);
+    } catch (reason) {
+      // Back in the field, to send it again.
+      setDraft((typed) => [trimmed, typed].filter(Boolean).join("\n"));
+      setProblem(`Your message was not sent. ${reason instanceof Error ? reason.message : ""}`.trim());
     } finally {
       setSending(false);
     }
@@ -63,20 +96,36 @@ export function TicketThreadScreen() {
           <View testID="thread-loading" style={s.loadingState}>
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
-        ) : error ? (
-          <Animated.View entering={FadeInDown.duration(400)}>
-            <EmptyState icon="alert-circle-outline" title="Couldn't load messages" message={error} />
-          </Animated.View>
+        ) : !isKnown ? (
+          <LoadProblem
+            what="your messages"
+            reason={error ?? "Conversation not found"}
+            onRetry={refetch}
+            style={s.flex}
+          />
         ) : (
           <ScrollView
             ref={scrollRef}
+            testID="thread-scroll"
             style={s.flex}
             contentContainerStyle={s.thread}
             showsVerticalScrollIndicator={false}
-            onContentSizeChange={() =>
-              scrollRef.current?.scrollToEnd({ animated: false })
-            }
+            keyboardShouldPersistTaps="handled"
+            maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
+            onContentSizeChange={handleSizeChange}
+            onLayout={() => isAtEnd.current && toEnd(false)}
+            onScroll={handleScroll}
+            scrollEventThrottle={100}
           >
+            {hasMore ? (
+              <Button
+                label="Load earlier messages"
+                variant="text"
+                size="sm"
+                loading={loadingEarlier}
+                onPress={loadEarlier}
+              />
+            ) : null}
             {messages.length === 0 ? (
               <Animated.View entering={FadeInDown.duration(400)}>
                 <EmptyState
@@ -90,6 +139,17 @@ export function TicketThreadScreen() {
             )}
           </ScrollView>
         )}
+
+        {problem ? <InlineError style={s.notice} message={problem} /> : null}
+        {error && isKnown ? (
+          <LoadProblem
+            what="your messages"
+            reason={error}
+            isStale
+            onRetry={refetch}
+            style={s.notice}
+          />
+        ) : null}
 
         {/* ── Composer ── */}
         <BottomBar testID="thread-composer" style={s.composer}>
@@ -227,6 +287,10 @@ const s = StyleSheet.create({
   systemText: {
     ...textStyles.caption,
     textAlign: "center",
+  },
+  notice: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
   },
   // Composer
   composer: {

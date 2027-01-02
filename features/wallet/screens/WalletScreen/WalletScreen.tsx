@@ -1,7 +1,7 @@
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useRef } from "react";
 import {
   ActivityIndicator,
   NativeScrollEvent,
@@ -11,9 +11,11 @@ import {
 } from "react-native";
 import {
   Animated,
+  Button,
   Card,
   EmptyState,
   IconBubble,
+  LoadProblem,
   ScreenHeader,
   ScreenScroll,
   Text,
@@ -80,17 +82,27 @@ export function WalletScreen() {
     loading,
     loadingMore,
     error,
+    moreError,
+    refetch,
     loadMore,
     hasMore,
   } = useWallet();
+  const isKnown = balance !== null;
+
+  // What was spent or came back since this screen was open last.
+  const hasOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasOpened.current) void refetch();
+      hasOpened.current = true;
+    }, [refetch]),
+  );
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
     const distanceFromBottom =
       contentSize.height - (contentOffset.y + layoutMeasurement.height);
-    if (distanceFromBottom <= END_THRESHOLD) {
-      loadMore();
-    }
+    if (distanceFromBottom <= END_THRESHOLD && !moreError) void loadMore();
   };
 
   return (
@@ -116,8 +128,15 @@ export function WalletScreen() {
             </Text>
           </View>
           <View style={s.balanceRow}>
-            <Text style={s.balanceValue}>{balance.toFixed(2)}</Text>
-            <Text style={s.balanceCurrency}>{currency.toUpperCase()}</Text>
+            <Text
+              style={s.balanceValue}
+              accessibilityLabel={balance === null ? "Not known" : undefined}
+            >
+              {balance === null ? "—" : balance.toFixed(2)}
+            </Text>
+            {balance === null ? null : (
+              <Text style={s.balanceCurrency}>{currency.toUpperCase()}</Text>
+            )}
           </View>
           <View style={s.balanceHintRow}>
             <Ionicons
@@ -126,7 +145,7 @@ export function WalletScreen() {
               color={colors.text.onPrimaryMuted}
             />
             <Text style={s.balanceHint}>
-              Credits are applied automatically at checkout.
+              Taken off your next delivery. You can also keep them when you order.
             </Text>
           </View>
         </Animated.View>
@@ -137,20 +156,20 @@ export function WalletScreen() {
             Transactions
           </Text>
 
-          {loading ? (
+          {error ? (
+            <LoadProblem
+              what="your wallet"
+              reason={error}
+              isStale={isKnown}
+              onRetry={refetch}
+              style={isKnown ? s.stale : s.emptyState}
+            />
+          ) : null}
+          {loading && !isKnown ? (
             <View style={s.centered}>
               <ActivityIndicator color={colors.primary.DEFAULT} />
             </View>
-          ) : error ? (
-            <Animated.View entering={FadeInDown.duration(400)}>
-              <EmptyState
-                icon="alert-circle-outline"
-                title="Couldn’t load wallet"
-                message={error}
-                style={s.emptyState}
-              />
-            </Animated.View>
-          ) : transactions.length === 0 ? (
+          ) : !isKnown ? null : transactions.length === 0 ? (
             <Animated.View entering={FadeInDown.duration(400)}>
               <EmptyState
                 icon={({ color, size }) => (
@@ -177,11 +196,21 @@ export function WalletScreen() {
                   <ActivityIndicator color={colors.primary.DEFAULT} />
                 </View>
               )}
+              {moreError ? (
+                <Button
+                  label="Load more"
+                  variant="secondary"
+                  size="md"
+                  icon="refresh"
+                  onPress={loadMore}
+                  style={s.footerLoader}
+                />
+              ) : null}
             </View>
           )}
         </Card>
 
-        {!loading && !error && transactions.length > 0 && !hasMore && (
+        {isKnown && transactions.length > 0 && !hasMore && (
           <Text style={s.endNote}>That’s everything</Text>
         )}
       </ScreenScroll>
@@ -339,6 +368,9 @@ const s = StyleSheet.create({
   centered: {
     paddingVertical: spacing.xxxl,
     alignItems: "center",
+  },
+  stale: {
+    marginTop: 12,
   },
   emptyState: {
     paddingTop: 24,

@@ -1,6 +1,6 @@
 import React from 'react';
-import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { PaymentMethodsScreen } from '@/features/profile/screens/PaymentMethodsScreen/PaymentMethodsScreen';
@@ -10,7 +10,7 @@ import { ENV } from '@/config/env';
 
 jest.mock('@/features/profile/hooks/usePaymentMethods', () => ({ usePaymentMethods: jest.fn() }));
 jest.mock('@/features/profile/services/paymentApi', () => ({
-  paymentApi: { add: jest.fn(), setupIntent: jest.fn(), sync: jest.fn() },
+  paymentApi: { setupIntent: jest.fn(), sync: jest.fn() },
 }));
 jest.mock('@/config/env', () => ({ ENV: { STRIPE_PUBLISHABLE_KEY: '' } }));
 
@@ -21,7 +21,7 @@ const master = { id: 'm2', network: 'mastercard', last4: '4242', holderName: 'MI
 
 const actions = { remove: jest.fn(), setDefault: jest.fn(), refetch: jest.fn() };
 
-function mockMethods(state: Partial<{ data: unknown[]; loading: boolean }> = {}) {
+function mockMethods(state: Partial<{ data: unknown[]; loading: boolean; error: string }> = {}) {
   (usePaymentMethods as jest.Mock).mockReturnValue({ data: [visa, master], loading: false, error: null, ...actions, ...state });
 }
 
@@ -30,7 +30,7 @@ beforeEach(() => {
   (useRouter as jest.Mock).mockReturnValue(router);
   actions.remove.mockResolvedValue(undefined);
   actions.setDefault.mockResolvedValue(undefined);
-  (ENV as { STRIPE_PUBLISHABLE_KEY: string }).STRIPE_PUBLISHABLE_KEY = '';
+  (ENV as { STRIPE_PUBLISHABLE_KEY: string }).STRIPE_PUBLISHABLE_KEY = 'pk_test_placeholder';
   mockMethods();
 });
 
@@ -56,33 +56,6 @@ describe('PaymentMethodsScreen', () => {
     expect(screen.getByRole('button', { name: 'Add card' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
     expect(router.back).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens the add sheet with its title, labelled fields and buttons', async () => {
-    await render(<PaymentMethodsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }));
-    expect(screen.getByRole('header', { name: 'Add new card' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Card number')).toHaveProp('placeholder', '1234 5678 9012 3456');
-    expect(screen.getByLabelText('Cardholder name')).toHaveProp('placeholder', 'Name on card');
-    expect(screen.getByLabelText('Expiry')).toHaveProp('placeholder', 'MM/YY');
-    expect(screen.getByLabelText('CVV')).toHaveProp('secureTextEntry', true);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeOnTheScreen();
-  });
-
-  it('shows the validation message inside the sheet instead of an alert, and announces it', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => undefined);
-    await render(<PaymentMethodsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }));
-    await fireEvent.changeText(screen.getByLabelText('Card number'), '1234');
-    const sheetButtons = screen.getAllByRole('button', { name: 'Add card' });
-    await fireEvent.press(sheetButtons[sheetButtons.length - 1]);
-    expect(screen.getByRole('alert', { name: 'Fill in all card details.' })).toBeOnTheScreen();
-    expect(announce).toHaveBeenCalledWith('Fill in all card details.', { queue: true });
-    expect(paymentApi.add).not.toHaveBeenCalled();
-    expect(alert).not.toHaveBeenCalled();
-    alert.mockRestore();
-    announce.mockRestore();
   });
 
   it('keeps a long cardholder name on one line so Expires stays on the card', async () => {
@@ -115,21 +88,20 @@ describe('PaymentMethodsScreen', () => {
     alert.mockRestore();
   });
 
-  it('closes the sheet with Cancel without adding anything', async () => {
+  // A card number must never pass through this app: the form that asked for it led nowhere.
+  it('lets Stripe take the card, and offers nothing without it', async () => {
+    mockMethods({ data: [] });
+    (ENV as { STRIPE_PUBLISHABLE_KEY: string }).STRIPE_PUBLISHABLE_KEY = '';
     await render(<PaymentMethodsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByText('Add new card')).not.toBeOnTheScreen());
-    expect(paymentApi.add).not.toHaveBeenCalled();
-  });
-
-  it('offers card entry with Stripe only when a publishable key is configured', async () => {
-    await render(<PaymentMethodsScreen />);
-    expect(screen.queryByRole('button', { name: 'Add card with Stripe' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add card' })).toBeNull();
+    expect(screen.getByText(/Paying by card is not switched on yet/)).toBeOnTheScreen();
     await screen.unmount();
     (ENV as { STRIPE_PUBLISHABLE_KEY: string }).STRIPE_PUBLISHABLE_KEY = 'pk_test_placeholder';
     await render(<PaymentMethodsScreen />);
-    expect(screen.getByRole('button', { name: 'Add card with Stripe' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add card' }));
+    expect(paymentApi.setupIntent).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Card number')).toBeNull();
+    expect(screen.queryByLabelText('CVV')).toBeNull();
   });
 
   // States the artboard omits or shows separately
@@ -147,5 +119,21 @@ describe('PaymentMethodsScreen', () => {
     const scroll = screen.getByTestId('payment-methods-scroll');
     // The bottom bar owns the inset; the list itself adds no second one.
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBeLessThan(24);
+  });
+
+  it('says so when the cards cannot be loaded, and not that there are none', async () => {
+    mockMethods({ data: [], error: 'No connection' });
+    await render(<PaymentMethodsScreen />);
+    expect(screen.getByText("Couldn't load your cards")).toBeOnTheScreen();
+    expect(screen.queryByText('No cards added')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(actions.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows neither while it loads', async () => {
+    mockMethods({ data: [], loading: true });
+    await render(<PaymentMethodsScreen />);
+    expect(screen.getByLabelText('Loading cards')).toBeOnTheScreen();
+    expect(screen.queryByText('No cards added')).toBeNull();
   });
 });

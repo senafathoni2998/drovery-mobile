@@ -177,7 +177,7 @@ describe('AddressesScreen', () => {
   it('shows the load error with a Try again button', async () => {
     mockAddresses({ data: [], error: 'Network down' });
     await render(<AddressesScreen />);
-    expect(screen.getByText("Couldn't load addresses")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn't load your addresses")).toBeOnTheScreen();
     expect(screen.getByText('Network down')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Add address' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));

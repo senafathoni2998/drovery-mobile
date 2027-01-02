@@ -24,9 +24,8 @@ import { useTrackDelivery } from "../../hooks/useTrackDelivery";
 export function TrackPackageScreen() {
   const router = useRouter();
   const [trackingId, setTrackingId] = useState("");
-  const [notFound, setNotFound] = useState(false);
   const { data: recentDeliveries } = useActiveDeliveries();
-  const { track } = useTrackDelivery();
+  const { track, loading, error, clearError } = useTrackDelivery();
 
   const RECENT_TRACKS = recentDeliveries.map((d) => ({
     id: d.trackingId,
@@ -39,17 +38,13 @@ export function TrackPackageScreen() {
 
   const handleChangeId = (value: string) => {
     setTrackingId(value.toUpperCase());
-    setNotFound(false);
+    clearError();
   };
 
   const handleTrack = async () => {
     if (!trackingId.trim()) return;
     const result = await track(trackingId.trim());
-    if (result) {
-      router.push({ pathname: "/delivery-detail", params: { id: result.id } });
-    } else {
-      setNotFound(true);
-    }
+    if (result) router.push({ pathname: "/delivery-detail", params: { id: result.id } });
   };
 
   const handleRecentTrack = (dbId: string) => {
@@ -105,16 +100,12 @@ export function TrackPackageScreen() {
               }
             />
 
-            {notFound ? (
-              <InlineError
-                style={styles.notFound}
-                message="No delivery found with that tracking ID."
-              />
-            ) : null}
+            {error ? <InlineError style={styles.notFound} message={error} /> : null}
 
             <Button
               label="Track package"
               icon="locate-outline"
+              loading={loading}
               onPress={handleTrack}
               style={styles.track}
             />
@@ -132,7 +123,7 @@ export function TrackPackageScreen() {
         {/* Tips */}
         <Animated.View entering={FadeInDown.delay(150).springify()}>
           <Notice icon="information-circle-outline">
-            You can find your tracking ID in the delivery confirmation SMS or email.
+            You see the tracking ID when you place an order, and on the page of the delivery.
           </Notice>
         </Animated.View>
 
@@ -142,11 +133,15 @@ export function TrackPackageScreen() {
           <Card style={styles.recentCard}>
             <View style={styles.sectionHeader}>
               <Text accessibilityRole="header" style={textStyles.h2}>
-                Recent tracks
+                On the way
               </Text>
-              <View style={styles.viewAll}>
-                <Text style={styles.viewAllText}>View all</Text>
-              </View>
+              <Button
+                label="View all"
+                variant="text"
+                size="sm"
+                flush
+                onPress={() => router.push("/orders?tab=current")}
+              />
             </View>
 
             {RECENT_TRACKS.map((item, index) => (
@@ -229,16 +224,6 @@ const styles = StyleSheet.create({
   },
   // "View all" has never had a handler; it keeps the 44 dp row of the design but
   // is not announced as a button.
-  viewAll: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  viewAllText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: palette.greenDark,
-  },
   recentRow: {
     flexDirection: "row",
     alignItems: "center",

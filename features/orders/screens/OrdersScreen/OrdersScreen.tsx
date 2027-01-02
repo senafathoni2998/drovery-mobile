@@ -1,8 +1,8 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import React, { useState, useEffect, useCallback } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { FadeIn, FadeInDown } from "react-native-reanimated";
-import { Animated, EmptyState, ScreenHeader } from "@/components/ui";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { FadeIn } from "react-native-reanimated";
+import { Animated, Button, EmptyState, LoadProblem, ScreenHeader } from "@/components/ui";
 import { commonStyles, colors } from "@/styles/common";
 import { failureReasonMessage, statusMeta } from "@/services/deliveryStatus";
 import { useDeliveries } from "../../hooks/useDeliveries";
@@ -16,6 +16,9 @@ import {
   type DeliveryStatus,
   type SortOption,
 } from "./OrdersScreen.types";
+
+/** How long to wait after the last letter before searching. */
+const TYPING_PAUSE_MS = 300;
 
 // ==================== MAIN COMPONENT ====================
 export function OrdersScreen() {
@@ -35,14 +38,26 @@ export function OrdersScreen() {
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [sortVisible, setSortVisible] = useState(false);
 
-  const { items, loading, refetch } = useDeliveries({
-    status: activeTab,
-    q: query || undefined,
-    sort: sortBy,
-  });
+  // Asks for what was typed, and not with every letter.
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(query.trim()), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
 
-  // Reload data when tab gets focus
-  useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
+  const { items, isKnown, loading, error, refetch, hasMore, loadMore, loadingMore, moreError } =
+    useDeliveries({ status: activeTab, q: search || undefined, sort: sortBy });
+
+  // It loads when the screen opens, and again each time it comes back into view.
+  const hasOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasOpened.current) void refetch();
+      hasOpened.current = true;
+      // Only when it comes into view: what is chosen here loads by itself.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
   const filteredItems: DeliveryItem[] = items.map((d) => {
     const meta = statusMeta(d.status);
@@ -89,34 +104,47 @@ export function OrdersScreen() {
       </Animated.View>
 
       {/* List. The tab bar owns the bottom inset. */}
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
+      <FlatList
+        testID="orders-list"
+        data={filteredItems}
+        keyExtractor={(item) => item.deliveryId}
+        renderItem={({ item }) => <DeliveryCard item={item} />}
+        contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-      >
-        <Animated.View
-          entering={FadeInDown.delay(200).duration(500).springify()}
-          style={styles.listContainer}
-        >
-          {loading ? (
+        keyboardShouldPersistTaps="handled"
+        onEndReached={moreError ? undefined : loadMore}
+        onEndReachedThreshold={0.4}
+        ListHeaderComponent={
+          error && isKnown ? (
+            <LoadProblem what="your deliveries" reason={error} isStale onRetry={refetch} />
+          ) : null
+        }
+        ListEmptyComponent={
+          loading ? (
             <ActivityIndicator
               size="large"
               color={colors.primary.DEFAULT}
               accessibilityLabel="Loading deliveries"
               style={styles.spinner}
             />
-          ) : filteredItems.length > 0 ? (
-            filteredItems.map((item) => (
-              <DeliveryCard key={item.id} item={item} />
-            ))
+          ) : error && !isKnown ? (
+            <LoadProblem what="your deliveries" reason={error} onRetry={refetch} />
           ) : (
             <EmptyState
               icon="cube-outline"
               title="No deliveries found"
               message="Try another status or a different search."
             />
-          )}
-        </Animated.View>
-      </ScrollView>
+          )
+        }
+        ListFooterComponent={
+          moreError ? (
+            <Button label="Load more" variant="secondary" size="md" icon="refresh" onPress={loadMore} />
+          ) : loadingMore || (hasMore && items.length > 0) ? (
+            <ActivityIndicator color={colors.primary.DEFAULT} accessibilityLabel="Loading more deliveries" />
+          ) : null
+        }
+      />
     </View>
   );
 }
@@ -129,13 +157,12 @@ const styles = StyleSheet.create({
   controls: {
     paddingHorizontal: 16,
   },
-  scrollContent: {
-    paddingBottom: 16,
-  },
-  listContainer: {
-    marginHorizontal: 16,
-    marginTop: 12,
+  list: {
+    flexGrow: 1,
     gap: 12,
+    paddingTop: 12,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
   },
   spinner: {
     marginTop: 40,
