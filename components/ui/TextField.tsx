@@ -10,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '@/i18n';
 import { colors, radius, textStyles } from '@/styles/common';
 import { Text, TextInput } from './Text';
 
@@ -117,7 +118,7 @@ export function PasswordField({ visible, onToggleVisible, ...rest }: PasswordFie
   const [ownVisible, setOwnVisible] = useState(false);
   const shown = visible ?? ownVisible;
   const toggle = onToggleVisible ?? (() => setOwnVisible((current) => !current));
-  const fieldName = (rest.label ?? rest.accessibilityLabel ?? 'Password').toLowerCase();
+  const fieldName = (rest.label ?? rest.accessibilityLabel ?? t('Password')).toLowerCase();
 
   return (
     <TextField
@@ -128,7 +129,7 @@ export function PasswordField({ visible, onToggleVisible, ...rest }: PasswordFie
       right={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${shown ? 'Hide' : 'Show'} ${fieldName}`}
+          accessibilityLabel={`${shown ? t('Hide') : t('Show')} ${fieldName}`}
           onPress={toggle}
           style={styles.eye}
         >

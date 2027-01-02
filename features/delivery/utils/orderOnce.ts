@@ -1,4 +1,5 @@
 import { uuid } from 'expo';
+import { t } from '@/i18n';
 import { isUnanswered } from '@/services/api/apiClient';
 import type { ApiCreatedDelivery } from '@/services/api/types';
 
@@ -40,8 +41,8 @@ export async function orderOnce(
 export function orderProblem(error: unknown): [title: string, message: string] {
   return isUnanswered(error)
     ? [
-        'No answer',
-        'We could not reach Drovery, so your order may have gone through or not. Try again: it will not be ordered twice.',
+        t('No answer'),
+        t('We could not reach Drovery, so your order may have gone through or not. Try again: it will not be ordered twice.'),
       ]
-    : ["Couldn't place the order", error instanceof Error ? error.message : 'Please try again.'];
+    : [t('Couldn\'t place the order'), error instanceof Error ? error.message : t('Please try again.')];
 }

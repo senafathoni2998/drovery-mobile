@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { statusMeta } from '@/services/deliveryStatus';
 import type { ApiDelivery } from '@/services/api/types';
 import { jakartaTime } from './jakartaTime';
@@ -44,17 +45,17 @@ export function expectedArrival(delivery: Timed): Date | null {
 export function deliveryTime(delivery: Timed): DeliveryTime | null {
   if (statusMeta(delivery.status).terminal) return null;
   if (delivery.status === 'AWAITING_HANDOFF') {
-    return { label: 'Drone', time: 'Arrived', text: 'Drone arrived' };
+    return { label: t('Drone'), time: t('Arrived'), text: t('Drone arrived') };
   }
 
   const arrival = expectedArrival(delivery);
   return arrival
-    ? phrase('Arrives by', 'Arrives', toWireDate(arrival), clock(arrival), toWireDate(new Date()))
+    ? phrase(t('Arrives by'), t('Arrives'), toWireDate(arrival), clock(arrival), toWireDate(new Date()))
     : phrase(
-        'Pickup',
-        'Pickup',
+        t('Pickup'),
+        t('Pickup'),
         pickupDay(delivery),
-        formatWireTime(delivery.pickupTime) || 'Pending',
+        formatWireTime(delivery.pickupTime) || t('Pending'),
         jakartaTime().date,
       );
 }

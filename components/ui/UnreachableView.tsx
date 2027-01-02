@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
 import { colors } from '@/styles/common';
 import { announce } from './announce';
 import { Button } from './Button';
 import { LaunchArt } from './LaunchView';
 import { Text } from './Text';
 
-const TITLE = "Couldn't reach Drovery";
-const MESSAGE = "You're still signed in. Check your internet connection. We'll keep trying.";
+const title = () => t("Couldn't reach Drovery");
+const message = () =>
+  t("You're still signed in. Check your internet connection. We'll keep trying.");
 
 const RETRY_EVERY_MS = 10_000;
 /** Without a signal a try fails at once. This long the button shows that it did try. */
@@ -53,7 +55,7 @@ export function UnreachableView({ onRetry, onLogout }: UnreachableViewProps) {
   useEffect(() => {
     if (busy || !readOut.current) return;
     readOut.current = false;
-    announce(`${TITLE}. ${MESSAGE}`);
+    announce(`${title()}. ${message()}`);
   }, [busy]);
 
   return (
@@ -61,13 +63,13 @@ export function UnreachableView({ onRetry, onLogout }: UnreachableViewProps) {
       <ScrollView contentContainerStyle={[styles.middle, { paddingTop: 24 + insets.top }]}>
         <LaunchArt />
         <Text accessibilityRole="header" style={styles.title}>
-          {TITLE}
+          {title()}
         </Text>
-        <Text style={styles.message}>{MESSAGE}</Text>
+        <Text style={styles.message}>{message()}</Text>
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: 16 + insets.bottom }]}>
         <Button
-          label="Try again"
+          label={t('Try again')}
           loading={busy === 'retry'}
           disabled={busy === 'logout'}
           onPress={() => {
@@ -76,7 +78,7 @@ export function UnreachableView({ onRetry, onLogout }: UnreachableViewProps) {
           }}
         />
         <Button
-          label="Log out"
+          label={t('Log out')}
           variant="text"
           size="md"
           loading={busy === 'logout'}

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
@@ -71,24 +72,24 @@ export function AddressesScreen() {
     try {
       await setDefault(id);
     } catch (reason) {
-      Alert.alert("Couldn't change the default", reasonOf(reason));
+      Alert.alert(t("Couldn't change the default"), reasonOf(reason));
     }
   };
 
   const handleDelete = (id: string) => {
     Alert.alert(
-      "Remove Address",
-      "Are you sure you want to remove this address?",
+      t("Remove Address"),
+      t("Are you sure you want to remove this address?"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("Cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("Remove"),
           style: "destructive",
           onPress: async () => {
             try {
               await remove(id);
             } catch (reason) {
-              Alert.alert("Couldn't remove the address", reasonOf(reason));
+              Alert.alert(t("Couldn't remove the address"), reasonOf(reason));
             }
           },
         },
@@ -116,7 +117,7 @@ export function AddressesScreen() {
       }
       closeModal();
     } catch (reason) {
-      Alert.alert("Couldn't save the address", reasonOf(reason));
+      Alert.alert(t("Couldn't save the address"), reasonOf(reason));
     } finally {
       setSaving(false);
     }
@@ -126,7 +127,7 @@ export function AddressesScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Saved addresses" />
+      <ScreenHeader title={t("Saved addresses")} />
 
       <ScrollView
         testID="addresses-scroll"
@@ -138,13 +139,13 @@ export function AddressesScreen() {
             <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
           </View>
         ) : error ? (
-          <LoadProblem what="your addresses" reason={error} onRetry={refetch} />
+          <LoadProblem what={t("your addresses")} reason={error} onRetry={refetch} />
         ) : data.length === 0 ? (
           <Animated.View entering={FadeInDown.duration(400)}>
             <EmptyState
               icon={({ color, size }) => <MaterialIcons name="location-on" color={color} size={size} />}
-              title="No saved addresses"
-              message="Save your frequent addresses for faster deliveries."
+              title={t("No saved addresses")}
+              message={t("Save your frequent addresses for faster deliveries.")}
             />
           </Animated.View>
         ) : (
@@ -164,7 +165,7 @@ export function AddressesScreen() {
       {/* ── Add address button ── */}
       {showBar && (
         <BottomBar>
-          <Button label="Add address" icon="add" onPress={openAdd} style={s.barButton} />
+          <Button label={t("Add address")} icon="add" onPress={openAdd} style={s.barButton} />
         </BottomBar>
       )}
 
@@ -172,12 +173,12 @@ export function AddressesScreen() {
       <Sheet
         visible={showModal}
         onClose={closeModal}
-        title={editing ? "Edit address" : "Add new address"}
+        title={editing ? t("Edit address") : t("Add new address")}
       >
         <View style={s.sheetFields}>
           <TextField
-            label="Label"
-            placeholder="For example Home or Office"
+            label={t("Label")}
+            placeholder={t("For example Home or Office")}
             value={label}
             onChangeText={(v) => {
               setLabel(v);
@@ -186,8 +187,8 @@ export function AddressesScreen() {
             maxLength={50}
           />
           <TextField
-            label="Address"
-            placeholder="Street, city, postal code"
+            label={t("Address")}
+            placeholder={t("Street, city, postal code")}
             value={address}
             onChangeText={(v) => {
               setAddress(v);
@@ -199,19 +200,19 @@ export function AddressesScreen() {
         </View>
 
         {formError && (
-          <InlineError style={s.formError} message="Enter both a label and an address." />
+          <InlineError style={s.formError} message={t("Enter both a label and an address.")} />
         )}
 
         <View style={s.modalActions}>
           <Button
-            label="Cancel"
+            label={t("Cancel")}
             variant="secondary"
             onPress={closeModal}
             disabled={saving}
             style={s.actionButton}
           />
           <Button
-            label={editing ? "Save changes" : "Add address"}
+            label={editing ? t("Save changes") : t("Add address")}
             onPress={handleSave}
             loading={saving}
             style={s.actionButton}
@@ -248,7 +249,7 @@ function AddressCard({
             <Text style={s.cardLabel} numberOfLines={1}>
               {item.label}
             </Text>
-            {item.isDefault && <Chip label="Default" tone="success" />}
+            {item.isDefault && <Chip label={t("Default")} tone="success" />}
           </View>
           <Text style={s.cardAddress} numberOfLines={2}>
             {item.address}
@@ -261,7 +262,7 @@ function AddressCard({
           variant="text"
           size="sm"
           flush
-          label="Edit"
+          label={t("Edit")}
           icon="create-outline"
           color={colors.text.primary}
           onPress={onEdit}
@@ -272,7 +273,7 @@ function AddressCard({
             variant="text"
             size="sm"
             flush
-            label="Set as default"
+            label={t("Set as default")}
             onPress={onSetDefault}
             style={s.cardActionButton}
           />
@@ -282,7 +283,7 @@ function AddressCard({
           size="sm"
           flush
           danger
-          label="Remove"
+          label={t("Remove")}
           icon="trash-outline"
           onPress={onDelete}
           style={[s.cardActionButton, s.removeButton]}

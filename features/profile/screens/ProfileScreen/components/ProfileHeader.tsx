@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, radius } from "@/styles/common";
 
 interface HeaderProps {
@@ -46,7 +47,7 @@ export function ProfileHeader({ userName, userEmail, onEdit }: HeaderProps) {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Edit profile"
+        accessibilityLabel={t("Edit profile")}
         style={styles.editButton}
         onPress={onEdit}
       >

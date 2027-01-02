@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, commonStyles, radius, selectionColors } from "@/styles/common";
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
@@ -11,6 +12,7 @@ import {
 import { Button, Sheet, Text } from "@/components/ui";
 
 import {
+  countsTo24,
   parseWireTime,
   toWireTime,
 } from "@/features/delivery/utils/pickupDateTime";
@@ -22,12 +24,16 @@ const PAD = 2; // items above/below the center
 const HOURS = Array.from({ length: 12 }, (_, i) =>
   String(i + 1).padStart(2, "0"),
 ); // "01".."12"
+const HOURS_24 = Array.from({ length: 24 }, (_, i) =>
+  String(i).padStart(2, "0"),
+); // "00".."23"
 const MINUTES = Array.from({ length: 12 }, (_, i) =>
   String(i * 5).padStart(2, "0"),
 ); // "00","05".."55"
 const PICKER_H = ITEM_H * VISIBLE;
 
-// The WHEEL stays 12-hour + AM/PM — that is the friendlier way to pick a time.
+// The WHEEL stays 12-hour + AM/PM in English — that is the friendlier way to pick a time
+// there. In Indonesian it has 24 hours, like every clock.
 // Only the value crossing this component's boundary is 24-hour "HH:MM", because
 // that is the only shape the backend's HH_MM regex accepts.
 function parse(value?: string): { h: number; m: number; am: boolean } {
@@ -38,7 +44,7 @@ function parse(value?: string): { h: number; m: number; am: boolean } {
   return {
     // HOURS is ["01".."12"], so index = h12 - 1. Mapping 12 to index 0 would land
     // the wheel on "01" — reopening the picker at noon or midnight showed 1 o'clock.
-    h: h12 - 1,
+    h: countsTo24() ? hours : h12 - 1,
     // Clamp rather than wrap: minute 58 rounds to 12, and `% 12` turned that into
     // index 0 ("00") instead of the nearest real slot, "55".
     m: Math.min(Math.round(minutes / 5), MINUTES.length - 1),
@@ -73,17 +79,17 @@ export function CustomTimePicker({
   }, [hIdx, mIdx]);
   useEffect(() => {
     if (!visible) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       hRef.current?.scrollTo({ y: chosen.current.h * ITEM_H, animated: false });
       mRef.current?.scrollTo({ y: chosen.current.m * ITEM_H, animated: false });
     }, 80);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [visible]);
 
   const handleConfirm = () => {
     // 12-hour wheel -> 24-hour wire value.
-    const h12 = Number(HOURS[hIdx]);
-    const hours24 = isAm ? (h12 === 12 ? 0 : h12) : h12 === 12 ? 12 : h12 + 12;
+    const h12 = (hIdx + 1) % 12;
+    const hours24 = countsTo24() ? hIdx : isAm ? h12 : h12 + 12;
     onConfirm(toWireTime(hours24, Number(MINUTES[mIdx])));
   };
 
@@ -92,7 +98,7 @@ export function CustomTimePicker({
       {/* Header */}
       <View style={ts.headerBar}>
         <Button
-          label="Cancel"
+          label={t("Cancel")}
           variant="text"
           size="sm"
           flush
@@ -100,9 +106,9 @@ export function CustomTimePicker({
           onPress={onCancel}
         />
         <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-          Select time
+          {t("Select time")}
         </Text>
-        <Button label="Done" variant="text" size="sm" flush onPress={handleConfirm} />
+        <Button label={t("Done")} variant="text" size="sm" flush onPress={handleConfirm} />
       </View>
 
       {/* Pickers row */}
@@ -112,15 +118,15 @@ export function CustomTimePicker({
           <View style={ts.band} pointerEvents="none" />
           <Roller
             ref={hRef}
-            label="Hour"
-            items={HOURS}
+            label={t("Hour")}
+            items={countsTo24() ? HOURS_24 : HOURS}
             index={hIdx}
             onChange={setHIdx}
           />
           <Text style={ts.colon}>:</Text>
           <Roller
             ref={mRef}
-            label="Minute"
+            label={t("Minute")}
             items={MINUTES}
             index={mIdx}
             onChange={setMIdx}
@@ -128,6 +134,7 @@ export function CustomTimePicker({
         </View>
 
         {/* AM / PM toggle */}
+        {countsTo24() ? null : (
         <View style={ts.ampm}>
           {(["AM", "PM"] as const).map((p) => {
             const active = isAm === (p === "AM");
@@ -149,6 +156,7 @@ export function CustomTimePicker({
             );
           })}
         </View>
+        )}
       </View>
     </Sheet>
   );

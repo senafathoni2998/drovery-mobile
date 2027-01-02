@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import Svg, { Circle } from "react-native-svg";
 import { Button, DottedLine, DroneGroup, DroneIcon, StatusChip, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, palette, radius, textStyles } from "@/styles/common";
 import type { Delivery } from "../HomeScreen.types";
 
@@ -33,7 +34,7 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
   return (
     <View style={styles.panel}>
       <Text accessibilityRole="header" style={styles.hidden}>
-        Current delivery
+        {t("Current delivery")}
       </Text>
 
       <View style={styles.topRow}>
@@ -63,7 +64,7 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
 
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel="Delivery progress"
+        accessibilityLabel={t("Delivery progress")}
         accessibilityValue={{ min: 0, max: 100, now: delivery.progress }}
         style={styles.progress}
       >
@@ -78,12 +79,12 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
 
       <View style={styles.facts}>
         <View style={styles.factRow}>
-          <Text style={styles.factLabel}>Package</Text>
+          <Text style={styles.factLabel}>{t("Package")}</Text>
           <Text style={styles.factValue}>{delivery.title}</Text>
         </View>
         {delivery.receiver ? (
           <View style={styles.factRow}>
-            <Text style={styles.factLabel}>Receiver</Text>
+            <Text style={styles.factLabel}>{t("Receiver")}</Text>
             <Text style={styles.factValue}>{delivery.receiver}</Text>
           </View>
         ) : null}
@@ -97,7 +98,7 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
               <DottedLine testID="route-connector" style={styles.connector} />
             </View>
             <View style={[styles.stopText, styles.stopTextFrom]}>
-              <Text style={styles.small}>From</Text>
+              <Text style={styles.small}>{t("From")}</Text>
               <Text style={styles.address}>{delivery.fromAddress}</Text>
             </View>
           </View>
@@ -106,7 +107,7 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
               <Ionicons name="location-outline" size={22} color={palette.orange} />
             </View>
             <View style={styles.stopText}>
-              <Text style={styles.small}>To</Text>
+              <Text style={styles.small}>{t("To")}</Text>
               <Text style={styles.address}>{delivery.toAddress}</Text>
             </View>
           </View>
@@ -115,10 +116,10 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
 
       <View style={styles.actions}>
         {isWaitingForCode ? (
-          <Button label="Enter code" size="md" style={styles.action} onPress={openDetail} />
+          <Button label={t("Enter code")} size="md" style={styles.action} onPress={openDetail} />
         ) : null}
         <Button
-          label="Track on map"
+          label={t("Track on map")}
           size="md"
           variant={isWaitingForCode ? "secondary" : "primary"}
           style={styles.action}
@@ -128,7 +129,7 @@ export function CurrentDelivery({ delivery }: CurrentDeliveryProps) {
         />
         {isWaitingForCode ? null : (
           <Button
-            label="View details"
+            label={t("View details")}
             size="md"
             variant="secondary"
             style={styles.action}

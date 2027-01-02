@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FadeInDown } from 'react-native-reanimated';
 import { Animated, Button, IconBubble, Notice, Text, TextField } from '@/components/ui';
+import { t } from '@/i18n';
 import { colors, radius, textStyles } from '@/styles/common';
 import { usePromoValidate } from '@/features/promo/hooks/usePromoValidate';
 import type { PromoPreview } from '@/features/promo/services/promoApi';
@@ -49,11 +50,11 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
         <IconBubble icon="pricetag-outline" tone="white" size={40} />
         <View style={s.appliedBody}>
           <Text style={s.appliedCode}>{applied.code}</Text>
-          <Text style={s.appliedSavings}>You save {formatCurrency(applied.discountAmount ?? 0)}</Text>
+          <Text style={s.appliedSavings}>{t("You save {amount}", { amount: formatCurrency(applied.discountAmount ?? 0) })}</Text>
         </View>
         <View style={s.appliedRight}>
           <Text style={s.appliedTotal}>{formatCurrency(applied.finalTotal ?? orderTotal)}</Text>
-          <Button label="Remove" variant="text" size="sm" danger flush onPress={handleClear} />
+          <Button label={t('Remove')} variant="text" size="sm" danger flush onPress={handleClear} />
         </View>
       </Animated.View>
     );
@@ -66,8 +67,8 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
     <View style={s.wrapper}>
       <View style={s.inputRow}>
         <TextField
-          accessibilityLabel="Promo code"
-          placeholder="Promo code"
+          accessibilityLabel={t('Promo code')}
+          placeholder={t('Promo code')}
           value={code}
           onChangeText={setCode}
           autoCapitalize="characters"
@@ -79,7 +80,7 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
           boxStyle={hasProblem ? s.fieldBoxError : undefined}
         />
         <Button
-          label="Apply"
+          label={t('Apply')}
           variant="secondary"
           style={s.applyButton}
           loading={validating}
@@ -91,7 +92,7 @@ export function PromoCodeInput({ orderTotal, onApplied, onCleared }: PromoCodeIn
       {hasProblem && (
         <Animated.View entering={FadeInDown.duration(250)}>
           <Notice tone="error" icon="alert-circle">
-            {rejected?.message ?? error ?? 'This code cannot be applied'}
+            {rejected?.message ?? error ?? t('This code cannot be applied')}
           </Notice>
         </Animated.View>
       )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import { Card, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, textStyles } from "@/styles/common";
 import type { ApiDelivery } from "@/services/api/types";
 import { getHandoffCode } from "../services/handoffCodeStore";
@@ -28,12 +29,12 @@ export function ReceiverCard({ delivery }: { delivery: ApiDelivery }) {
   return (
     <Card>
       <Text accessibilityRole="header" style={textStyles.h2}>
-        {`For ${receiver}`}
+        {t("For {receiver}", { receiver })}
       </Text>
       <Text style={styles.body}>
         {shareUrl
-          ? "With the link they can follow this delivery, without an account."
-          : "They need the code when the drone arrives."}
+          ? t("With the link they can follow this delivery, without an account.")
+          : t("They need the code when the drone arrives.")}
       </Text>
       <ShareWithReceiver
         receiver={receiver}

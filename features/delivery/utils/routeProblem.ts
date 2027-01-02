@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { PriceEstimate } from '@/services/api/types';
 
 /** Why the server would refuse to fly a route. */
@@ -17,7 +18,7 @@ export function routeProblem(quote: PriceEstimate): RouteProblem | null {
   const check = quote.serviceability;
   if (!check || check.serviceable) return null;
   return {
-    reason: check.reasons[0] ?? "We can't fly this route right now.",
+    reason: check.reasons[0] ?? t('We can\'t fly this route right now.'),
     temporary: check.weatherHold,
   };
 }

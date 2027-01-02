@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { selectionColors, textStyles } from "@/styles/common";
 import { styles } from "../CreateDeliveryScreen.styles";
 import { MAX_WEIGHT_KG } from "../validators";
@@ -33,8 +34,8 @@ export function PackageSizeSelector({
   const max = MAX_WEIGHT_KG[selected];
 
   return (
-    <View style={styles.inputGroup} accessibilityRole="radiogroup" accessibilityLabel="Package size">
-      <Text style={styles.label}>Package size</Text>
+    <View style={styles.inputGroup} accessibilityRole="radiogroup" accessibilityLabel={t("Package size")}>
+      <Text style={styles.label}>{t("Package size")}</Text>
       <View style={styles.tileGrid}>
         {sizes.map((size) => {
           const isSelected = selected === size;
@@ -43,7 +44,7 @@ export function PackageSizeSelector({
             <Pressable
               key={size}
               accessibilityRole="radio"
-              accessibilityLabel={size}
+              accessibilityLabel={t(size)}
               accessibilityState={{ checked: isSelected }}
               onPress={() => onSelect(size)}
               style={[
@@ -55,13 +56,13 @@ export function PackageSizeSelector({
               <View style={styles.sizeIconBox}>
                 <Ionicons name="cube-outline" size={ICON_SIZE[size] ?? 22} color={paint.color} />
               </View>
-              <Text style={[styles.sizeLabel, { color: paint.color }]}>{size}</Text>
+              <Text style={[styles.sizeLabel, { color: paint.color }]}>{t(size)}</Text>
             </Pressable>
           );
         })}
       </View>
       {dims && max !== undefined ? (
-        <Text style={textStyles.small}>{`Fits ${dims} and carries up to ${max} kg.`}</Text>
+        <Text style={textStyles.small}>{t("Fits {size} and carries up to {max} kg.", { size: dims, max })}</Text>
       ) : null}
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>

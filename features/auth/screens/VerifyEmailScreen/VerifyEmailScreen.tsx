@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AuthHero, ScreenScroll, Button, Notice, Text, TextField } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
 import { verificationApi } from "@/features/auth/services/verificationApi";
@@ -22,7 +23,7 @@ export function VerifyEmailScreen() {
 
   const verify = async (value: string) => {
     if (!value.trim()) {
-      setError("Verification code is required");
+      setError(t("Verification code is required"));
       return;
     }
     setStatus("verifying");
@@ -37,7 +38,7 @@ export function VerifyEmailScreen() {
       setError(
         err instanceof Error
           ? err.message
-          : "Invalid or expired code. Request a new one.",
+          : t("Invalid or expired code. Request a new one."),
       );
     }
   };
@@ -58,7 +59,7 @@ export function VerifyEmailScreen() {
       await verificationApi.resendVerification();
       setResent(true);
     } catch {
-      setError("Couldn't resend right now. Try again later.");
+      setError(t("Couldn't resend right now. Try again later."));
     } finally {
       setResending(false);
     }
@@ -72,27 +73,27 @@ export function VerifyEmailScreen() {
         payload="mail"
         badge={verified}
         onBack={() => router.replace(isAuthenticated ? "/(tabs)" : "/login")}
-        backLabel={isAuthenticated ? "Back to home" : "Back to login"}
+        backLabel={isAuthenticated ? t("Back to home") : t("Back to login")}
       />
 
       <View style={authStyles.body}>
         <Text accessibilityRole="header" style={authStyles.heading}>
-          {verified ? "Email verified" : "Verify your email"}
+          {verified ? t("Email verified") : t("Verify your email")}
         </Text>
         <Text style={authStyles.subline}>
           {verified
-            ? "Thanks! Your email is now confirmed."
-            : "Enter the code from your email, or tap the link we sent."}
+            ? t("Thanks! Your email is now confirmed.")
+            : t("Enter the code from your email, or tap the link we sent.")}
         </Text>
 
         {status === "verifying" ? (
           <View style={styles.center}>
             <ActivityIndicator color={colors.primary.DEFAULT} />
-            <Text style={styles.metaText}>Verifying…</Text>
+            <Text style={styles.metaText}>{t("Verifying…")}</Text>
           </View>
         ) : verified ? (
           <Button
-            label="Continue"
+            label={t("Continue")}
             onPress={() => router.replace("/(tabs)")}
             style={styles.continue}
           />
@@ -100,8 +101,8 @@ export function VerifyEmailScreen() {
           <>
             <View style={styles.field}>
               <TextField
-                label="Verification code"
-                placeholder="Paste the code from your email"
+                label={t("Verification code")}
+                placeholder={t("Paste the code from your email")}
                 value={token}
                 error={error}
                 onChangeText={(v) => {
@@ -114,17 +115,17 @@ export function VerifyEmailScreen() {
             </View>
 
             {resent && !error ? (
-              <Notice style={styles.resent}>{"We've sent a new verification email."}</Notice>
+              <Notice style={styles.resent}>{t("We've sent a new verification email.")}</Notice>
             ) : null}
 
-            <Button label="Verify email" onPress={() => verify(token)} style={authStyles.action} />
+            <Button label={t("Verify email")} onPress={() => verify(token)} style={authStyles.action} />
 
             {isAuthenticated && (
               <Button
                 variant="text"
                 size="sm"
-                label={resending ? "Sending…" : "Resend verification email"}
-                accessibilityLabel="Resend verification email"
+                label={resending ? t("Sending…") : t("Resend verification email")}
+                accessibilityLabel={t("Resend verification email")}
                 onPress={handleResend}
                 disabled={resending}
                 style={authStyles.textAction}

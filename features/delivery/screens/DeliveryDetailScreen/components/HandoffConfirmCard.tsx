@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Card, Notice, Text, TextField } from "@/components/ui";
+import { t } from "@/i18n";
 import { palette, textStyles } from "@/styles/common";
 import { ApiError } from "@/services/api/apiClient";
 import { deliveryApi } from "../../../services/deliveryApi";
@@ -49,14 +50,14 @@ export function HandoffConfirmCard({
     try {
       await deliveryApi.confirmHandoff(deliveryId, code);
       void clearHandoffCode(deliveryId); // code is spent
-      Alert.alert("Delivery confirmed", "Your package has been handed off.");
+      Alert.alert(t("Delivery confirmed"), t("Your package has been handed off."));
       await onConfirmed(); // busy until then, so that it is not confirmed twice
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       if (status === 401) {
         // Wrong code, still under the attempt cap.
         setCode("");
-        setError("That code isn't right. Check it with your recipient and try again.");
+        setError(t("That code isn't right. Check it with your recipient and try again."));
         // Refused although it is the one on this phone: it was replaced on another one.
         if (err instanceof ApiError && err.code === "HANDOFF_INVALID_CODE" && code === (await readMine())) {
           void clearHandoffCode(deliveryId);
@@ -66,25 +67,25 @@ export function HandoffConfirmCard({
         // Locked: the backend has already failed the delivery. Resync the UI.
         void clearHandoffCode(deliveryId);
         Alert.alert(
-          "Handoff locked",
-          "Too many incorrect codes — this delivery has been marked as failed. Please contact support.",
+          t("Handoff locked"),
+          t("Too many incorrect codes — this delivery has been marked as failed. Please contact support."),
         );
         await onConfirmed();
       } else if (status === 409 || status === 404) {
         // Raced (already completed / no longer awaiting / gone) — resync.
         Alert.alert(
-          "Couldn't confirm",
+          t("Couldn't confirm"),
           err instanceof ApiError
             ? err.message
-            : "This delivery is no longer awaiting handoff.",
+            : t("This delivery is no longer awaiting handoff."),
         );
         await onConfirmed();
       } else {
         // Network / 5xx — keep the entered code so the user can retry.
         setError(
           status === 0
-            ? "Network problem — check your connection and try again."
-            : "Something went wrong. Please try again.",
+            ? t("Network problem — check your connection and try again.")
+            : t("Something went wrong. Please try again."),
         );
       }
     } finally {
@@ -100,7 +101,7 @@ export function HandoffConfirmCard({
     try {
       setMine(await deliveryApi.newHandoffCode(deliveryId));
     } catch (err) {
-      setRenewError(err instanceof Error ? err.message : "Please try again.");
+      setRenewError(err instanceof Error ? err.message : t("Please try again."));
       // Settled in the meantime: show how.
       if (err instanceof ApiError && err.status === 409) await onConfirmed();
     } finally {
@@ -111,11 +112,12 @@ export function HandoffConfirmCard({
   return (
     <Card>
       <Text accessibilityRole="header" style={styles.title}>
-        Confirm handoff
+        {t("Confirm handoff")}
       </Text>
       <Text style={styles.helper}>
-        Enter the 6-digit code to release your package. The drone is waiting at{" "}
-        {toAddress}.
+        {t("Enter the 6-digit code to release your package. The drone is waiting at {address}.", {
+          address: toAddress,
+        })}
       </Text>
 
       <TextField
@@ -130,19 +132,19 @@ export function HandoffConfirmCard({
         placeholder="••••••"
         editable={!submitting}
         error={error}
-        accessibilityLabel="6-digit handoff code"
-        accessibilityHint="Enter the code shared with your recipient to release the package"
+        accessibilityLabel={t("6-digit handoff code")}
+        accessibilityHint={t("Enter the code shared with your recipient to release the package")}
       />
 
       <View style={styles.caution}>
         <Ionicons name="information-circle-outline" size={18} color={palette.inkMuted} />
         <Text style={styles.cautionText}>
-          After several incorrect tries this delivery is locked and marked failed.
+          {t("After several incorrect tries this delivery is locked and marked failed.")}
         </Text>
       </View>
 
       <Button
-        label="Confirm handoff"
+        label={t("Confirm handoff")}
         onPress={() => void handleConfirm()}
         disabled={code.length !== 6}
         loading={submitting}
@@ -150,7 +152,7 @@ export function HandoffConfirmCard({
       />
 
       <Button
-        label="Forgot the code? Show mine"
+        label={t("Forgot the code? Show mine")}
         variant="text"
         size="sm"
         onPress={handleReveal}
@@ -160,14 +162,13 @@ export function HandoffConfirmCard({
       {mine === null ? (
         <View style={styles.missing}>
           <Text style={styles.missingText}>
-            The code is not on this phone. You can get a new one here. The code from before will
-            stop working.
+            {t("The code is not on this phone. You can get a new one here. The code from before will stop working.")}
           </Text>
           {renewError ? (
-            <Notice tone="error">{`Couldn't get a new code. ${renewError}`}</Notice>
+            <Notice tone="error">{t("Couldn't get a new code. {reason}", { reason: renewError })}</Notice>
           ) : null}
           <Button
-            label="Get a new code"
+            label={t("Get a new code")}
             variant="secondary"
             size="sm"
             onPress={() => void handleNewCode()}

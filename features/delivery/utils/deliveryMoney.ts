@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { ApiDelivery } from '@/services/api/types';
 import { statusMeta } from '@/services/deliveryStatus';
 import { formatCurrency } from '@/utils/currency';
@@ -30,24 +31,24 @@ export function deliveryMoney(delivery: ApiDelivery): DeliveryMoney {
   const gaveNothing = !isCharged && credits === 0;
 
   let chip: Pick<DeliveryMoney, 'label' | 'tone'>;
-  if (isRefunded) chip = { label: 'Refunded', tone: 'neutral' };
-  else if (isCharged) chip = { label: 'Paid', tone: 'success' };
+  if (isRefunded) chip = { label: t('Refunded'), tone: 'neutral' };
+  else if (isCharged) chip = { label: t('Paid'), tone: 'success' };
   // Nothing was left to pay, so there is no payment to wait for.
-  else if (price === 0) chip = { label: credits > 0 ? 'Paid' : 'Free', tone: 'success' };
-  else if (isOffTrack) chip = { label: 'Not charged', tone: 'neutral' };
-  else if (payment?.status === 'FAILED') chip = { label: 'Failed', tone: 'danger' };
-  else if (payment?.status === 'PROCESSING') chip = { label: 'Processing', tone: 'warning' };
-  else chip = { label: 'Pending', tone: 'warning' };
+  else if (price === 0) chip = { label: credits > 0 ? t('Paid') : t('Free'), tone: 'success' };
+  else if (isOffTrack) chip = { label: t('Not charged'), tone: 'neutral' };
+  else if (payment?.status === 'FAILED') chip = { label: t('Failed'), tone: 'danger' };
+  else if (payment?.status === 'PROCESSING') chip = { label: t('Processing'), tone: 'warning' };
+  else chip = { label: t('Pending'), tone: 'warning' };
 
   let note: string | null = null;
   if (isOffTrack) {
-    if (returned > 0) note = `${formatCurrency(returned)} is back in your Drovery wallet.`;
-    else if (isRefunded) note = 'Your refund is in your Drovery wallet.';
-    else if (gaveNothing) note = 'You were not charged.';
+    if (returned > 0) note = t('{amount} is back in your Drovery wallet.', { amount: formatCurrency(returned) });
+    else if (isRefunded) note = t('Your refund is in your Drovery wallet.');
+    else if (gaveNothing) note = t('You were not charged.');
     // The one failure that the server does not return the price for.
     else if (meta.kind !== 'canceled' && delivery.failureReason === 'RECIPIENT_UNAVAILABLE') {
-      note = 'The price was not returned. Contact support if you need a refund.';
-    } else note = 'Your payment has not been returned yet. Please contact support.';
+      note = t('The price was not returned. Contact support if you need a refund.');
+    } else note = t('Your payment has not been returned yet. Please contact support.');
   }
 
   return { ...chip, price, credits, returned, note };

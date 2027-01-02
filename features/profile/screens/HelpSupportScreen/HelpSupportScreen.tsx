@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -11,12 +12,12 @@ import { useFAQ } from "@/features/profile/hooks/useFAQ";
 // ── Fallback FAQ data (used while loading from API) ──────────────────────────
 
 const FALLBACK_FAQS = [
-  { question: "How do I track my delivery?", answer: "Go to the Delivery tab and tap on your active order." },
-  { question: "How is the delivery price calculated?", answer: "Pricing is based on package size, weight, type, and a base service fee." },
-  { question: "Can I cancel an order?", answer: "You can cancel before a drone is assigned." },
-  { question: "What package sizes are available?", answer: "Small (0.5 kg), Medium (1.5 kg), Large (3 kg), XL (5 kg)." },
-  { question: "How do I change my default address?", answer: "Go to Profile → Edit Profile and update the Default Address field." },
-  { question: "Is my payment information secure?", answer: "Yes. All card data is encrypted via Stripe." },
+  { get question() { return t("How do I track my delivery?"); }, get answer() { return t("Go to the Delivery tab and tap on your active order."); } },
+  { get question() { return t("How is the delivery price calculated?"); }, get answer() { return t("Pricing is based on package size, weight, type, and a base service fee."); } },
+  { get question() { return t("Can I cancel an order?"); }, get answer() { return t("You can cancel before a drone is assigned."); } },
+  { get question() { return t("What package sizes are available?"); }, get answer() { return t("Small (0.5 kg), Medium (1.5 kg), Large (3 kg), XL (5 kg)."); } },
+  { get question() { return t("How do I change my default address?"); }, get answer() { return t("Go to Profile → Edit Profile and update the Default Address field."); } },
+  { get question() { return t("Is my payment information secure?"); }, get answer() { return t("Yes. All card data is encrypted via Stripe."); } },
 ];
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -37,27 +38,27 @@ export function HelpSupportScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Help and support" onBack={() => router.back()} />
+      <ScreenHeader title={t("Help and support")} onBack={() => router.back()} />
 
       <ScreenScroll testID="help-support-scroll" keyboardShouldPersistTaps="handled">
-        <Text style={s.greeting}>How can we help you?</Text>
+        <Text style={s.greeting}>{t("How can we help you?")}</Text>
 
         {/* ── Contact channels ── */}
         <Animated.View entering={FadeInDown.delay(80).duration(400)}>
           <Card style={s.card}>
             <Text accessibilityRole="header" style={s.sectionTitle}>
-              Contact us
+              {t("Contact us")}
             </Text>
             <MenuRow
               first
               icon="chatbubble-outline"
-              title="Message us"
-              subtitle="The answer comes here in the app"
+              title={t("Message us")}
+              subtitle={t("The answer comes here in the app")}
               onPress={() => router.push("/support-ticket")}
             />
             <MenuRow
               icon="mail-outline"
-              title="Email us"
+              title={t("Email us")}
               subtitle={ENV.SUPPORT_EMAIL}
               onPress={() => void Linking.openURL(`mailto:${ENV.SUPPORT_EMAIL}`)}
             />
@@ -78,12 +79,12 @@ export function HelpSupportScreen() {
         <Animated.View entering={FadeInDown.delay(160).duration(400)}>
           <Card style={s.card}>
             <Text accessibilityRole="header" style={s.sectionTitle}>
-              Frequently asked questions
+              {t("Frequently asked questions")}
             </Text>
 
             <TextField
-              accessibilityLabel="Search questions"
-              placeholder="Search questions..."
+              accessibilityLabel={t("Search questions")}
+              placeholder={t("Search questions...")}
               value={search}
               onChangeText={setSearch}
               containerStyle={s.search}
@@ -93,7 +94,7 @@ export function HelpSupportScreen() {
                 search ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Clear search"
+                    accessibilityLabel={t("Clear search")}
                     onPress={() => setSearch("")}
                     style={s.clear}
                   >
@@ -105,7 +106,7 @@ export function HelpSupportScreen() {
 
             {filtered.length === 0 ? (
               <Text accessibilityRole="alert" style={s.noResults}>
-                {`No results found for "${search}"`}
+                {t("No results found for \"{search}\"", { search })}
               </Text>
             ) : (
               filtered.map((faq, i) => {

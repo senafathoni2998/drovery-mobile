@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Animated, IconBubble, StatusChip, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, palette, radius } from "@/styles/common";
 import type { Delivery } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";
@@ -58,8 +59,8 @@ export function ActiveDeliveries({ deliveries }: ActiveDeliveriesProps) {
   return (
     <Animated.View entering={FadeInDown.delay(200).duration(500).springify()}>
       <SectionHeader
-        title="Active deliveries"
-        action={{ label: "View all", onPress: () => router.push("/orders?tab=current") }}
+        title={t("Active deliveries")}
+        action={{ label: t("View all"), onPress: () => router.push("/orders?tab=current") }}
       />
       <View style={styles.list}>
         {deliveries.map((delivery) => (

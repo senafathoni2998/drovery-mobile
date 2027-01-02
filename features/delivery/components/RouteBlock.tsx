@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DottedLine, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { palette, textStyles } from "@/styles/common";
 
 interface RouteBlockProps {
@@ -26,7 +27,7 @@ export function RouteBlock({ from, to, style, numberOfLines }: RouteBlockProps) 
           <DottedLine testID="route-connector" style={styles.dots} />
         </View>
         <View style={[styles.body, styles.bodyFirst]}>
-          <Text style={styles.label}>From</Text>
+          <Text style={styles.label}>{t("From")}</Text>
           <Text style={styles.value} numberOfLines={numberOfLines}>
             {from}
           </Text>
@@ -37,7 +38,7 @@ export function RouteBlock({ from, to, style, numberOfLines }: RouteBlockProps) 
           <Ionicons name="location-outline" size={22} color={palette.orange} />
         </View>
         <View style={styles.body}>
-          <Text style={styles.label}>To</Text>
+          <Text style={styles.label}>{t("To")}</Text>
           <Text style={styles.value} numberOfLines={numberOfLines}>
             {to}
           </Text>

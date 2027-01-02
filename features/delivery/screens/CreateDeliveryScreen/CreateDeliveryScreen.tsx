@@ -31,6 +31,7 @@ import {
   PickupChoice,
   SwapButton,
 } from "./components";
+import { t } from "@/i18n";
 
 /** The sections of the form, top to bottom, with the fields in each of them. */
 const SECTIONS = {
@@ -118,7 +119,7 @@ export function CreateDeliveryScreen() {
 
   return (
     <KeyboardSpace style={styles.screen}>
-      <FormHeader title="New delivery" onBack={() => router.back()} />
+      <FormHeader title={t("New delivery")} onBack={() => router.back()} />
 
       <ScrollView
         ref={scrollViewRef}
@@ -129,18 +130,18 @@ export function CreateDeliveryScreen() {
       >
         {/* Route */}
         <View onLayout={measure("location")}>
-          <FormSection title="Route" action={<SwapButton onPress={handleSwap} />}>
+          <FormSection title={t("Route")} action={<SwapButton onPress={handleSwap} />}>
             <View>
               <Controller
                 control={control}
                 name="from"
-                rules={{ required: "Pickup location is required" }}
+                rules={{ required: t("Pickup location is required") }}
                 render={({ field: { onChange, value } }) => (
                   <LocationPickerField
                     kind="pickup"
-                    label="Pickup"
-                    modalTitle="Pickup location"
-                    placeholder="Select pickup location"
+                    label={t("Pickup")}
+                    modalTitle={t("Pickup location")}
+                    placeholder={t("Select pickup location")}
                     value={value}
                     error={errors.from?.message}
                     onChange={onChange}
@@ -153,16 +154,16 @@ export function CreateDeliveryScreen() {
                 control={control}
                 name="to"
                 rules={{
-                  required: "Destination is required",
+                  required: t("Destination is required"),
                   validate: (v) =>
-                    v !== getValues("from") || "Pickup and drop-off are the same address",
+                    v !== getValues("from") || t("Pickup and drop-off are the same address"),
                 }}
                 render={({ field: { onChange, value } }) => (
                   <LocationPickerField
                     kind="dropoff"
-                    label="Drop-off"
-                    modalTitle="Drop-off location"
-                    placeholder="Select destination"
+                    label={t("Drop-off")}
+                    modalTitle={t("Drop-off location")}
+                    placeholder={t("Select destination")}
                     value={value}
                     error={errors.to?.message}
                     onChange={onChange}
@@ -176,15 +177,15 @@ export function CreateDeliveryScreen() {
 
         {/* Receiver */}
         <View onLayout={measure("receiver")}>
-          <FormSection title="Receiver">
+          <FormSection title={t("Receiver")}>
             <Controller
               control={control}
               name="receiver"
-              rules={{ required: "Receiver name is required" }}
+              rules={{ required: t("Receiver name is required") }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Receiver name"
-                  placeholder="Enter receiver name"
+                  label={t("Receiver name")}
+                  placeholder={t("Enter receiver name")}
                   value={value}
                   error={errors.receiver?.message}
                   onChangeText={onChange}
@@ -198,9 +199,9 @@ export function CreateDeliveryScreen() {
               rules={{ validate: validatePhone }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Phone number (optional)"
+                  label={t("Phone number (optional)")}
                   placeholder="0812 3456 7890"
-                  hint="To send them the link, and for support when the drone waits"
+                  hint={t("To send them the link, and for support when the drone waits")}
                   value={value}
                   error={errors.receiverPhone?.message}
                   onChangeText={onChange}
@@ -214,15 +215,15 @@ export function CreateDeliveryScreen() {
 
         {/* Package */}
         <View onLayout={measure("package")}>
-          <FormSection title="Package">
+          <FormSection title={t("Package")}>
             <Controller
               control={control}
               name="packages"
-              rules={{ required: "Package description is required" }}
+              rules={{ required: t("Package description is required") }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Package description"
-                  placeholder="Describe your packages"
+                  label={t("Package description")}
+                  placeholder={t("Describe your packages")}
                   value={value}
                   error={errors.packages?.message}
                   onChangeText={onChange}
@@ -234,7 +235,7 @@ export function CreateDeliveryScreen() {
             <Controller
               control={control}
               name="packageSize"
-              rules={{ required: "Package size is required" }}
+              rules={{ required: t("Package size is required") }}
               render={({ field: { onChange, value } }) => (
                 <PackageSizeSelector
                   sizes={PACKAGE_SIZES}
@@ -249,16 +250,16 @@ export function CreateDeliveryScreen() {
               control={control}
               name="packageWeight"
               rules={{
-                required: "Package weight is required",
+                required: t("Package weight is required"),
                 validate: (v) => validateWeight(v, getValues("packageSize")),
               }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <InputField
-                  label="Package weight"
+                  label={t("Package weight")}
                   placeholder={
                     selectedSize
-                      ? `Enter weight (max ${MAX_WEIGHT_KG[selectedSize]} kg)`
-                      : "Select a size first"
+                      ? t("Enter weight (max {max} kg)", { max: MAX_WEIGHT_KG[selectedSize] })
+                      : t("Select a size first")
                   }
                   value={value}
                   error={errors.packageWeight?.message}
@@ -275,13 +276,13 @@ export function CreateDeliveryScreen() {
               name="packageTypes"
               rules={{
                 validate: (v) =>
-                  v.length > 0 || "Select at least one package type",
+                  v.length > 0 || t("Select at least one package type"),
               }}
               render={({ field: { onChange, value } }) => (
                 <View style={styles.inputGroup}>
                   <PackageTypeSelector
-                    label="Package type"
-                    hint="Choose all that apply"
+                    label={t("Package type")}
+                    hint={t("Choose all that apply")}
                     types={PACKAGE_TYPES}
                     selected={value}
                     onSelect={(typeId) => {
@@ -304,7 +305,7 @@ export function CreateDeliveryScreen() {
 
         {/* Pickup time */}
         <View onLayout={measure("pickup")}>
-          <FormSection title="Pickup time">
+          <FormSection title={t("Pickup time")}>
             <PickupChoice later={later} onChange={chooseLater} />
             {later ? (
               <>
@@ -314,15 +315,15 @@ export function CreateDeliveryScreen() {
                       control={control}
                       name="pickupDate"
                       rules={{
-                        required: "Pickup date is required",
+                        required: t("Pickup date is required"),
                         validate: (v) => validatePickupDate(v),
                       }}
                       render={({ field: { onChange, value } }) => (
                         <DateTimePickerField
                           mode="date"
                           icon="calendar-month"
-                          label="Date"
-                          placeholder="Select date"
+                          label={t("Date")}
+                          placeholder={t("Select date")}
                           value={value}
                           error={errors.pickupDate?.message}
                           onChange={(v) => {
@@ -339,15 +340,15 @@ export function CreateDeliveryScreen() {
                       control={control}
                       name="pickupTime"
                       rules={{
-                        required: "Pickup time is required",
+                        required: t("Pickup time is required"),
                         validate: (v) => validatePickupTime(v, getValues("pickupDate")),
                       }}
                       render={({ field: { onChange, value } }) => (
                         <DateTimePickerField
                           mode="time"
                           icon="schedule"
-                          label="Time"
-                          placeholder="Select time"
+                          label={t("Time")}
+                          placeholder={t("Select time")}
                           value={value}
                           error={errors.pickupTime?.message}
                           onChange={onChange}
@@ -357,7 +358,7 @@ export function CreateDeliveryScreen() {
                   </View>
                 </View>
                 {isOnAnotherClock() ? (
-                  <Text style={styles.hint}>In Jakarta time (WIB), where the drones fly.</Text>
+                  <Text style={styles.hint}>{t("In Jakarta time (WIB), where the drones fly.")}</Text>
                 ) : null}
               </>
             ) : null}
@@ -367,7 +368,7 @@ export function CreateDeliveryScreen() {
 
       <BottomBar>
         <Button
-          label="Continue"
+          label={t("Continue")}
           style={styles.submit}
           onPress={handleSubmit(onSubmit, onInvalid)}
         />

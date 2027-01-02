@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 import { Button } from "@/components/ui";
 import { ENV } from "@/config/env";
 import { paymentApi } from "@/features/profile/services/paymentApi";
+import { t } from "@/i18n";
 
 function CardSetupButton({ onAdded }: { onAdded: () => void }) {
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
@@ -15,7 +16,7 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
     try {
       const session = await paymentApi.setupIntent();
       if (session.mock || !session.setupIntentClientSecret) {
-        Alert.alert("Not available yet", "Cards can't be added right now. You can place orders without one.");
+        Alert.alert(t("Not available yet"), t("Cards can't be added right now. You can place orders without one."));
         return;
       }
 
@@ -31,16 +32,16 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
       const result = await presentPaymentSheet();
       if (result.error) {
         if (result.error.code !== "Canceled") {
-          Alert.alert("Card not added", result.error.message);
+          Alert.alert(t("Card not added"), result.error.message);
         }
         return;
       }
 
       await paymentApi.sync();
       onAdded();
-      Alert.alert("Card added", "Your card was saved securely with Stripe.");
+      Alert.alert(t("Card added"), t("Your card was saved securely with Stripe."));
     } catch (err: any) {
-      Alert.alert("Error", err?.message ?? "Could not add the card.");
+      Alert.alert(t("Error"), err?.message ?? t("Could not add the card."));
     } finally {
       setLoading(false);
     }
@@ -48,7 +49,7 @@ function CardSetupButton({ onAdded }: { onAdded: () => void }) {
 
   return (
     <Button
-      label="Add card"
+      label={t("Add card")}
       style={{ flex: 1 }}
       icon={({ color, size }) => <MaterialIcons name="lock" size={size} color={color} />}
       onPress={handleAddCard}

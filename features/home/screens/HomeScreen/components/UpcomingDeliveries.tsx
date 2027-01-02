@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { FadeInDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Animated, IconBubble, Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors } from "@/styles/common";
 import type { RecentItem } from "../HomeScreen.types";
 import { SectionHeader } from "./SectionHeader";
@@ -21,9 +22,9 @@ export function UpcomingDeliveries({ items, total }: UpcomingDeliveriesProps) {
   return (
     <Animated.View entering={FadeInDown.delay(200).duration(500).springify()}>
       <SectionHeader
-        title="Upcoming"
+        title={t("Upcoming")}
         action={{
-          label: total > items.length ? `View all ${total}` : "View all",
+          label: total > items.length ? t("View all {count}", { count: total }) : t("View all"),
           onPress: () => router.push("/orders?tab=scheduled"),
         }}
       />

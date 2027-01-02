@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, StyleSheet, type ColorValue } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { t } from '@/i18n';
 import { colors } from '@/styles/common';
 import type { IoniconName } from './icon';
 import { Text } from './Text';
@@ -62,7 +63,7 @@ export function TabLabel({ focused, color, children }: TabLabelProps) {
  * announces the position on its own, so nothing is set there (as in the library).
  */
 export function tabAccessibilityLabel(title: string, index: number, count: number): string | undefined {
-  return Platform.OS === 'ios' ? `${title}, tab, ${index + 1} of ${count}` : undefined;
+  return Platform.OS === 'ios' ? t('{title}, tab, {index} of {count}', { title, index: index + 1, count }) : undefined;
 }
 
 /** `tabBarIcon` for an Ionicons glyph at the design's 24 dp. */

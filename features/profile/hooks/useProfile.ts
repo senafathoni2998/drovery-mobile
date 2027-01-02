@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { profileApi } from '@/features/profile/services/profileApi';
+import { t } from '@/i18n';
 import type { ApiUser } from '@/services/api/types';
 
 export function useProfile() {
@@ -14,7 +15,7 @@ export function useProfile() {
       const result = await profileApi.getMe();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load profile');
+      setError(err instanceof Error ? err.message : t('Failed to load profile'));
     } finally {
       setLoading(false);
     }

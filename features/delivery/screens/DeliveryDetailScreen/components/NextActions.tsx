@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { Card, MenuRow } from "@/components/ui";
 import { SaveFavoriteSheet } from "@/features/favorites/components/SaveFavoriteSheet";
 import { draftOf, draftParams } from "@/features/delivery/utils/draft";
+import { t } from "@/i18n";
 import type { ApiDelivery } from "@/services/api/types";
 
 interface NextActionsProps {
@@ -26,22 +27,22 @@ export function NextActions({ delivery, isSettled }: NextActionsProps) {
           <MenuRow
             first
             icon="refresh"
-            title="Order again"
-            subtitle="You see the price of today first"
+            title={t("Order again")}
+            subtitle={t("You see the price of today first")}
             onPress={() => router.push({ pathname: "/delivery-confirmation", params })}
           />
         ) : null}
         <MenuRow
           first={!isSettled}
           icon={isSaved ? "heart" : "heart-outline"}
-          title={isSaved ? "Saved to favorites" : "Save to favorites"}
-          subtitle={isSaved ? "Open your favorites" : "To order it again without the form"}
+          title={isSaved ? t("Saved to favorites") : t("Save to favorites")}
+          subtitle={isSaved ? t("Open your favorites") : t("To order it again without the form")}
           onPress={() => (isSaved ? router.push("/favorites") : setIsNaming(true))}
         />
         <MenuRow
           icon="repeat"
-          title="Repeat this delivery"
-          subtitle="Every day, or on some days of the week"
+          title={t("Repeat this delivery")}
+          subtitle={t("Every day, or on some days of the week")}
           onPress={() =>
             router.push({
               pathname: "/repeat-delivery",
@@ -51,8 +52,8 @@ export function NextActions({ delivery, isSettled }: NextActionsProps) {
         />
         <MenuRow
           icon="chatbox-outline"
-          title="Contact support"
-          subtitle="About this delivery"
+          title={t("Contact support")}
+          subtitle={t("About this delivery")}
           onPress={() =>
             router.push({ pathname: "/support-ticket", params: { about: delivery.trackingId } })
           }
@@ -61,7 +62,7 @@ export function NextActions({ delivery, isSettled }: NextActionsProps) {
       {isNaming ? (
         <SaveFavoriteSheet
           deliveryId={delivery.id}
-          suggestion={`${delivery.packages} to ${delivery.receiver}`}
+          suggestion={t("{packages} to {receiver}", { packages: delivery.packages, receiver: delivery.receiver })}
           onSaved={() => {
             setIsSaved(true);
             setIsNaming(false);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/i18n';
 import { commonStyles } from '@/styles/common';
 import { KeyboardSpace } from './KeyboardSpace';
 import { Text } from './Text';
@@ -32,7 +33,7 @@ export function Sheet({ visible, onClose, title, children, testID }: SheetProps)
       <KeyboardSpace style={[commonStyles.scrim, { paddingTop: insets.top + 8 }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('Close')}
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />

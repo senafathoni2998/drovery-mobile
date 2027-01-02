@@ -9,6 +9,10 @@ import { useUserStats } from '@/features/profile/hooks/useUserStats';
 
 jest.mock('expo-constants', () => ({ expoConfig: { version: '9.8.7' } }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
+const mockChoose = jest.fn();
+jest.mock('@/contexts/LanguageContext', () => ({
+  useLanguage: () => ({ language: 'en', choose: mockChoose }),
+}));
 jest.mock('@/features/profile/hooks/useUserStats', () => ({ useUserStats: jest.fn() }));
 
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
@@ -42,6 +46,15 @@ describe('ProfileScreen', () => {
     const [headerButton] = screen.getAllByRole('button', { name: 'Edit profile' });
     await fireEvent.press(headerButton);
     expect(router.push).toHaveBeenCalledWith('/edit-profile');
+  });
+
+  it('lets the customer choose the language, each under its own name', async () => {
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: /Language/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bahasa Indonesia' }));
+    expect(mockChoose).toHaveBeenCalledWith('id');
+    // And the choice is away.
+    expect(screen.queryByRole('button', { name: 'Bahasa Indonesia' })).toBeNull();
   });
 
   it('groups the menu under the design headings', async () => {

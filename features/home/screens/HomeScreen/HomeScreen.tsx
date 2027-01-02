@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { localeTag, t } from "@/i18n";
 import { statusMeta } from "@/services/deliveryStatus";
 import { useInView } from "@/hooks/useInView";
 import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
@@ -27,10 +28,10 @@ import { deliveryTime } from "@/features/delivery/utils/deliveryTime";
 
 // ==================== DATA ====================
 const quickActions: QuickAction[] = [
-  { key: "new", label: "New delivery", icon: "add" },
-  { key: "workflow", label: "Load or unload", icon: "swap-vertical" },
-  { key: "track", label: "Track package", icon: "locate-outline" },
-  { key: "price", label: "Price estimate", icon: "pricetag-outline" },
+  { key: "new", get label() { return t("New delivery"); }, icon: "add" },
+  { key: "workflow", get label() { return t("Load or unload"); }, icon: "swap-vertical" },
+  { key: "track", get label() { return t("Track package"); }, icon: "locate-outline" },
+  { key: "price", get label() { return t("Price estimate"); }, icon: "pricetag-outline" },
 ];
 
 /** How often Home looks whether a drone has arrived, for as long as it is in view. */
@@ -39,7 +40,7 @@ const REFRESH_MS = 10_000;
 // ==================== COMPONENT ====================
 export function HomeScreen() {
   const { user } = useAuth();
-  const userName = user?.name ?? "User";
+  const userName = user?.name ?? t("User");
   const active = useActiveDeliveries();
   const upcoming = useUpcomingDeliveries();
   const recent = useRecentDeliveries();
@@ -93,14 +94,14 @@ export function HomeScreen() {
     id: d.trackingId,
     deliveryId: d.id,
     title: d.packages,
-    sub: `${deliveryTime(d)?.text ?? "Planned"}, to ${d.receiver}`,
+    sub: t("{when}, to {receiver}", { when: deliveryTime(d)?.text ?? t("Planned"), receiver: d.receiver }),
   }));
 
   const recentDeliveries: RecentItem[] = recent.data.map((d) => ({
     id: d.trackingId,
     deliveryId: d.id,
     title: d.packages,
-    sub: `Delivered ${new Date(d.updatedAt).toLocaleDateString()}`,
+    sub: t("Delivered {date}", { date: new Date(d.updatedAt).toLocaleDateString(localeTag()) }),
   }));
 
   // Hardware back on the root tab: press twice to leave the app.
@@ -120,7 +121,7 @@ export function HomeScreen() {
             return true;
           }
           backPressedOnce.current = true;
-          ToastAndroid.show("Press back again to exit", ToastAndroid.SHORT);
+          ToastAndroid.show(t("Press back again to exit"), ToastAndroid.SHORT);
           setTimeout(() => {
             backPressedOnce.current = false;
           }, 2000);
@@ -142,7 +143,7 @@ export function HomeScreen() {
         <EmailVerificationBanner />
         {problem ? (
           <LoadProblem
-            what="your deliveries"
+            what={t("your deliveries")}
             reason={problem}
             isStale={active.isKnown}
             onRetry={refresh}

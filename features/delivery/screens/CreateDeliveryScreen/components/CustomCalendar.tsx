@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button, Sheet, Text } from "@/components/ui";
 import { MaterialIcons } from "@expo/vector-icons";
+import { t } from "@/i18n";
 import { colors, commonStyles, radius, selectionColors, textStyles } from "@/styles/common";
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
-const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+export const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 interface Props {
   visible: boolean;
@@ -62,7 +63,7 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
       {/* Header */}
       <View style={s.headerBar}>
         <Button
-          label="Cancel"
+          label={t("Cancel")}
           variant="text"
           size="sm"
           flush
@@ -70,27 +71,27 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
           onPress={onCancel}
         />
         <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-          Select date
+          {t("Select date")}
         </Text>
-        <Button label="Done" variant="text" size="sm" flush onPress={() => onConfirm(selected)} />
+        <Button label={t("Done")} variant="text" size="sm" flush onPress={() => onConfirm(selected)} />
       </View>
 
       {/* Month navigation */}
       <View style={s.monthNav}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Previous month"
+          accessibilityLabel={t("Previous month")}
           style={s.navBtn}
           onPress={() => setViewDate(new Date(year, month - 1, 1))}
         >
           <MaterialIcons name="chevron-left" size={24} color={colors.text.primary} />
         </Pressable>
         <Text style={s.monthLabel}>
-          {MONTH_NAMES[month]} {year}
+          {t(MONTH_NAMES[month])} {year}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Next month"
+          accessibilityLabel={t("Next month")}
           style={s.navBtn}
           onPress={() => setViewDate(new Date(year, month + 1, 1))}
         >
@@ -102,7 +103,7 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
       <View style={s.dayLabels}>
         {DAY_LABELS.map((d) => (
           <Text key={d} style={s.dayLabel}>
-            {d}
+            {t(d)}
           </Text>
         ))}
       </View>

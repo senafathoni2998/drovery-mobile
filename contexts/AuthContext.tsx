@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { t } from '@/i18n';
 import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
 import { saveTokens, getTokens, clearTokens } from '@/services/api/tokenStorage';
 import type { AuthResponse, ApiUser } from '@/services/api/types';
@@ -102,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setState(signedIn(user));
       return { success: true };
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Login failed';
+      const message = error instanceof Error ? error.message : t('Login failed');
       return { success: false, error: message };
     }
   }, []);

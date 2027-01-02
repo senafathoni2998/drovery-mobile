@@ -1,3 +1,4 @@
+import { localeTag, t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -30,10 +31,10 @@ import type {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const REASON_LABEL: Record<WalletTxnReason, string> = {
-  REFERRAL_REWARD: "Referral reward",
-  REFEREE_REWARD: "Welcome reward",
-  CHECKOUT_SPEND: "Delivery payment",
-  CHECKOUT_REFUND: "Delivery refund",
+  get REFERRAL_REWARD() { return t("Referral reward"); },
+  get REFEREE_REWARD() { return t("Welcome reward"); },
+  get CHECKOUT_SPEND() { return t("Delivery payment"); },
+  get CHECKOUT_REFUND() { return t("Delivery refund"); },
 };
 
 const REASON_ICON: Record<WalletTxnReason, keyof typeof MaterialIcons.glyphMap> = {
@@ -44,7 +45,7 @@ const REASON_ICON: Record<WalletTxnReason, keyof typeof MaterialIcons.glyphMap> 
 };
 
 function reasonLabel(reason: WalletTxnReason): string {
-  return REASON_LABEL[reason] ?? "Transaction";
+  return REASON_LABEL[reason] ?? t("Transaction");
 }
 
 function reasonIcon(reason: WalletTxnReason): keyof typeof MaterialIcons.glyphMap {
@@ -54,13 +55,13 @@ function reasonIcon(reason: WalletTxnReason): keyof typeof MaterialIcons.glyphMa
 function relativeDate(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t("just now");
+  if (mins < 60) return t("{n}m ago", { n: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return t("{n}h ago", { n: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString();
+  if (days < 7) return t("{n}d ago", { n: days });
+  return new Date(dateStr).toLocaleDateString(localeTag());
 }
 
 function formatAmount(amount: number, currency: string): string {
@@ -107,7 +108,7 @@ export function WalletScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Wallet" onBack={() => router.back()} />
+      <ScreenHeader title={t("Wallet")} onBack={() => router.back()} />
 
       <ScreenScroll
         testID="wallet-scroll"
@@ -124,13 +125,13 @@ export function WalletScreen() {
               <Ionicons name="wallet-outline" size={22} color={colors.white} />
             </View>
             <Text accessibilityRole="header" style={s.balanceLabel}>
-              Available credits
+              {t("Available credits")}
             </Text>
           </View>
           <View style={s.balanceRow}>
             <Text
               style={s.balanceValue}
-              accessibilityLabel={balance === null ? "Not known" : undefined}
+              accessibilityLabel={balance === null ? t("Not known") : undefined}
             >
               {balance === null ? "—" : balance.toFixed(2)}
             </Text>
@@ -145,7 +146,7 @@ export function WalletScreen() {
               color={colors.text.onPrimaryMuted}
             />
             <Text style={s.balanceHint}>
-              Taken off your next delivery. You can also keep them when you order.
+              {t("Taken off your next delivery. You can also keep them when you order.")}
             </Text>
           </View>
         </Animated.View>
@@ -153,12 +154,12 @@ export function WalletScreen() {
         {/* ── Ledger ── */}
         <Card style={s.ledgerCard}>
           <Text accessibilityRole="header" style={s.sectionTitle}>
-            Transactions
+            {t("Transactions")}
           </Text>
 
           {error ? (
             <LoadProblem
-              what="your wallet"
+              what={t("your wallet")}
               reason={error}
               isStale={isKnown}
               onRetry={refetch}
@@ -175,8 +176,8 @@ export function WalletScreen() {
                 icon={({ color, size }) => (
                   <MaterialIcons name="receipt-long" color={color} size={size} />
                 )}
-                title="No transactions yet"
-                message="Your credit activity will appear here"
+                title={t("No transactions yet")}
+                message={t("Your credit activity will appear here")}
                 style={s.emptyState}
               />
             </Animated.View>
@@ -198,7 +199,7 @@ export function WalletScreen() {
               )}
               {moreError ? (
                 <Button
-                  label="Load more"
+                  label={t("Load more")}
                   variant="secondary"
                   size="md"
                   icon="refresh"
@@ -211,7 +212,7 @@ export function WalletScreen() {
         </Card>
 
         {isKnown && transactions.length > 0 && !hasMore && (
-          <Text style={s.endNote}>That’s everything</Text>
+          <Text style={s.endNote}>{t("That’s everything")}</Text>
         )}
       </ScreenScroll>
     </View>
@@ -256,7 +257,7 @@ function TransactionRow({
           {formatAmount(txn.amount, currency)}
         </Text>
         <Text style={s.rowBalance}>
-          Bal {formatAmount(txn.balanceAfter, currency)}
+          {t("Bal {amount}", { amount: formatAmount(txn.balanceAfter, currency) })}
         </Text>
       </View>
     </View>

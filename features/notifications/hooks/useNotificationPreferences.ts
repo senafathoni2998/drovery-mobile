@@ -4,6 +4,7 @@ import {
   notificationApi,
   type NotificationPreferences,
 } from '@/features/notifications/services/notificationApi';
+import { t } from '@/i18n';
 
 export function useNotificationPreferences() {
   const [data, setData] = useState<NotificationPreferences | null>(null);
@@ -17,7 +18,7 @@ export function useNotificationPreferences() {
       setData(await notificationApi.getPreferences());
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to load preferences',
+        err instanceof Error ? err.message : t('Failed to load preferences'),
       );
     } finally {
       setLoading(false);

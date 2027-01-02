@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui";
+import { t } from "@/i18n";
 import { radius, selectionColors, textStyles } from "@/styles/common";
 
 interface PickupChoiceProps {
@@ -11,14 +12,14 @@ interface PickupChoiceProps {
 }
 
 const CHOICES = [
-  { later: false, label: "Now", hint: "As soon as possible", icon: "flash-outline" },
-  { later: true, label: "Later", hint: "Choose a time", icon: "calendar-outline" },
+  { later: false, get label() { return t("Now"); }, get hint() { return t("As soon as possible"); }, icon: "flash-outline" },
+  { later: true, get label() { return t("Later"); }, get hint() { return t("Choose a time"); }, icon: "calendar-outline" },
 ] as const;
 
 /** When the drone comes: now, which is what most people want, or at a time of their own. */
 export function PickupChoice({ later, onChange }: PickupChoiceProps) {
   return (
-    <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel="Pickup time">
+    <View style={s.row} accessibilityRole="radiogroup" accessibilityLabel={t("Pickup time")}>
       {CHOICES.map((choice) => {
         const isChosen = later === choice.later;
         const paint = selectionColors(isChosen);

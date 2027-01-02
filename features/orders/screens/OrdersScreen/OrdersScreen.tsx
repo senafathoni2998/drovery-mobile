@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { FadeIn } from "react-native-reanimated";
 import { Animated, Button, EmptyState, LoadProblem, ScreenHeader } from "@/components/ui";
+import { localeTag, t } from "@/i18n";
 import { commonStyles, colors } from "@/styles/common";
 import { failureReasonMessage, statusMeta } from "@/services/deliveryStatus";
 import { useDeliveries } from "../../hooks/useDeliveries";
@@ -72,7 +73,7 @@ export function OrdersScreen() {
       failureReason: d.failureReason,
       subtitle: meta.terminal
         ? d.status === "DELIVERED"
-          ? `Delivered ${new Date(d.updatedAt).toLocaleDateString()}`
+          ? t("Delivered {date}", { date: new Date(d.updatedAt).toLocaleDateString(localeTag()) })
           : (failureReasonMessage(d.failureReason) ?? meta.label)
         : deliveryTime(d)?.text,
     };
@@ -89,7 +90,7 @@ export function OrdersScreen() {
       {/* White header: title, search, sort and status tabs. ScreenHeader owns the top inset.
           Raised above the list so the sort menu can overlap it. */}
       <Animated.View entering={FadeIn.duration(500).springify()} style={styles.header}>
-        <ScreenHeader title="Delivery" hideBack />
+        <ScreenHeader title={t("Delivery")} hideBack />
         <View style={styles.controls}>
           <OrdersHeader
             query={query}
@@ -116,7 +117,7 @@ export function OrdersScreen() {
         onEndReachedThreshold={0.4}
         ListHeaderComponent={
           error && isKnown ? (
-            <LoadProblem what="your deliveries" reason={error} isStale onRetry={refetch} />
+            <LoadProblem what={t("your deliveries")} reason={error} isStale onRetry={refetch} />
           ) : null
         }
         ListEmptyComponent={
@@ -124,24 +125,24 @@ export function OrdersScreen() {
             <ActivityIndicator
               size="large"
               color={colors.primary.DEFAULT}
-              accessibilityLabel="Loading deliveries"
+              accessibilityLabel={t("Loading deliveries")}
               style={styles.spinner}
             />
           ) : error && !isKnown ? (
-            <LoadProblem what="your deliveries" reason={error} onRetry={refetch} />
+            <LoadProblem what={t("your deliveries")} reason={error} onRetry={refetch} />
           ) : (
             <EmptyState
               icon="cube-outline"
-              title="No deliveries found"
-              message="Try another status or a different search."
+              title={t("No deliveries found")}
+              message={t("Try another status or a different search.")}
             />
           )
         }
         ListFooterComponent={
           moreError ? (
-            <Button label="Load more" variant="secondary" size="md" icon="refresh" onPress={loadMore} />
+            <Button label={t("Load more")} variant="secondary" size="md" icon="refresh" onPress={loadMore} />
           ) : loadingMore || (hasMore && items.length > 0) ? (
-            <ActivityIndicator color={colors.primary.DEFAULT} accessibilityLabel="Loading more deliveries" />
+            <ActivityIndicator color={colors.primary.DEFAULT} accessibilityLabel={t("Loading more deliveries")} />
           ) : null
         }
       />

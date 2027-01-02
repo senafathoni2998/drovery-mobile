@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Card, EmptyState, LoadProblem, MenuRow, ScreenHeader, ScreenScroll, Text } from "@/components/ui";
 import { deliveryApi } from "@/features/delivery/services/deliveryApi";
 import { useLoaded } from "@/hooks/useLoaded";
+import { t } from "@/i18n";
 import type { DeliveryStatus } from "@/services/api/types";
 import { colors, commonStyles, textStyles } from "@/styles/common";
 
@@ -17,13 +18,13 @@ interface ChooseDeliveryProps {
 const READY: Record<string, { status: DeliveryStatus; title: string; message: string }> = {
   load_package: {
     status: "PICKUP_IN_PROGRESS",
-    title: "No drone to load yet",
-    message: "You can load a package once its drone is at the pickup address.",
+    get title() { return t("No drone to load yet"); },
+    get message() { return t("You can load a package once its drone is at the pickup address."); },
   },
   unload_package: {
     status: "AWAITING_HANDOFF",
-    title: "No drone to unload yet",
-    message: "You can take a package out once its drone is at the drop-off address.",
+    get title() { return t("No drone to unload yet"); },
+    get message() { return t("You can take a package out once its drone is at the drop-off address."); },
   },
 };
 
@@ -52,12 +53,12 @@ export function ChooseDelivery({ workflowId, title, onChoose }: ChooseDeliveryPr
     <View style={commonStyles.container}>
       <ScreenHeader title={title} />
       {error ? (
-        <LoadProblem what="your deliveries" reason={error} onRetry={refetch} />
+        <LoadProblem what={t("your deliveries")} reason={error} onRetry={refetch} />
       ) : !data || only ? (
         <ActivityIndicator
           size="large"
           color={colors.primary.DEFAULT}
-          accessibilityLabel="Loading deliveries"
+          accessibilityLabel={t("Loading deliveries")}
           style={styles.spinner}
         />
       ) : data.length === 0 ? (
@@ -65,12 +66,12 @@ export function ChooseDelivery({ workflowId, title, onChoose }: ChooseDeliveryPr
           icon="cube-outline"
           title={ready.title}
           message={ready.message}
-          actionLabel="See my deliveries"
+          actionLabel={t("See my deliveries")}
           onAction={() => router.replace("/orders?tab=current")}
         />
       ) : (
         <ScreenScroll contentContainerStyle={commonStyles.screenContent}>
-          <Text style={styles.question}>Which delivery is it for?</Text>
+          <Text style={styles.question}>{t("Which delivery is it for?")}</Text>
           <Card>
             {data.map((delivery, index) => (
               <MenuRow
@@ -78,7 +79,7 @@ export function ChooseDelivery({ workflowId, title, onChoose }: ChooseDeliveryPr
                 first={index === 0}
                 icon="cube-outline"
                 title={delivery.packages}
-                subtitle={`To ${delivery.receiver}, ID ${delivery.trackingId}`}
+                subtitle={t("To {receiver}, ID {id}", { receiver: delivery.receiver, id: delivery.trackingId })}
                 onPress={() => onChoose(delivery.id)}
               />
             ))}

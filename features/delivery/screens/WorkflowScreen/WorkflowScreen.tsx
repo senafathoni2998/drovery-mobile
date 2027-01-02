@@ -13,6 +13,7 @@ import {
   Text,
   type IoniconName,
 } from "@/components/ui";
+import { t } from "@/i18n";
 import { colors, palette, textStyles } from "@/styles/common";
 import { WORKFLOWS } from "../../workflow/data";
 import { reasonOf } from "@/hooks/useLoaded";
@@ -60,8 +61,8 @@ export function WorkflowScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <EmptyState
           icon="warning-outline"
-          title="Workflow not found."
-          actionLabel="Go back"
+          title={t("Workflow not found.")}
+          actionLabel={t("Go back")}
           onAction={() => router.back()}
         />
       </View>
@@ -89,7 +90,7 @@ export function WorkflowScreen() {
       // NOT best-effort. This is the record that the handoff steps actually
       // happened; swallowing it let the user walk the whole flow collecting green
       // ticks while nothing was written. Stop on the step that failed.
-      Alert.alert("Couldn't save this step", reasonOf(failure));
+      Alert.alert(t("Couldn't save this step"), reasonOf(failure));
       return;
     }
     goOn();
@@ -119,7 +120,7 @@ export function WorkflowScreen() {
   const isChecklistStep = step.type === "checklist";
   const isQRScanStep = step.type === "qr_scan";
   const isDisabled = (isChecklistStep || isQRScanStep) && !nextEnabled;
-  const stepLabel = `Step ${currentIndex + 1} of ${workflow.steps.length}`;
+  const stepLabel = t("Step {step} of {count}", { step: currentIndex + 1, count: workflow.steps.length });
 
   return (
     <View style={styles.container}>
@@ -128,7 +129,7 @@ export function WorkflowScreen() {
           <HeaderIconButton
             icon="arrow-back"
             size={24}
-            label={currentIndex === 0 ? "Go back" : "Previous step"}
+            label={currentIndex === 0 ? t("Go back") : t("Previous step")}
             onPress={handleBack}
           />
           <View style={styles.headerTitleGroup}>

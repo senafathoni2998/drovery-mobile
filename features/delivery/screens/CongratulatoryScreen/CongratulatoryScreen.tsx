@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { palette, radius, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -86,10 +87,10 @@ export function CongratulatoryScreen() {
 
         <Animated.View entering={FadeInUp.delay(400).duration(500)} style={s.heroText}>
           <Text accessibilityRole="header" style={s.heading}>
-            Congratulations!
+            {t("Congratulations!")}
           </Text>
           <Text style={s.subheading}>
-            Your delivery has been confirmed and is now being processed.
+            {t("Your delivery has been confirmed and is now being processed.")}
           </Text>
         </Animated.View>
 
@@ -104,16 +105,16 @@ export function CongratulatoryScreen() {
         {params.handoffCode ? (
           <Card>
             <Text accessibilityRole="header" style={textStyles.h2}>
-              Handoff code
+              {t("Handoff code")}
             </Text>
             <View style={s.codeTile}>
               <Text selectable style={s.code}>
                 {params.handoffCode}
               </Text>
             </View>
-            <Text style={s.codeHint}>Long-press the code to copy.</Text>
+            <Text style={s.codeHint}>{t("Long-press the code to copy.")}</Text>
             <Notice tone="neutral" icon="information-circle-outline" style={s.note}>
-              {`Share this with ${params.receiver || "your recipient"}. The drone asks for it at drop-off to release your package. Once it has arrived, you can also look it up in the delivery.`}
+              {t("Share this with {receiver}. The drone asks for it at drop-off to release your package. Once it has arrived, you can also look it up in the delivery.", { receiver: params.receiver || t("your recipient") })}
             </Notice>
           </Card>
         ) : null}
@@ -123,33 +124,33 @@ export function CongratulatoryScreen() {
         {/* Delivery summary */}
         <Card>
           <Text accessibilityRole="header" style={s.summaryTitle}>
-            Delivery summary
+            {t("Delivery summary")}
           </Text>
           <RouteBlock from={params.from ?? "—"} to={params.to ?? "—"} />
 
           <View style={s.cells}>
             <InfoCell
               style={s.cell}
-              label="Pickup date"
+              label={t("Pickup date")}
               value={params.pickupDate ? formatWireDate(params.pickupDate) : "—"}
             />
             <InfoCell
               style={s.cell}
-              label="Pickup time"
+              label={t("Pickup time")}
               value={params.pickupTime ? formatWireTime(params.pickupTime) : "—"}
             />
           </View>
 
           <View style={s.totalRow}>
-            <Text style={textStyles.label}>Total price</Text>
+            <Text style={textStyles.label}>{t("Total price")}</Text>
             <Text style={s.totalValue}>{formatCurrency(Number(params.price))}</Text>
           </View>
         </Card>
 
         <View style={s.actions}>
-          <Button label="Track delivery" icon="navigate-outline" onPress={handleTrackDelivery} />
+          <Button label={t("Track delivery")} icon="navigate-outline" onPress={handleTrackDelivery} />
           <Button
-            label="Back to home"
+            label={t("Back to home")}
             variant="secondary"
             icon="home-outline"
             onPress={handleBackToHome}

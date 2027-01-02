@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { paymentApi } from '@/features/profile/services/paymentApi';
+import { t } from '@/i18n';
 import type { ApiPaymentMethod } from '@/services/api/types';
 
 export function usePaymentMethods() {
@@ -14,7 +15,7 @@ export function usePaymentMethods() {
       const result = await paymentApi.list();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load payment methods');
+      setError(err instanceof Error ? err.message : t('Failed to load payment methods'));
     } finally {
       setLoading(false);
     }

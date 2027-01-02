@@ -3,6 +3,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { useCameraPermissions } from "expo-camera";
 import { Button, IconBubble, ScreenHeader, Text } from "@/components/ui";
 import { useInView } from "@/hooks/useInView";
+import { t } from "@/i18n";
 import { colors, spacing, textStyles } from "@/styles/common";
 
 interface CameraGateProps {
@@ -42,10 +43,10 @@ export function CameraGate({ reason, title, children }: CameraGateProps) {
       {permission ? (
         <View style={[styles.content, title ? styles.centered : null]}>
           <IconBubble icon="camera-outline" size={64} iconSize={30} tone="neutral" />
-          <Text style={styles.title}>Camera access required</Text>
-          <Text style={styles.reason}>{`Allow camera access to ${reason}.`}</Text>
+          <Text style={styles.title}>{t("Camera access required")}</Text>
+          <Text style={styles.reason}>{t("Allow camera access to {reason}.", { reason })}</Text>
           <Button
-            label={canAsk ? "Allow camera" : "Open settings"}
+            label={canAsk ? t("Allow camera") : t("Open settings")}
             size="md"
             onPress={() => void (canAsk ? request() : Linking.openSettings())}
             style={styles.button}

@@ -1,3 +1,4 @@
+import { localeTag, t } from "@/i18n";
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -25,7 +26,7 @@ import { formatCurrency } from "@/utils/currency";
 function formatDate(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", {
+  return d.toLocaleDateString(localeTag() ?? "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -43,9 +44,10 @@ export function ReferralsScreen() {
     const reward = formatCurrency(data.rewardPerReferral.referee, data.rewardPerReferral.currency);
     try {
       await Share.share({
-        message:
-          `Join me on Drovery. Sign up with my referral code ${data.referralCode}, and you get ` +
-          `${reward} in credit once your first delivery has arrived.`,
+        message: t(
+          "Join me on Drovery. Sign up with my referral code {code}, and you get {reward} in credit once your first delivery has arrived.",
+          { code: data.referralCode, reward },
+        ),
       });
     } catch {
       // User dismissed the share sheet — nothing to do.
@@ -65,7 +67,7 @@ export function ReferralsScreen() {
 
   return (
     <View style={s.root}>
-      <ScreenHeader title="Refer and earn" onBack={() => router.back()} />
+      <ScreenHeader title={t("Refer and earn")} onBack={() => router.back()} />
 
       {loading ? (
         <View style={s.center}>
@@ -73,8 +75,8 @@ export function ReferralsScreen() {
         </View>
       ) : error || !data ? (
         <LoadProblem
-          what="your referrals"
-          reason={error ?? "Something went wrong"}
+          what={t("your referrals")}
+          reason={error ?? t("Something went wrong")}
           onRetry={refetch}
           style={s.errorState}
         />
@@ -85,12 +87,12 @@ export function ReferralsScreen() {
             <View pointerEvents="none" style={s.circleTop} />
             <View pointerEvents="none" style={s.circleBottom} />
             <Text accessibilityRole="header" style={s.codeLabel}>
-              Your referral code
+              {t("Your referral code")}
             </Text>
             <Text style={s.codeValue}>{data.referralCode}</Text>
             <View style={s.codeActions}>
               <Button
-                label="Copy code"
+                label={t("Copy code")}
                 variant="onPrimary"
                 size="md"
                 icon="copy-outline"
@@ -98,7 +100,7 @@ export function ReferralsScreen() {
                 style={s.codeButton}
               />
               <Button
-                label="Share"
+                label={t("Share")}
                 variant="secondary"
                 size="md"
                 icon="share-social-outline"
@@ -121,12 +123,13 @@ export function ReferralsScreen() {
               />
               <View style={s.rewardTextWrap}>
                 <Text style={s.rewardTitle}>
-                  Give{" "}
-                  {formatCurrency(data.rewardPerReferral.referee, data.rewardPerReferral.currency)}, get{" "}
-                  {formatCurrency(data.rewardPerReferral.referrer, data.rewardPerReferral.currency)}
+                  {t("Give {theirs}, get {yours}", {
+                    theirs: formatCurrency(data.rewardPerReferral.referee, data.rewardPerReferral.currency),
+                    yours: formatCurrency(data.rewardPerReferral.referrer, data.rewardPerReferral.currency),
+                  })}
                 </Text>
                 <Text style={s.rewardSubtitle}>
-                  You both get the credit once the first paid delivery of your friend has arrived.
+                  {t("You both get the credit once the first paid delivery of your friend has arrived.")}
                 </Text>
               </View>
             </Card>
@@ -134,15 +137,15 @@ export function ReferralsScreen() {
 
           {/* ── Stats ── */}
           <Animated.View entering={FadeInDown.delay(160).duration(400)} style={s.statsRow}>
-            <StatTile label="Total" value={data.stats.total} color={colors.text.primary} />
-            <StatTile label="Pending" value={data.stats.pending} color={colors.warning} />
-            <StatTile label="Rewarded" value={data.stats.rewarded} color={colors.primary.dark} />
+            <StatTile label={t("Total")} value={data.stats.total} color={colors.text.primary} />
+            <StatTile label={t("Pending")} value={data.stats.pending} color={colors.warning} />
+            <StatTile label={t("Rewarded")} value={data.stats.rewarded} color={colors.primary.dark} />
           </Animated.View>
 
           {/* ── Referral list ── */}
           <Card style={s.listCard}>
             <Text accessibilityRole="header" style={s.sectionTitle}>
-              Your invites
+              {t("Your invites")}
             </Text>
             {data.referrals.length === 0 ? (
               <Animated.View entering={FadeInDown.delay(240).duration(400)}>
@@ -150,8 +153,8 @@ export function ReferralsScreen() {
                   icon={({ color, size }) => (
                     <MaterialIcons name="people-outline" color={color} size={size} />
                   )}
-                  title="No referrals yet"
-                  message="Share your code to start earning credit for every friend who joins."
+                  title={t("No referrals yet")}
+                  message={t("Share your code to start earning credit for every friend who joins.")}
                   style={s.emptyState}
                 />
               </Animated.View>
@@ -187,10 +190,10 @@ function StatTile({ label, value, color }: { label: string; value: number; color
 
 function ReferralRow({ item, first }: { item: ReferralItem; first: boolean }) {
   const rewarded = item.status === "REWARDED";
-  const name = item.refereeName?.trim() || "Invited friend";
+  const name = item.refereeName?.trim() || t("Invited friend");
   const initial = name.charAt(0).toUpperCase();
   const dateIso = rewarded && item.rewardedAt ? item.rewardedAt : item.createdAt;
-  const datePrefix = rewarded && item.rewardedAt ? "Rewarded" : "Invited";
+  const datePrefix = rewarded && item.rewardedAt ? t("Rewarded") : t("Invited");
 
   return (
     <View style={[s.row, !first && s.rowDivider]}>
@@ -206,9 +209,9 @@ function ReferralRow({ item, first }: { item: ReferralItem; first: boolean }) {
         </Text>
       </View>
       {rewarded ? (
-        <Chip label="Rewarded" tone="success" icon="checkmark" style={s.rowChip} />
+        <Chip label={t("Rewarded")} tone="success" icon="checkmark" style={s.rowChip} />
       ) : (
-        <Chip label="Pending" tone="warning" style={s.rowChip} />
+        <Chip label={t("Pending")} tone="warning" style={s.rowChip} />
       )}
     </View>
   );

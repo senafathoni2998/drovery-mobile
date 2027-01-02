@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DottedLine, Text } from "@/components/ui";
 import type { AddressShortcut } from "@/features/addresses/hooks/useAddressShortcuts";
+import { t } from "@/i18n";
 import { colors, radius, textStyles } from "@/styles/common";
 import { styles } from "../CreateDeliveryScreen.styles";
 import { LocationPickerModal } from "./LocationPickerModal";
@@ -126,7 +127,7 @@ export function LocationPickerField({
 
       <LocationPickerModal
         visible={show}
-        title={modalTitle ?? `Set ${label}`}
+        title={modalTitle ?? t("Set {field}", { field: label })}
         label={label}
         onConfirm={(address) => {
           setShow(false);

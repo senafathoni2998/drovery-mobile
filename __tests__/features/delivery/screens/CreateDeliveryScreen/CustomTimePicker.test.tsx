@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { setLanguage } from '@/i18n';
 import { CustomTimePicker } from '@/features/delivery/screens/CreateDeliveryScreen/components/CustomTimePicker';
 
 const onConfirm = jest.fn();
@@ -31,6 +32,28 @@ describe('CustomTimePicker', () => {
     await turn('Minute', 'increment');
     await done();
     expect(onConfirm).toHaveBeenCalledWith('12:55');
+  });
+
+  describe('in Indonesian', () => {
+    beforeEach(() => setLanguage('id'));
+    afterEach(() => setLanguage('en'));
+    const selesai = () => fireEvent.press(screen.getByRole('button', { name: 'Selesai' }));
+
+    it('counts to 24, without AM and PM', async () => {
+      await open('21:30');
+      expect(screen.getByLabelText('Jam')).toHaveAccessibilityValue({ text: '21' });
+      expect(screen.queryByRole('radio')).toBeNull();
+      await turn('Jam', 'increment');
+      await selesai();
+      expect(onConfirm).toHaveBeenCalledWith('22:30');
+    });
+
+    it('has a midnight', async () => {
+      await open('00:05');
+      expect(screen.getByLabelText('Jam')).toHaveAccessibilityValue({ text: '00' });
+      await selesai();
+      expect(onConfirm).toHaveBeenCalledWith('00:05');
+    });
   });
 
   it('closes with the back button of the phone', async () => {

@@ -3,6 +3,7 @@ import {
   recurringApi,
   type RecurringDelivery,
 } from '@/features/recurring/services/recurringApi';
+import { t } from '@/i18n';
 
 export function useRecurringDeliveries() {
   const [data, setData] = useState<RecurringDelivery[]>([]);
@@ -17,7 +18,7 @@ export function useRecurringDeliveries() {
       setData(result.items);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to load recurring deliveries',
+        err instanceof Error ? err.message : t('Failed to load recurring deliveries'),
       );
     } finally {
       setLoading(false);

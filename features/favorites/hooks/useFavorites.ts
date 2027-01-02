@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { favoriteApi, type Favorite } from '@/features/favorites/services/favoriteApi';
+import { t } from '@/i18n';
 
 export function useFavorites() {
   const [data, setData] = useState<Favorite[]>([]);
@@ -13,7 +14,7 @@ export function useFavorites() {
       const result = await favoriteApi.list();
       setData(result);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load favorites');
+      setError(err instanceof Error ? err.message : t('Failed to load favorites'));
     } finally {
       setLoading(false);
     }

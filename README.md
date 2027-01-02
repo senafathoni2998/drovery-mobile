@@ -133,6 +133,21 @@ assets/      App icons, splash screen, favicon
              workflows/pages.yml — publishes the legal pages to GitHub Pages
 ```
 
+## Languages
+
+The app speaks English and Indonesian. It starts in the language of the phone, and the profile
+has a choice. The server is told, and writes its messages, notifications and mails in the same one.
+
+- Write a text in English where it is shown, in `t("…")` from `@/i18n`. That text is the key.
+- Put the Indonesian one in `i18n/id.ts`. A test fails when one is missing, when one is not used
+  any more, or when a screen has a text outside `t`.
+- A constant in a module is made once, before the language is known. Give it a getter:
+  `get title() { return t("Home"); }`.
+- Dates and times: `formatWireDate` and `formatWireTime`, or `localeTag()` for `toLocaleString`.
+- Another language is another dictionary next to `id.ts`, and a line in `LANGUAGES`.
+
+Only the terms and the privacy policy are in English alone: a translation is for a lawyer.
+
 ## Testing
 
 Jest + `@testing-library/react-native` on the `jest-expo` preset (handles React Native transforms). Tests are co-located under `__tests__/`, mirroring `features/`, `services/`, `contexts/`, and `config/`.
