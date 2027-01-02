@@ -7,6 +7,7 @@ import { TrackOnMapScreen } from '@/features/delivery/screens/TrackOnMapScreen/T
 import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracking';
 import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 import { formatWireTime } from '@/features/delivery/utils/pickupDateTime';
+import { SERVICE_REGION } from '@/features/delivery/utils/serviceRegion';
 
 jest.mock('@/features/delivery/hooks/useDeliveryTracking', () => ({ useDeliveryTracking: jest.fn() }));
 
@@ -20,7 +21,8 @@ jest.mock('react-native-maps', () => {
   class MockMapView extends React.Component<any> {
     fitToCoordinates = mockFitToCoordinates;
     render() {
-      return React.createElement(View, { testID: 'mock-map-view', onMapReady: this.props.onMapReady }, this.props.children);
+      const { onMapReady, initialRegion } = this.props;
+      return React.createElement(View, { testID: 'mock-map-view', onMapReady, initialRegion }, this.props.children);
     }
   }
   const Pass = (testID: string) => {
@@ -73,10 +75,18 @@ const delivery = {
   },
 };
 
-function mockTracking(overrides: Record<string, unknown> | null = {}) {
+const refetch = jest.fn();
+
+function mockTracking(
+  overrides: Record<string, unknown> | null = {},
+  state: Record<string, unknown> = {},
+) {
   (useDeliveryTracking as jest.Mock).mockReturnValue({
     data: overrides === null ? null : { ...delivery, ...overrides },
     loading: overrides === null,
+    error: null,
+    refetch,
+    ...state,
   });
 }
 
@@ -261,5 +271,78 @@ describe('TrackOnMapScreen', () => {
     await render(<TrackOnMapScreen />);
     const panel = screen.getByTestId('track-map-panel');
     expect(StyleSheet.flatten(panel.props.style).paddingBottom).toBe(44);
+  });
+
+  describe('where the map opens', () => {
+    it('opens on the delivery, and not before it knows where that is', async () => {
+      mockTracking(null);
+      const { rerender } = await render(<TrackOnMapScreen />);
+      // A map keeps the first place it was given. It used to open on another city.
+      expect(screen.queryByTestId('mock-map-view')).toBeNull();
+      mockTracking({ fromLat: -6.17, fromLng: 106.82, toLat: -6.27, toLng: 106.8 });
+      await rerender(<TrackOnMapScreen />);
+      const { initialRegion } = screen.getByTestId('mock-map-view').props;
+      expect(initialRegion.latitude).toBeCloseTo(-6.22);
+      expect(initialRegion.longitude).toBeCloseTo(106.81);
+      // Wide enough for both ends.
+      expect(initialRegion.latitudeDelta).toBeGreaterThan(0.1);
+    });
+
+    it('opens on the service area for a delivery without a place, and marks nothing', async () => {
+      mockTracking({ fromLat: null, fromLng: null, toLat: null, toLng: null, tracking: null });
+      await render(<TrackOnMapScreen />);
+      expect(screen.getByTestId('mock-map-view').props.initialRegion).toEqual(SERVICE_REGION);
+      expect(screen.queryByTestId('mock-marker')).toBeNull();
+      expect(screen.queryByTestId('mock-polyline')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Recenter map' }));
+      expect(mockFitToCoordinates).not.toHaveBeenCalled();
+    });
+
+    it('does not show the delivery that was open before', async () => {
+      mockTracking({ id: 'd-0', trackingId: 'OTHER000' });
+      await render(<TrackOnMapScreen />);
+      expect(screen.queryByText('ID OTHER000')).toBeNull();
+      expect(screen.queryByTestId('mock-map-view')).toBeNull();
+    });
+  });
+
+  describe('a delivery without a drone yet', () => {
+    const planned = { status: 'SCHEDULED', tracking: { droneLat: null, droneLng: null, droneStatus: null, eta: null } };
+
+    it('is not live, and has no drone on the map', async () => {
+      mockTracking(planned);
+      await render(<TrackOnMapScreen />);
+      expect(screen.queryByText('Live')).toBeNull();
+      // It used to hang halfway between the two addresses.
+      expect(screen.queryByTestId('mock-marker-animated')).toBeNull();
+      const lines = screen.getAllByTestId('mock-polyline');
+      expect(lines).toHaveLength(1);
+      expect(lines[0].props.coordinates).toEqual([
+        { latitude: -6.9, longitude: 107.6 },
+        { latitude: -6.92, longitude: 107.61 },
+      ]);
+    });
+  });
+
+  it('draws the drone at the equator as well', async () => {
+    mockTracking({ tracking: { ...delivery.tracking, droneLat: 0, droneLng: 0 } });
+    await render(<TrackOnMapScreen />);
+    expect(screen.getByTestId('mock-marker-animated')).toBeOnTheScreen();
+    expect(screen.getByText('Live')).toBeOnTheScreen();
+  });
+
+  it('says so when the delivery cannot be loaded', async () => {
+    mockTracking(null, { error: 'No connection' });
+    await render(<TrackOnMapScreen />);
+    expect(screen.getByText("Couldn't load this delivery")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that it may be out of date when it cannot be refreshed', async () => {
+    mockTracking({}, { error: 'No connection' });
+    await render(<TrackOnMapScreen />);
+    expect(screen.getByText("Couldn't refresh this delivery. This may be out of date.")).toBeOnTheScreen();
+    expect(screen.getByText('Raka Contoh')).toBeOnTheScreen();
   });
 });

@@ -1,26 +1,22 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  StyleSheet,
-  View,
-} from "react-native";
+import React, { useRef } from "react";
+import { StyleSheet, View } from "react-native";
 import {
   Button,
   Chip,
-  DroneIcon,
   HeaderIconButton,
   InfoCell,
+  LoadProblem,
   Text,
   StatusChip,
 } from "@/components/ui";
 import MapView, {
-  AnimatedRegion,
   Marker,
-  MarkerAnimated,
   Polyline,
   PROVIDER_DEFAULT,
+  type LatLng,
+  type Region,
 } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -35,10 +31,26 @@ import { statusMeta } from "@/services/deliveryStatus";
 import { useDeliveryTracking } from "../../hooks/useDeliveryTracking";
 import { RouteBlock } from "../../components/RouteBlock";
 import { deliveryTime } from "../../utils/deliveryTime";
+import { SERVICE_REGION } from "../../utils/serviceRegion";
+import { DroneMarker } from "./components/DroneMarker";
 
 /** 6.9173° S, 107.6090° E */
 function formatPosition(lat: number, lng: number): string {
   return `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lng).toFixed(4)}° ${lng >= 0 ? "E" : "W"}`;
+}
+
+function coordinate(latitude?: number | null, longitude?: number | null): LatLng | null {
+  return latitude == null || longitude == null ? null : { latitude, longitude };
+}
+
+/** Both ends of the route in view, until the map is ready to fit them exactly. */
+function regionOf(a: LatLng, b: LatLng): Region {
+  return {
+    latitude: (a.latitude + b.latitude) / 2,
+    longitude: (a.longitude + b.longitude) / 2,
+    latitudeDelta: Math.max(0.035, Math.abs(a.latitude - b.latitude) * 2),
+    longitudeDelta: Math.max(0.035, Math.abs(a.longitude - b.longitude) * 2),
+  };
 }
 
 /** Map padding under the route before the panel has been measured. */
@@ -51,62 +63,23 @@ export function TrackOnMapScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
-  const { data: apiDelivery, loading } = useDeliveryTracking(params.id);
+  const { data: loaded, error, refetch } = useDeliveryTracking(params.id);
+  // Not the one that was open before, while this one is on its way.
+  const apiDelivery = loaded && loaded.id === params.id ? loaded : null;
   const mapRef = useRef<MapView>(null);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const [, setMapReady] = useState(false);
   // The panel's measured height; a ref so the delayed fit on map ready sees the latest.
   const panelHeight = useRef<number | null>(null);
 
-  // Use real coordinates from API if available, fallback to defaults
-  const PICKUP_COORD = {
-    latitude: apiDelivery?.fromLat ?? -6.903,
-    longitude: apiDelivery?.fromLng ?? 107.615,
-  };
-  const DROPOFF_COORD = {
-    latitude: apiDelivery?.toLat ?? -6.922,
-    longitude: apiDelivery?.toLng ?? 107.607,
-  };
-
   const tracking = apiDelivery?.tracking;
-  const DRONE_COORD = tracking?.droneLat && tracking?.droneLng
-    ? { latitude: tracking.droneLat, longitude: tracking.droneLng }
-    : { latitude: (PICKUP_COORD.latitude + DROPOFF_COORD.latitude) / 2, longitude: (PICKUP_COORD.longitude + DROPOFF_COORD.longitude) / 2 };
-
-  // Animated drone position — glides smoothly to each polled location so the
-  // drone visibly "flies" between updates instead of teleporting.
-  const droneRegion = useRef(
-    new AnimatedRegion({
-      latitude: DRONE_COORD.latitude,
-      longitude: DRONE_COORD.longitude,
-      latitudeDelta: 0,
-      longitudeDelta: 0,
-    }),
-  ).current;
-
-  useEffect(() => {
-    if (tracking?.droneLat != null && tracking?.droneLng != null) {
-      droneRegion
-        .timing({
-          // react-native-maps' AnimatedRegion.timing accepts lat/lng directly;
-          // the typings incorrectly require `toValue`, so cast the config.
-          latitude: tracking.droneLat,
-          longitude: tracking.droneLng,
-          latitudeDelta: 0,
-          longitudeDelta: 0,
-          duration: 3500,
-          useNativeDriver: false,
-        } as any)
-        .start();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracking?.droneLat, tracking?.droneLng]);
+  const pickup = coordinate(apiDelivery?.fromLat, apiDelivery?.fromLng);
+  const dropoff = coordinate(apiDelivery?.toLat, apiDelivery?.toLng);
+  // Only where it said that it is. Halfway between two addresses is a guess, not a drone.
+  const drone = coordinate(tracking?.droneLat, tracking?.droneLng);
 
   const meta = statusMeta(apiDelivery?.status);
-  // "Live" = not settled. RETURNING is non-terminal (drone still flying the
-  // package home → keep the map live); DELIVERY_FAILED / RETURNED_TO_BASE are
-  // terminal → no LIVE badge, no pulsing drone, no ETA.
-  const isLive = !!apiDelivery && !meta.terminal;
+  // There is a drone that says where it is, and it is not done. So not for a delivery of next
+  // month, and still for a drone that flies the package home.
+  const isLive = !!drone && !meta.terminal;
 
   const DELIVERY_INFO = {
     id: apiDelivery?.trackingId ?? "",
@@ -117,40 +90,9 @@ export function TrackOnMapScreen() {
     droneStatus: tracking?.droneStatus ?? (apiDelivery ? meta.label : ""),
   };
 
-  const initialRegion = {
-    latitude: (PICKUP_COORD.latitude + DROPOFF_COORD.latitude) / 2,
-    longitude: (PICKUP_COORD.longitude + DROPOFF_COORD.longitude) / 2,
-    latitudeDelta: 0.035,
-    longitudeDelta: 0.035,
-  };
-
-  // Pulse animation for the drone marker — only while the delivery is live. A
-  // settled (failed/returned/delivered/canceled) flight shouldn't keep pulsing.
-  useEffect(() => {
-    if (!isLive) {
-      pulseAnim.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.4,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 900,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulseAnim, isLive]);
-
   const handleFitRoute = () => {
-    mapRef.current?.fitToCoordinates([PICKUP_COORD, DROPOFF_COORD], {
+    if (!pickup || !dropoff) return;
+    mapRef.current?.fitToCoordinates([pickup, dropoff], {
       edgePadding: {
         top: 120,
         right: 40,
@@ -161,73 +103,54 @@ export function TrackOnMapScreen() {
     });
   };
 
-  const dronePosition =
-    tracking?.droneLat != null && tracking?.droneLng != null
-      ? formatPosition(tracking.droneLat, tracking.droneLng)
-      : null;
+  const dronePosition = drone ? formatPosition(drone.latitude, drone.longitude) : null;
 
   return (
     <View style={styles.container}>
-      {/* Map */}
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        provider={PROVIDER_DEFAULT}
-        initialRegion={initialRegion}
-        onMapReady={() => {
-          setMapReady(true);
-          setTimeout(handleFitRoute, 300);
-        }}
-        showsUserLocation={false}
-        showsMyLocationButton={false}
-      >
-        {/* Route: solid up to the drone, dotted from the drone to the drop-off */}
-        <Polyline
-          coordinates={[PICKUP_COORD, DRONE_COORD]}
-          strokeColor={palette.greenGraphic}
-          strokeWidth={5}
-          lineCap="round"
-        />
-        <Polyline
-          coordinates={[DRONE_COORD, DROPOFF_COORD]}
-          strokeColor={palette.greenGraphic}
-          strokeWidth={5}
-          lineCap="round"
-          lineDashPattern={[1, 10]}
-        />
-
-        {/* Pickup marker */}
-        <Marker
-          coordinate={PICKUP_COORD}
-          title="Pickup"
-          description={DELIVERY_INFO.from}
+      {/* The map looks at one place from the start, so it waits for the delivery. It used to open
+          on another city. */}
+      {apiDelivery ? (
+        <MapView
+          ref={mapRef}
+          style={StyleSheet.absoluteFill}
+          provider={PROVIDER_DEFAULT}
+          initialRegion={pickup && dropoff ? regionOf(pickup, dropoff) : SERVICE_REGION}
+          onMapReady={() => setTimeout(handleFitRoute, 300)}
+          showsUserLocation={false}
+          showsMyLocationButton={false}
         >
-          <View style={styles.pickupMarker} />
-        </Marker>
-
-        {/* Drop-off marker */}
-        <Marker
-          coordinate={DROPOFF_COORD}
-          title="Drop-off"
-          description={DELIVERY_INFO.to}
-        >
-          <MaterialIcons name="location-on" size={40} color={palette.orange} />
-        </Marker>
-
-        {/* Drone marker — animates between live positions */}
-        {/* react-native-maps documents passing an AnimatedRegion here, but its
-            typings (with RN 0.83's Animated types) expect a plain LatLng. */}
-        <MarkerAnimated coordinate={droneRegion as any} anchor={{ x: 0.5, y: 0.5 }}>
-          <View style={styles.droneMarkerWrapper}>
-            <Animated.View
-              style={[styles.dronePulse, { transform: [{ scale: pulseAnim }] }]}
+          {/* Route: solid up to the drone, dotted from the drone to the drop-off */}
+          {pickup && drone ? (
+            <Polyline
+              coordinates={[pickup, drone]}
+              strokeColor={palette.greenGraphic}
+              strokeWidth={5}
+              lineCap="round"
             />
-            <View style={styles.droneMarker}>
-              <DroneIcon size={20} color={palette.white} />
-            </View>
-          </View>
-        </MarkerAnimated>
-      </MapView>
+          ) : null}
+          {pickup && dropoff ? (
+            <Polyline
+              coordinates={[drone ?? pickup, dropoff]}
+              strokeColor={palette.greenGraphic}
+              strokeWidth={5}
+              lineCap="round"
+              lineDashPattern={[1, 10]}
+            />
+          ) : null}
+
+          {pickup ? (
+            <Marker coordinate={pickup} title="Pickup" description={DELIVERY_INFO.from}>
+              <View style={styles.pickupMarker} />
+            </Marker>
+          ) : null}
+          {dropoff ? (
+            <Marker coordinate={dropoff} title="Drop-off" description={DELIVERY_INFO.to}>
+              <MaterialIcons name="location-on" size={40} color={palette.orange} />
+            </Marker>
+          ) : null}
+          {drone ? <DroneMarker position={drone} isLive={isLive} /> : null}
+        </MapView>
+      ) : null}
 
       {/* Buttons floating over the map */}
       <View style={[styles.topBar, { top: insets.top + 16 }]}>
@@ -263,6 +186,16 @@ export function TrackOnMapScreen() {
         }}
       >
         <View style={commonStyles.sheetHandle} />
+
+        {error ? (
+          <LoadProblem
+            what="this delivery"
+            reason={error}
+            isStale={!!apiDelivery}
+            onRetry={refetch}
+            style={apiDelivery ? styles.stale : undefined}
+          />
+        ) : null}
 
         {/* Status, live flag and tracking id */}
         <View style={styles.statusRow}>
@@ -380,30 +313,6 @@ const styles = StyleSheet.create({
     borderColor: palette.greenGraphic,
     backgroundColor: palette.white,
   },
-  droneMarkerWrapper: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 56,
-    height: 56,
-  },
-  dronePulse: {
-    position: "absolute",
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: palette.greenGraphic,
-    opacity: 0.22,
-  },
-  droneMarker: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 3,
-    borderColor: palette.white,
-    backgroundColor: palette.green,
-    justifyContent: "center",
-    alignItems: "center",
-  },
 
   // Bottom panel
   panel: {
@@ -417,6 +326,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 24,
     elevation: 16,
+  },
+  stale: {
+    marginBottom: 12,
   },
   statusRow: {
     flexDirection: "row",
