@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -96,9 +97,14 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/edit-profile');
   });
 
-  it('logs out and leaves navigation to the auth gate', async () => {
+  it('asks before it logs out, and leaves navigation to the auth gate', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await render(<ProfileScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+    expect(logout).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    buttons.find(({ text }) => text === 'Log out')?.onPress?.();
+    alert.mockRestore();
     expect(logout).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
   });

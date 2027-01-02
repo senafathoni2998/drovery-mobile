@@ -1,18 +1,27 @@
 import { colors, palette, radius, spacing, textStyles } from "@/styles/common";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { BottomBar, Button, Card, ScreenHeader, Text, TextField } from "@/components/ui";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import {
+  BottomBar,
+  Button,
+  Card,
+  KeyboardSpace,
+  ScreenHeader,
+  Text,
+  TextField,
+  useFieldInView,
+} from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { profileApi } from "@/features/profile/services/profileApi";
+import { reasonOf } from "@/hooks/useLoaded";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface EditProfileFormData {
   fullName: string;
-  email: string;
   phone: string;
   address: string;
   bio: string;
@@ -29,6 +38,8 @@ function initialsOf(name: string | undefined | null): string {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function EditProfileScreen() {
+  const scroll = useRef<ScrollView>(null);
+  const field = useFieldInView(scroll);
   const router = useRouter();
   const { user, refreshUser } = useAuth();
   const [saving, setSaving] = useState(false);
@@ -40,7 +51,6 @@ export function EditProfileScreen() {
   } = useForm<EditProfileFormData>({
     defaultValues: {
       fullName: user?.name ?? "",
-      email: user?.email ?? "",
       phone: user?.phone ?? "",
       address: user?.address ?? "",
       bio: user?.bio ?? "",
@@ -52,15 +62,15 @@ export function EditProfileScreen() {
     setSaving(true);
     try {
       await profileApi.updateMe({
-        name: data.fullName,
-        phone: data.phone,
-        address: data.address,
-        bio: data.bio,
+        name: data.fullName.trim(),
+        phone: data.phone.trim(),
+        address: data.address.trim(),
+        bio: data.bio.trim(),
       });
       await refreshUser();
       router.back();
-    } catch (err) {
-      Alert.alert("Error", err instanceof Error ? err.message : "Failed to update profile");
+    } catch (failure) {
+      Alert.alert("Couldn't save your profile", reasonOf(failure));
     } finally {
       setSaving(false);
     }
@@ -69,10 +79,12 @@ export function EditProfileScreen() {
   const initials = initialsOf(user?.name);
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardSpace style={s.root}>
       <ScreenHeader title="Edit profile" />
 
       <ScrollView
+        ref={scroll}
+        {...field}
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -87,15 +99,6 @@ export function EditProfileScreen() {
                 <Ionicons name="person" size={36} color={palette.greenDark} />
               )}
             </View>
-            {/* Decoration only: nothing changes the photo yet. */}
-            <View
-              testID="avatar-edit-badge"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={s.avatarEditBadge}
-            >
-              <MaterialIcons name="camera-alt" size={20} color={colors.white} />
-            </View>
           </View>
         </View>
 
@@ -107,7 +110,7 @@ export function EditProfileScreen() {
             <Controller
               control={control}
               name="fullName"
-              rules={{ required: "Full name is required" }}
+              rules={{ validate: (name) => !!name.trim() || "Full name is required" }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
                   label="Full name"
@@ -121,41 +124,24 @@ export function EditProfileScreen() {
               )}
             />
 
-            <Controller
-              control={control}
-              name="email"
-              rules={{
-                required: "Email is required",
-                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email" },
-              }}
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextField
-                  label="Email"
-                  placeholder="Enter your email"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  error={errors.email?.message}
-                />
-              )}
+            <TextField
+              label="Email"
+              value={user?.email ?? ""}
+              editable={false}
+              hint="You log in with this, so it can't be changed here."
             />
 
             <Controller
               control={control}
               name="phone"
-              rules={{ required: "Phone number is required" }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Phone number"
+                  label="Phone number (optional)"
                   placeholder="Enter your phone number"
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
                   keyboardType="phone-pad"
-                  autoCapitalize="words"
-                  error={errors.phone?.message}
                 />
               )}
             />
@@ -170,10 +156,9 @@ export function EditProfileScreen() {
             <Controller
               control={control}
               name="address"
-              rules={{ required: "Address is required" }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextField
-                  label="Address"
+                  label="Address (optional)"
                   placeholder="Enter your default address"
                   value={value}
                   onChangeText={onChange}
@@ -181,7 +166,6 @@ export function EditProfileScreen() {
                   autoCapitalize="words"
                   multiline
                   numberOfLines={3}
-                  error={errors.address?.message}
                 />
               )}
             />
@@ -217,7 +201,7 @@ export function EditProfileScreen() {
       <BottomBar>
         <Button label="Save changes" onPress={handleSubmit(onSubmit)} loading={saving} disabled={saving} style={s.save} />
       </BottomBar>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 
@@ -252,19 +236,6 @@ const s = StyleSheet.create({
     fontSize: 30,
     fontWeight: "800",
     color: palette.greenDark,
-  },
-  avatarEditBadge: {
-    position: "absolute",
-    right: -10,
-    bottom: -10,
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: palette.green,
-    borderWidth: 3,
-    borderColor: palette.ground,
-    justifyContent: "center",
-    alignItems: "center",
   },
   card: {
     marginHorizontal: spacing.lg,
