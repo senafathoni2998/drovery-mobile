@@ -32,7 +32,7 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPrev = new Date(year, month, 0).getDate();
 
-  const cells: Array<{ day: number; thisMonth: boolean }> = [];
+  const cells: { day: number; thisMonth: boolean }[] = [];
   for (let i = firstDayOfWeek - 1; i >= 0; i--) {
     cells.push({ day: daysInPrev - i, thisMonth: false });
   }

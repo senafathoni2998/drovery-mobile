@@ -66,14 +66,18 @@ export function CustomTimePicker({
   const hRef = useRef<ScrollView>(null);
   const mRef = useRef<ScrollView>(null);
 
+  // Turns both wheels to the chosen time when the sheet opens, and leaves them alone after that.
+  const chosen = useRef({ h: hIdx, m: mIdx });
   useEffect(() => {
-    if (visible) {
-      const t = setTimeout(() => {
-        hRef.current?.scrollTo({ y: hIdx * ITEM_H, animated: false });
-        mRef.current?.scrollTo({ y: mIdx * ITEM_H, animated: false });
-      }, 80);
-      return () => clearTimeout(t);
-    }
+    chosen.current = { h: hIdx, m: mIdx };
+  }, [hIdx, mIdx]);
+  useEffect(() => {
+    if (!visible) return;
+    const t = setTimeout(() => {
+      hRef.current?.scrollTo({ y: chosen.current.h * ITEM_H, animated: false });
+      mRef.current?.scrollTo({ y: chosen.current.m * ITEM_H, animated: false });
+    }, 80);
+    return () => clearTimeout(t);
   }, [visible]);
 
   const handleConfirm = () => {

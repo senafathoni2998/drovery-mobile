@@ -1,4 +1,3 @@
-/* global describe, it, expect */
 const appJson = require('../../app.json');
 const { addReleaseKeepRules } = require('../../plugins/withReleaseKeepRules');
 

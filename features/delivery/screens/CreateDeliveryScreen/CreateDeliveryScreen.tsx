@@ -76,7 +76,7 @@ export function CreateDeliveryScreen() {
     if (!first || first === "location") return;
     const timer = setTimeout(() => scrollTo(first), 400);
     return () => clearTimeout(timer);
-  }, []);
+  }, [getValues]);
 
   const selectedSize = watch("packageSize");
   const later = watch("later");

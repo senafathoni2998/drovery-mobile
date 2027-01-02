@@ -8,10 +8,8 @@ import { QRScannerScreen } from '@/features/delivery/screens/QRScannerScreen/QRS
 import { workflowApi } from '@/features/delivery/services/workflowApi';
 
 jest.mock('expo-status-bar', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const React = require('react');
   const { View } = require('react-native');
-  /* eslint-enable @typescript-eslint/no-require-imports */
   return { StatusBar: (props: object) => React.createElement(View, { testID: 'status-bar', ...props }) };
 });
 

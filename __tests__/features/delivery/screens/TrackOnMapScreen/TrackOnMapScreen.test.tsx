@@ -14,10 +14,8 @@ jest.mock('@/features/delivery/hooks/useDeliveryTracking', () => ({ useDeliveryT
 // A map whose ref exposes fitToCoordinates, so the recenter button can be observed.
 const mockFitToCoordinates = jest.fn();
 jest.mock('react-native-maps', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const React = require('react');
   const { View } = require('react-native');
-  /* eslint-enable @typescript-eslint/no-require-imports */
   class MockMapView extends React.Component<any> {
     fitToCoordinates = mockFitToCoordinates;
     render() {
