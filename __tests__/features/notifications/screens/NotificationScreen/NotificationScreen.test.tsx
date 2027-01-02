@@ -160,4 +160,11 @@ describe('NotificationScreen', () => {
     expect(screen.getByText("Couldn't refresh your notifications. This may be out of date.")).toBeOnTheScreen();
     expect(screen.getByText('Drone is on the way')).toBeOnTheScreen();
   });
+
+  it('opens the conversation that an answer of support belongs to', async () => {
+    mockNotifications({ data: [{ ...unread, title: 'Support answered', data: { ticketId: 't-1' } }] });
+    await render(<NotificationScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: /Support answered/ }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/support-ticket', params: { ticketId: 't-1' } });
+  });
 });

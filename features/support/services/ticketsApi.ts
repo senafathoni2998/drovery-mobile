@@ -38,8 +38,7 @@ export interface PaginatedMessages {
   hasMore: boolean;
 }
 
-// Page size used to translate a 0-based `page` into the backend's limit/offset.
-export const MESSAGES_PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 
 // ── Service ───────────────────────────────────────────────────────────────────
 
@@ -48,18 +47,14 @@ export const ticketsApi = {
     return api.get<Ticket[]>('/support/tickets');
   },
 
-  // Paginated, chronological history. `page` is 0-based; mapped to limit/offset
-  // (the backend's GetMessagesQueryDto contract).
-  getMessages(ticketId: string, page = 0) {
-    const limit = MESSAGES_PAGE_SIZE;
-    const offset = page * limit;
+  /** The newest messages, in the order of the talk. Leaves out the newest `skip` of them. */
+  getMessages(ticketId: string, skip = 0) {
     return api.get<PaginatedMessages>(
-      `/support/tickets/${ticketId}/messages?limit=${limit}&offset=${offset}`,
+      `/support/tickets/${ticketId}/messages?limit=${PAGE_SIZE}&offset=${skip}`,
     );
   },
 
-  // REST send — same effect as the WS 'send' frame (persist + realtime fanout),
-  // so a client without a live socket still works. Returns the persisted message.
+  /** Answers with the message as it was stored. Everybody in the talk gets it live. */
   sendMessage(ticketId: string, content: string) {
     return api.post<Message>(`/support/tickets/${ticketId}/messages`, { content });
   },
