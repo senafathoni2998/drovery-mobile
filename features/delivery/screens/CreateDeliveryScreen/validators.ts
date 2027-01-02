@@ -1,5 +1,6 @@
 // ==================== VALIDATORS ====================
 
+import { jakartaTime } from "@/features/delivery/utils/jakartaTime";
 import {
   parseWireDate,
   parseWireTime,
@@ -29,19 +30,20 @@ export function validateWeight(value: string, packageSize: string): true | strin
   return true;
 }
 
+/** The server takes a pickup at most this far ahead. */
+const MAX_DAYS_AHEAD = 60;
+
 /**
- * Validates that the pickup date is not in the past.
+ * Validates that the pickup date is not in the past, and not too far ahead.
  * @param value - wire date, "YYYY-MM-DD" (see features/delivery/utils/pickupDateTime)
  */
 export function validatePickupDate(value: string): true | string {
-  const selected = parseWireDate(value);
   // Rejecting a malformed value here matters: the backend treats anything it can't
   // parse as "dispatch now", so a bad date must never reach it silently.
-  if (!selected) return "Choose a pickup date";
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (selected < today) return "Pickup date cannot be in the past";
+  if (!parseWireDate(value)) return "Choose a pickup date";
+  if (value < jakartaTime().date) return "Pickup date cannot be in the past";
+  if (value > jakartaTime(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60_000).date)
+    return `Pickup can be at most ${MAX_DAYS_AHEAD} days ahead`;
   return true;
 }
 
@@ -51,21 +53,9 @@ export function validatePickupDate(value: string): true | string {
  * @param pickupDate - the currently selected wire date
  */
 export function validatePickupTime(value: string, pickupDate: string): true | string {
-  const time = parseWireTime(value);
-  if (!time) return "Choose a pickup time";
-  if (!pickupDate) return true;
-
-  const selected = parseWireDate(pickupDate);
-  if (!selected) return true; // the date field owns that error
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (selected.getTime() !== today.getTime()) return true;
-
-  const now = new Date();
-  const pickedTime = new Date();
-  pickedTime.setHours(time.hours, time.minutes, 0, 0);
-
-  if (pickedTime <= now) return "Pickup time must be later than the current time";
+  if (!parseWireTime(value)) return "Choose a pickup time";
+  const now = jakartaTime();
+  if (pickupDate === now.date && value <= now.time)
+    return "Pickup time must be later than the current time";
   return true;
 }

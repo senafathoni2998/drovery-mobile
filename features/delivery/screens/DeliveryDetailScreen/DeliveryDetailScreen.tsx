@@ -30,7 +30,7 @@ import {
 import { FooterActions } from "./components/FooterActions";
 import { StepItem } from "./components/StepItem";
 import { deliveryTime, expectedArrival, formatMoment, formatPickup } from "../../utils/deliveryTime";
-import { orderPlaced } from "../../utils/orderPlaced";
+import { draftOf, draftParams } from "../../utils/draft";
 
 // Mirrors the backend: only these statuses can be canceled.
 const CANCELABLE_STATUSES = ["SCHEDULED", "PENDING", "CONFIRMED"];
@@ -49,7 +49,6 @@ export function DeliveryDetailScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const { data: apiDelivery, loading, error, refetch } = useDeliveryTracking(params.id);
   const [canceling, setCanceling] = useState(false);
-  const [reordering, setReordering] = useState(false);
 
   const canCancel =
     !!apiDelivery && CANCELABLE_STATUSES.includes(apiDelivery.status);
@@ -82,21 +81,6 @@ export function DeliveryDetailScreen() {
         },
       ],
     );
-  };
-
-  const handleReorder = async () => {
-    if (!apiDelivery) return;
-    try {
-      setReordering(true);
-      router.replace(orderPlaced(await deliveryApi.reorder(apiDelivery.id)));
-    } catch (err) {
-      Alert.alert(
-        "Couldn't reorder",
-        err instanceof Error ? err.message : "Please try again.",
-      );
-    } finally {
-      setReordering(false);
-    }
   };
 
   const delivery: Delivery = apiDelivery
@@ -460,14 +444,18 @@ export function DeliveryDetailScreen() {
           />
         )}
 
-        {/* Order again — clone a settled delivery into a fresh one */}
+        {/* Order again — the same order, with the price of now to look at first */}
         {meta?.terminal && (
           <Button
             label="Order again"
             variant="secondary"
             icon="refresh"
-            onPress={handleReorder}
-            loading={reordering}
+            onPress={() =>
+              router.push({
+                pathname: "/delivery-confirmation",
+                params: draftParams(draftOf(apiDelivery)),
+              })
+            }
           />
         )}
       </ScreenScroll>

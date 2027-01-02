@@ -1,17 +1,12 @@
 import React from 'react';
 import { Alert, StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { FavoritesScreen } from '@/features/favorites/screens/FavoritesScreen/FavoritesScreen';
 import { useFavorites } from '@/features/favorites/hooks/useFavorites';
-import { favoriteApi } from '@/features/favorites/services/favoriteApi';
 
 jest.mock('@/features/favorites/hooks/useFavorites', () => ({ useFavorites: jest.fn() }));
-jest.mock('@/features/favorites/services/favoriteApi', () => ({
-  favoriteApi: { orderFromFavorite: jest.fn() },
-}));
-
 
 // Icons render as a text carrying their family and name, so a test can tell the outline pin from the filled one.
 jest.mock('@expo/vector-icons', () => {
@@ -30,7 +25,6 @@ jest.mock('@expo/vector-icons', () => {
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const refetch = jest.fn();
 const remove = jest.fn();
-const orderFromFavorite = favoriteApi.orderFromFavorite as jest.Mock;
 
 const bento = {
   id: 'f1',
@@ -40,17 +34,9 @@ const bento = {
   toAddress: 'Jl. Percobaan No. 88',
   receiver: 'Raka Contoh',
   packages: 'Small, 0.5 kg',
-};
-const ordered = {
-  id: 'd9',
-  trackingId: 'B7D2E4F6',
-  fromAddress: 'Jl. Contoh No. 10',
-  toAddress: 'Jl. Percobaan No. 88',
-  receiver: 'Raka Contoh',
-  pickupDate: '2027-01-02T00:00:00.000Z',
-  pickupTime: '09:00',
-  estimatedPrice: 14.53,
-  handoffCode: '482913',
+  packageSize: 'Small',
+  packageWeight: 0.5,
+  packageTypes: ['food'],
 };
 const contract = { ...bento, id: 'f2', label: 'Signed contract (Document)', receiver: 'Sari Contoh' };
 
@@ -69,7 +55,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
   remove.mockResolvedValue(undefined);
-  orderFromFavorite.mockResolvedValue(ordered);
   mockFavorites();
 });
 
@@ -105,30 +90,27 @@ describe('FavoritesScreen', () => {
     mockFavorites({ data: [] });
     await render(<FavoritesScreen />);
     expect(screen.getByText('No favorites yet')).toBeOnTheScreen();
-    expect(screen.getByText('Save a delivery as a template to re-order it in one tap.')).toBeOnTheScreen();
+    expect(screen.getByText('Save a delivery to order it again without filling in the form.')).toBeOnTheScreen();
   });
 
   // Behaviour that must survive
-  it('orders again and shows the new order with its handoff code', async () => {
+  it('shows the order and its price before anything is ordered again', async () => {
     await render(<FavoritesScreen />);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Order again' })[1]);
-    await waitFor(() => expect(orderFromFavorite).toHaveBeenCalledWith('f2'));
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: '/delivery-congratulations',
-        params: {
-          deliveryId: 'd9',
-          orderId: 'B7D2E4F6',
-          from: 'Jl. Contoh No. 10',
-          to: 'Jl. Percobaan No. 88',
-          receiver: 'Raka Contoh',
-          pickupDate: '2027-01-02',
-          pickupTime: '09:00',
-          price: '14.53',
-          handoffCode: '482913',
-        },
-      }),
-    );
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/delivery-confirmation',
+      params: {
+        from: 'Jl. Contoh No. 10',
+        to: 'Jl. Percobaan No. 88',
+        receiver: 'Sari Contoh',
+        packages: 'Small, 0.5 kg',
+        packageSize: 'Small',
+        packageWeight: '0.5',
+        packageTypes: '["food"]',
+        pickupDate: '',
+        pickupTime: '',
+      },
+    });
   });
 
   it('asks before removing and removes only after the owner confirms', async () => {
@@ -148,27 +130,6 @@ describe('FavoritesScreen', () => {
   });
 
   // States the artboard omits
-  it('shows the order as busy while it is being placed and blocks a second press', async () => {
-    let finish: (value: typeof ordered) => void = () => undefined;
-    orderFromFavorite.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    await render(<FavoritesScreen />);
-    const pending = fireEvent.press(screen.getAllByRole('button', { name: 'Order again' })[0]);
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Order again' })[0]).toBeBusy());
-    await act(async () => finish(ordered));
-    await pending;
-    expect(orderFromFavorite).toHaveBeenCalledTimes(1);
-  });
-
-  it('alerts when the order fails', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    orderFromFavorite.mockRejectedValue(new Error('Out of range'));
-    await render(<FavoritesScreen />);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Order again' })[0]);
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('Error', 'Out of range'));
-    expect(router.push).not.toHaveBeenCalled();
-    alert.mockRestore();
-  });
-
   it('shows the load error with a Try again button', async () => {
     mockFavorites({ data: [], error: 'Network down' });
     await render(<FavoritesScreen />);

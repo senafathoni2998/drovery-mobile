@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DottedLine, Text } from "@/components/ui";
-import { colors, textStyles } from "@/styles/common";
+import type { AddressShortcut } from "@/features/addresses/hooks/useAddressShortcuts";
+import { colors, radius, textStyles } from "@/styles/common";
 import { styles } from "../CreateDeliveryScreen.styles";
 import { LocationPickerModal } from "./LocationPickerModal";
 
@@ -13,8 +14,8 @@ interface LocationPickerFieldProps {
   error?: string;
   onChange: (value: string) => void;
   editable?: boolean;
-  /** User's saved default address from profile */
-  userAddress?: string;
+  /** Addresses to offer while the field is empty. */
+  shortcuts?: AddressShortcut[];
   /**
    * Draws the field as a stop on the route: a green ring for the pickup, an orange
    * pin for the drop-off, with a dotted line from the pickup down to the next stop.
@@ -32,46 +33,41 @@ export function LocationPickerField({
   error,
   onChange,
   editable = true,
-  userAddress,
+  shortcuts = [],
   kind,
   modalTitle,
 }: LocationPickerFieldProps) {
   const [show, setShow] = useState(false);
 
-  const isUsingMyAddress = !!userAddress && value === userAddress;
+  const labelText = <Text style={kind ? textStyles.small : styles.label}>{label}</Text>;
 
-  const handleToggleMyAddress = () => {
-    if (isUsingMyAddress) {
-      onChange("");
-    } else if (userAddress) {
-      onChange(userAddress);
-    }
-  };
-
-  const labelRow = (
-    <View style={ls.labelRow}>
-      <Text style={kind ? textStyles.small : styles.label}>{label}</Text>
-      {userAddress && editable && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel="Use my address"
-          accessibilityState={{ checked: isUsingMyAddress }}
-          hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-          style={ls.myAddressBtn}
-          onPress={handleToggleMyAddress}
-        >
-          <Ionicons
-            name={isUsingMyAddress ? "checkbox" : "square-outline"}
-            size={18}
-            color={isUsingMyAddress ? colors.primary.dark : colors.text.muted}
-          />
-          <Text style={[ls.myAddressText, isUsingMyAddress && ls.myAddressTextActive]}>
-            Use my address
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
+  // Most people send to and from the same few places.
+  const shortcutRow =
+    !value && editable && shortcuts.length > 0 ? (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={ls.shortcuts}
+        contentContainerStyle={ls.shortcutRow}
+      >
+        {shortcuts.map((shortcut) => (
+          <Pressable
+            key={shortcut.address}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${shortcut.label}`}
+            hitSlop={{ top: 4, bottom: 4 }}
+            style={ls.shortcut}
+            onPress={() => onChange(shortcut.address)}
+          >
+            <Ionicons name={shortcut.icon} size={16} color={colors.primary.dark} />
+            <Text style={ls.shortcutText} numberOfLines={1}>
+              {shortcut.label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    ) : null;
 
   const valueButton = (
     <Pressable
@@ -113,16 +109,18 @@ export function LocationPickerField({
             )}
           </View>
           <View style={[ls.stopBody, kind === "pickup" && ls.stopBodyAbove]}>
-            {labelRow}
+            {labelText}
             {valueButton}
             {errorText}
+            {shortcutRow}
           </View>
         </View>
       ) : (
         <View style={styles.inputGroup}>
-          {labelRow}
+          {labelText}
           {valueButton}
           {errorText}
+          {shortcutRow}
         </View>
       )}
 
@@ -141,23 +139,26 @@ export function LocationPickerField({
 }
 
 const ls = StyleSheet.create({
-  labelRow: {
+  shortcuts: {
+    marginTop: 4,
+  },
+  shortcutRow: {
+    gap: 8,
+  },
+  shortcut: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+    gap: 6,
+    minHeight: 36,
+    maxWidth: 220,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: colors.mint,
   },
-  myAddressBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    minHeight: 32,
-  },
-  myAddressText: {
+  shortcutText: {
     ...textStyles.small,
+    flexShrink: 1,
     fontWeight: "600",
-  },
-  myAddressTextActive: {
     color: colors.primary.dark,
   },
   // A stop on the route

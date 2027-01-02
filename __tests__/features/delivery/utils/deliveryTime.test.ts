@@ -1,11 +1,8 @@
 import { deliveryTime, expectedArrival, formatPickup } from '@/features/delivery/utils/deliveryTime';
 import type { ApiDelivery, DeliveryStatus } from '@/services/api/types';
 
-// 31 Dec 2026, 10:00 on the phone.
-beforeEach(() => {
-  jest.useFakeTimers();
-  jest.setSystemTime(new Date(2026, 11, 31, 10, 0));
-});
+// 31 Dec 2026, 15:00 in Jakarta. It is that day from Los Angeles to Tokyo, wherever this runs.
+beforeEach(() => jest.useFakeTimers({ now: new Date('2026-12-31T08:00:00Z') }));
 afterEach(() => jest.useRealTimers());
 
 const eta = (day: number, hours: number, minutes: number) => ({
@@ -74,6 +71,13 @@ describe('deliveryTime', () => {
 
   it('falls back to the pickup when the arrival cannot be read', () => {
     expect(deliveryTime(delivery({ status: 'IN_TRANSIT', tracking: { eta: 'soon' } }))?.text).toBe('Pickup 10:05 AM');
+  });
+
+  it('takes the day of a pickup for a day in Jakarta', () => {
+    // 01:00 on New Year's Day there, whatever day it still is on the phone.
+    jest.setSystemTime(new Date('2026-12-31T18:00:00Z'));
+    expect(deliveryTime(delivery({ pickupDate: '2027-01-01T00:00:00.000Z' }))?.text).toBe('Pickup 10:05 AM');
+    expect(deliveryTime(delivery())?.label).toBe('Pickup Dec 31, 2026');
   });
 
   it('says Pending when there is no pickup time either', () => {

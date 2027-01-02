@@ -1,221 +1,145 @@
 import { floatingShadow, palette, radius, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { BottomBar, Button, Card, Chip, DetailRow, HeaderIconButton, Notice, Text } from "@/components/ui";
+  BottomBar,
+  Button,
+  Card,
+  DetailRow,
+  EmptyState,
+  HeaderIconButton,
+  Notice,
+  ScreenHeader,
+  Text,
+  Toggle,
+} from "@/components/ui";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deliveryApi } from "../../services/deliveryApi";
-import { pricingApi } from "../../services/pricingApi";
 import { RouteBlock } from "@/features/delivery/components/RouteBlock";
+import { PACKAGE_TYPES } from "@/features/delivery/packageTypes";
 import { PromoCodeInput } from "@/features/promo/components/PromoCodeInput";
 import type { PromoPreview } from "@/features/promo/services/promoApi";
-
-// ==================== HELPERS ====================
-
-import {
-  geocodeAddress,
-  PACKAGE_LABELS,
-  type Coord,
-} from "./helpers";
-import {
-  formatWireDate,
-  formatWireTime,
-} from "@/features/delivery/utils/pickupDateTime";
+import { useCreditBalance } from "@/features/wallet/hooks/useCreditBalance";
+import { draftParams, isComplete, readDraft } from "@/features/delivery/utils/draft";
+import { jakartaTime } from "@/features/delivery/utils/jakartaTime";
+import { formatWireDate, formatWireTime } from "@/features/delivery/utils/pickupDateTime";
+import { orderOnce, orderProblem } from "@/features/delivery/utils/orderOnce";
 import { orderPlaced } from "@/features/delivery/utils/orderPlaced";
-import { routeProblem, type RouteProblem } from "@/features/delivery/utils/routeProblem";
+import { SERVICE_REGION } from "@/features/delivery/utils/serviceRegion";
 import { parseWeight } from "@/features/delivery/utils/weight";
 import { formatCurrency } from "@/utils/currency";
+import { useQuote } from "./useQuote";
 
-// ==================== MAIN SCREEN ====================
+const cents = (amount: number) => Math.round(amount * 100) / 100;
 
+/**
+ * The last look at an order: where, what, when and how much. Every order goes through here, a new
+ * one as well as one that is ordered again, so nobody pays a price that they have not seen.
+ */
 export function ConfirmationDeliveryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const mapReady = useRef(false);
   const mapHeight = insets.top + 236;
-  const orderId = useMemo(
-    () => `DRV-${Math.floor(Math.random() * 90000) + 10000}`,
-    [],
-  );
 
-  const params = useLocalSearchParams<{
-    from: string;
-    to: string;
-    receiver: string;
-    packages: string;
-    packageSize: string;
-    packageWeight: string;
-    pickupDate: string;
-    pickupTime: string;
-    packageTypes: string;
-  }>();
-
-  const weight = parseWeight(params.packageWeight ?? "");
-
-  const [fromCoord, setFromCoord] = useState<Coord | null>(null);
-  const [toCoord, setToCoord] = useState<Coord | null>(null);
-  const [confirming, setConfirming] = useState(false);
-
-  // Refs so fitMap can always read the latest values regardless of closure timing
-  const fromCoordRef = useRef<Coord | null>(null);
-  const toCoordRef = useRef<Coord | null>(null);
-  const mapReadyRef = useRef(false);
-
-  // No client-side seed: the price shown before payment must be the server's, and a
-  // guess rendered while the real quote loads is exactly how the old screen came to
-  // display $16 for an order the backend charged $31 for.
-  const [price, setPrice] = useState<number | null>(null);
-  const [priceError, setPriceError] = useState(false);
-  const [priceLoading, setPriceLoading] = useState(true);
-  const [problem, setProblem] = useState<RouteProblem | null>(null);
+  const draft = readDraft(useLocalSearchParams());
+  const { quote, route, retry } = useQuote(draft);
   // An applied promo preview (advisory); the backend re-validates at create().
   const [promo, setPromo] = useState<PromoPreview | null>(null);
+  const balance = useCreditBalance();
+  const [useCredits, setUseCredits] = useState(true);
+  const [ordering, setOrdering] = useState(false);
 
-  // Quote from the server. Re-runs once geocoding resolves, because the DISTANCE
-  // FEE — the largest component of the total — is only included when the estimate
-  // is given coordinates. Sending just size/weight/type (what this used to do)
-  // silently omits it.
-  useEffect(() => {
-    const types: string[] = JSON.parse(params.packageTypes ?? "[]");
-    if (!params.packageSize || !types.length) return;
+  // The same sums as the server makes: first the promo code, and credits for what is left.
+  const price = "total" in quote ? quote.total : null;
+  const discount = promo?.valid && price != null ? cents(price - (promo.finalTotal ?? price)) : 0;
+  const credits = price != null && useCredits ? cents(Math.min(balance, price - discount)) : 0;
+  const total = price != null ? cents(price - discount - credits) : null;
 
-    let cancelled = false;
-    setPriceError(false);
-    setPriceLoading(true);
-    pricingApi
-      .estimate({
-        packageSize: params.packageSize,
-        packageWeight: weight ?? 0,
-        packageTypes: types,
-        fromAddress: params.from ?? undefined,
-        toAddress: params.to ?? undefined,
-        fromLat: fromCoord?.latitude,
-        fromLng: fromCoord?.longitude,
-        toLat: toCoord?.latitude,
-        toLng: toCoord?.longitude,
-      })
-      .then((res) => {
-        if (cancelled) return;
-        setPriceLoading(false);
-
-        // A route the server will not fly still comes with a total. Showing it would offer
-        // something that create() is going to refuse.
-        const refusal = routeProblem(res);
-        setProblem(refusal);
-        if (refusal && !refusal.temporary) {
-          setPrice(null);
-          return;
-        }
-
-        // A quote with no distance is an INCOMPLETE quote, not a cheap one. It means
-        // neither side could resolve the route, and create() will reject it with
-        // UNRESOLVED_LOCATION anyway — so showing it as the final Total would promise
-        // a number that is missing the largest component and cannot be honoured.
-        if (!res.distanceKm) {
-          setPriceError(true);
-          return;
-        }
-
-        // A fresh quote invalidates any promo previewed against the previous total.
-        setPrice((prev) => {
-          if (prev !== null && prev !== res.total) setPromo(null);
-          return res.total;
-        });
-      })
-      .catch(() => {
-        // Surfaced, not swallowed. A stale or absent price on the screen where the
-        // user commits money is worse than telling them it failed.
-        if (cancelled) return;
-        setPriceLoading(false);
-        setPriceError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [fromCoord, toCoord]);
-  const packageTypes: string[] = JSON.parse(params.packageTypes ?? "[]");
+  // What a code takes off depends on the price, so with another price it has to be tried again.
+  useEffect(() => setPromo(null), [price]);
 
   const fitMap = () => {
-    const from = fromCoordRef.current;
-    const to = toCoordRef.current;
-    if (!mapReadyRef.current || !from || !to) return;
-    mapRef.current?.fitToCoordinates([from, to], {
+    if (!mapReady.current || !route) return;
+    mapRef.current?.fitToCoordinates([route.from, route.to], {
       edgePadding: { top: insets.top + 16, right: 60, bottom: 60, left: 60 },
       animated: true,
     });
   };
+  useEffect(fitMap, [route]);
 
-  const handleMapReady = () => {
-    mapReadyRef.current = true;
-    fitMap();
-  };
+  const edit = () =>
+    router.dismissTo({ pathname: "/create-delivery", params: draftParams(draft) });
 
-  useEffect(() => {
-    (async () => {
-      const [from, to] = await Promise.all([
-        geocodeAddress(params.from ?? ""),
-        geocodeAddress(params.to ?? ""),
-      ]);
-      fromCoordRef.current = from;
-      toCoordRef.current = to;
-      setFromCoord(from);
-      setToCoord(to);
-      fitMap();
-    })();
-  }, []);
+  if (!isComplete(draft)) {
+    return (
+      <View style={s.root}>
+        <ScreenHeader title="Confirmation" />
+        <EmptyState
+          icon="document-text-outline"
+          title="This order is not complete"
+          message="Fill in what is missing to see the price."
+          actionLabel="Fill it in"
+          onAction={edit}
+        />
+      </View>
+    );
+  }
 
-  const unavailable = !!problem && !problem.temporary;
-
-  // Never let the user commit against a price we could not fetch — that is how the
-  // screen used to promise one number and charge another.
-  const canConfirm =
-    !confirming && price != null && !priceError && !priceLoading && !problem;
-
-  const handleConfirm = async () => {
-    if (!canConfirm) return;
-    setConfirming(true);
+  const order = async () => {
+    if (ordering || quote.state !== "ready") return;
+    setOrdering(true);
     try {
-      const packageTypes: string[] = JSON.parse(params.packageTypes ?? "[]");
-      const delivery = await deliveryApi.create({
-        fromAddress: params.from ?? "",
-        toAddress: params.to ?? "",
-        receiver: params.receiver ?? "",
-        packages: params.packages ?? "",
-        packageSize: params.packageSize ?? "",
-        packageWeight: weight ?? 0,
-        packageTypes,
-        pickupDate: params.pickupDate ?? "",
-        pickupTime: params.pickupTime ?? "",
-        fromLat: fromCoord?.latitude,
-        fromLng: fromCoord?.longitude,
-        toLat: toCoord?.latitude,
-        toLng: toCoord?.longitude,
-        // Only send a code the preview accepted; the backend re-validates + applies it.
-        promoCode: promo?.valid && promo.code ? promo.code : undefined,
-      });
-      router.push(orderPlaced(delivery));
-    } catch (err) {
-      Alert.alert("Error", err instanceof Error ? err.message : "Failed to create delivery");
-    } finally {
-      setConfirming(false);
+      const { date, time } = draft.pickupDate
+        ? { date: draft.pickupDate, time: draft.pickupTime }
+        : jakartaTime();
+      const delivery = await orderOnce(JSON.stringify(draft), (key) =>
+        deliveryApi.create(
+          {
+            fromAddress: draft.from,
+            toAddress: draft.to,
+            receiver: draft.receiver,
+            packages: draft.packages,
+            packageSize: draft.packageSize,
+            packageWeight: parseWeight(draft.packageWeight) ?? 0,
+            packageTypes: draft.packageTypes,
+            pickupDate: date,
+            pickupTime: time,
+            fromLat: route?.from.latitude,
+            fromLng: route?.from.longitude,
+            toLat: route?.to.latitude,
+            toLng: route?.to.longitude,
+            // Only send a code the preview accepted; the backend re-validates + applies it.
+            promoCode: promo?.valid && promo.code ? promo.code : undefined,
+            useCredits: credits > 0 || undefined,
+          },
+          key,
+        ),
+      );
+      // In the place of this screen, so that going back does not lead to a button that orders.
+      router.replace(orderPlaced(delivery));
+      // It can be the order of an earlier try, which went through with other choices.
+      if (total != null && cents(delivery.estimatedPrice) !== total) {
+        Alert.alert(
+          "Your order is placed",
+          `It costs ${formatCurrency(delivery.estimatedPrice)}, and not ${formatCurrency(total)} as the last page said.`,
+        );
+      }
+    } catch (error) {
+      Alert.alert(...orderProblem(error));
+      setOrdering(false);
     }
   };
 
   const packageSummary = [
-    params.packageSize,
-    weight ? `${weight} kg` : null,
-    ...packageTypes.map((id) => PACKAGE_LABELS[id] ?? id),
-  ]
-    .filter(Boolean)
-    .join(", ");
-  const pickupDate = params.pickupDate ? formatWireDate(params.pickupDate) : "—";
+    draft.packageSize,
+    `${parseWeight(draft.packageWeight) ?? draft.packageWeight} kg`,
+    ...draft.packageTypes.map((id) => PACKAGE_TYPES.find((type) => type.id === id)?.label ?? id),
+  ].join(", ");
 
   return (
     <View style={s.root}>
@@ -224,31 +148,27 @@ export function ConfirmationDeliveryScreen() {
         <MapView
           ref={mapRef}
           style={StyleSheet.absoluteFill}
-          initialRegion={{
-            latitude: 3.139,
-            longitude: 101.6869,
-            latitudeDelta: 0.1,
-            longitudeDelta: 0.1,
+          initialRegion={SERVICE_REGION}
+          onMapReady={() => {
+            mapReady.current = true;
+            fitMap();
           }}
-          onMapReady={handleMapReady}
         >
-          {fromCoord && (
-            <Marker coordinate={fromCoord} title="Pickup">
-              <View style={s.markerFrom} />
-            </Marker>
-          )}
-          {toCoord && (
-            <Marker coordinate={toCoord} title="Destination">
-              <MaterialIcons name="location-on" size={38} color={palette.orange} />
-            </Marker>
-          )}
-          {fromCoord && toCoord && (
-            <Polyline
-              coordinates={[fromCoord, toCoord]}
-              strokeColor={palette.greenGraphic}
-              strokeWidth={4}
-              lineDashPattern={[1, 10]}
-            />
+          {route && (
+            <>
+              <Marker coordinate={route.from} title="Pickup">
+                <View style={s.markerFrom} />
+              </Marker>
+              <Marker coordinate={route.to} title="Destination">
+                <MaterialIcons name="location-on" size={38} color={palette.orange} />
+              </Marker>
+              <Polyline
+                coordinates={[route.from, route.to]}
+                strokeColor={palette.greenGraphic}
+                strokeWidth={4}
+                lineDashPattern={[1, 10]}
+              />
+            </>
           )}
         </MapView>
 
@@ -275,49 +195,51 @@ export function ConfirmationDeliveryScreen() {
         style={s.scroll}
         contentContainerStyle={s.cards}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <Card style={s.detailsCard}>
           <View style={s.cardHeader}>
             <Text accessibilityRole="header" style={textStyles.h2}>
               Details
             </Text>
-            <Chip label={orderId} icon="pricetag-outline" />
+            <Button label="Edit" variant="text" size="sm" flush icon="create-outline" onPress={edit} />
           </View>
 
-          <RouteBlock from={params.from ?? "—"} to={params.to ?? "—"} />
-          {problem ? (
-            <Notice
-              tone={problem.temporary ? "warning" : "error"}
-              icon={problem.temporary ? "cloud-outline" : "alert-circle-outline"}
-              style={s.problem}
-            >
-              {`${problem.reason} ${
-                problem.temporary
-                  ? "Please try again later."
-                  : "Go back and choose another address."
-              }`}
-            </Notice>
+          <RouteBlock from={draft.from} to={draft.to} />
+          {"reason" in quote ? (
+            <View style={s.problem}>
+              <Notice
+                tone={quote.state === "waiting" ? "warning" : "error"}
+                icon={quote.state === "waiting" ? "cloud-outline" : "alert-circle-outline"}
+              >
+                {quote.reason}
+              </Notice>
+              {quote.state === "refused" ? (
+                <Button label="Choose another address" variant="secondary" size="md" onPress={edit} />
+              ) : (
+                <Button label="Try again" variant="secondary" size="md" icon="refresh" onPress={retry} />
+              )}
+            </View>
           ) : null}
 
           <View style={s.rows}>
             <DetailRow label="Sender" value="You" />
-            <DetailRow label="Receiver" value={params.receiver ?? "—"} />
+            <DetailRow label="Receiver" value={draft.receiver} />
             <DetailRow
-              label="Pickup date"
+              label="Pickup"
               value={
-                params.pickupDate
-                  ? `${pickupDate}, ${formatWireTime(params.pickupTime ?? "")}`
-                  : "—"
+                draft.pickupDate
+                  ? `${formatWireDate(draft.pickupDate)}, ${formatWireTime(draft.pickupTime)}`
+                  : "As soon as possible"
               }
             />
             <DetailRow
               label="Packages"
               value={
                 <>
-                  <Text style={s.packagesName}>{params.packages ?? "—"}</Text>
-                  {packageSummary ? (
-                    <Text style={s.packagesSub}>{packageSummary}</Text>
-                  ) : null}
+                  <Text style={s.packagesName}>{draft.packages}</Text>
+                  <Text style={s.packagesSub}>{packageSummary}</Text>
                 </>
               }
             />
@@ -331,44 +253,68 @@ export function ConfirmationDeliveryScreen() {
           </Text>
           <View style={s.promo}>
             <PromoCodeInput
+              key={price}
               orderTotal={price}
               onApplied={setPromo}
               onCleared={() => setPromo(null)}
             />
           </View>
         </Card>
+
+        {price != null && (discount > 0 || balance > 0) ? (
+          <Card style={s.detailsCard}>
+            <Text accessibilityRole="header" style={textStyles.h2}>
+              Price
+            </Text>
+            <View style={s.prices}>
+              <DetailRow first label="Delivery" value={formatCurrency(price)} />
+              {discount > 0 ? (
+                <DetailRow label="Promo code" value={`−${formatCurrency(discount)}`} />
+              ) : null}
+              {balance > 0 ? (
+                <View style={s.credits}>
+                  <View style={s.creditsText}>
+                    <Text style={textStyles.bodyStrong}>Use my credits</Text>
+                    <Text style={textStyles.small}>
+                      {credits > 0
+                        ? `−${formatCurrency(credits)} of the ${formatCurrency(balance)} you have`
+                        : `You have ${formatCurrency(balance)}`}
+                    </Text>
+                  </View>
+                  <Toggle
+                    accessibilityLabel="Use my credits"
+                    value={useCredits}
+                    onValueChange={setUseCredits}
+                  />
+                </View>
+              ) : null}
+            </View>
+          </Card>
+        ) : null}
       </ScrollView>
 
       {/* ── BOTTOM BAR ── */}
       <BottomBar>
         <View style={s.priceBlock}>
           <Text style={textStyles.small}>
-            {unavailable
-              ? "Not available"
-              : priceError
-                ? "Price unavailable"
-                : priceLoading || price == null
-                  ? "Getting price…"
+            {quote.state === "loading"
+              ? "Getting price…"
+              : quote.state === "refused"
+                ? "Not available"
+                : quote.state === "failed"
+                  ? "Price unavailable"
                   : "Total"}
           </Text>
-          <Text style={s.priceValue}>
-            {unavailable || priceError
-              ? "—"
-              : formatCurrency(
-                  promo?.valid && promo.finalTotal != null
-                    ? promo.finalTotal
-                    : price,
-                )}
-          </Text>
+          <Text style={s.priceValue}>{total == null ? "—" : formatCurrency(total)}</Text>
         </View>
 
         <Button
-          label="Deliver now"
+          label={draft.pickupDate ? "Schedule delivery" : "Deliver now"}
           icon="paper-plane-outline"
           style={s.confirmBtn}
-          loading={confirming}
-          disabled={!canConfirm && !confirming}
-          onPress={handleConfirm}
+          loading={ordering}
+          disabled={quote.state !== "ready"}
+          onPress={order}
         />
       </BottomBar>
     </View>
@@ -447,6 +393,7 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   problem: {
+    gap: 10,
     marginTop: 14,
   },
   rows: {
@@ -466,6 +413,21 @@ const s = StyleSheet.create({
   },
   promo: {
     marginTop: 12,
+  },
+  prices: {
+    marginTop: 4,
+  },
+  credits: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: palette.hairline,
+  },
+  creditsText: {
+    flex: 1,
+    minWidth: 0,
   },
   // Bottom bar
   priceBlock: {

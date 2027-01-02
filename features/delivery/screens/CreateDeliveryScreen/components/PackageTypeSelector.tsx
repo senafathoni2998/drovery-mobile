@@ -4,7 +4,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Text } from "@/components/ui";
 import { colors, selectionColors, textStyles } from "@/styles/common";
 import { styles } from "../CreateDeliveryScreen.styles";
-import type { PackageType } from "../CreateDeliveryScreen.types";
+import type { PackageType } from "@/features/delivery/packageTypes";
 
 const COLUMNS = 4;
 const GAP = 8;

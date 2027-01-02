@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import RootLayout from '@/app/_layout';
+import RootLayout, { ErrorBoundary } from '@/app/_layout';
 import { useAppFonts } from '@/components/ui/useAppFonts';
 import { onNotificationTap } from '@/services/notifications/push';
 
@@ -126,5 +126,21 @@ describe('RootLayout', () => {
     expect(mockAuth.logout).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockAuth.restoreSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a screen that fails', () => {
+  it('leaves the app open, and leads back to Home', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const retry = jest.fn().mockResolvedValue(undefined);
+    const error = new Error('broken link');
+    await render(<ErrorBoundary error={error} retry={retry} />);
+    expect(screen.getByText('Something went wrong')).toBeOnTheScreen();
+    expect(log).toHaveBeenCalledWith(error);
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to Home' }));
+    // Away from it first: with the same link it would only fail again.
+    expect(mockReplace.mock.invocationCallOrder[0]).toBeLessThan(retry.mock.invocationCallOrder[0]);
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+    log.mockRestore();
   });
 });

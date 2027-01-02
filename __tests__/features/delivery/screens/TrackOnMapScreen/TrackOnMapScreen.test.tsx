@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { TrackOnMapScreen } from '@/features/delivery/screens/TrackOnMapScreen/TrackOnMapScreen';
 import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracking';
-import { formatWireTime, toWireDate } from '@/features/delivery/utils/pickupDateTime';
+import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
+import { formatWireTime } from '@/features/delivery/utils/pickupDateTime';
 
 jest.mock('@/features/delivery/hooks/useDeliveryTracking', () => ({ useDeliveryTracking: jest.fn() }));
 
@@ -62,7 +63,7 @@ const delivery = {
   toLat: -6.92,
   toLng: 107.61,
   receiver: 'Raka Contoh',
-  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
+  pickupDate: `${jakartaTime().date}T00:00:00.000Z`,
   pickupTime: '09:00',
   tracking: {
     droneLat: -6.9173,

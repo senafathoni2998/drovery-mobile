@@ -8,6 +8,7 @@ import { useDeliveryTracking } from '@/features/delivery/hooks/useDeliveryTracki
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { clearHandoffCode, getHandoffCode } from '@/features/delivery/services/handoffCodeStore';
 import { useRating } from '@/features/delivery/hooks/useRating';
+import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 import { formatWireDate, toWireDate } from '@/features/delivery/utils/pickupDateTime';
 import { ApiError } from '@/services/api/apiClient';
 import { palette } from '@/styles/common';
@@ -25,7 +26,7 @@ jest.mock('@/features/delivery/services/handoffCodeStore', () => ({
 const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
 const refetch = jest.fn();
 
-const TODAY = toWireDate(new Date());
+const TODAY = jakartaTime().date;
 const eta = new Date();
 eta.setHours(11, 0, 0, 0);
 
@@ -137,7 +138,8 @@ describe('DeliveryDetailScreen', () => {
     expect(screen.getByText('Pickup date')).toBeOnTheScreen();
     expect(screen.getByText(`${formatWireDate(TODAY)}, 09:00 AM`)).toBeOnTheScreen();
     expect(screen.getByText('Estimated date')).toBeOnTheScreen();
-    expect(screen.getByText(`${formatWireDate(TODAY)}, 11:00 AM`)).toBeOnTheScreen();
+    // On the clock of this phone. Between midnight and seven in Jakarta that is another day in UTC.
+    expect(screen.getByText(`${formatWireDate(toWireDate(eta))}, 11:00 AM`)).toBeOnTheScreen();
     expect(screen.getByText('Package')).toBeOnTheScreen();
     expect(screen.getByText('Medium, 0.7 kg')).toBeOnTheScreen();
     expect(screen.getByText('Payment')).toBeOnTheScreen();
@@ -183,35 +185,21 @@ describe('DeliveryDetailScreen', () => {
     alert.mockRestore();
   });
 
-  it('offers to order again once the delivery is settled, and shows the new order with its handoff code', async () => {
-    (deliveryApi.reorder as jest.Mock).mockResolvedValue({
-      ...delivery,
-      id: 'd-2',
-      trackingId: 'B7D2E4F6',
-      status: 'PENDING',
-      handoffCode: '482913',
-    });
+  it('offers to order again once the delivery is settled, with a look at the price first', async () => {
     mockDelivery({ status: 'DELIVERED' });
     await render(<DeliveryDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Cancel delivery' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Order again' }));
-    await waitFor(() => expect(deliveryApi.reorder).toHaveBeenCalledWith('d-1'));
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
-        pathname: '/delivery-congratulations',
-        params: {
-          deliveryId: 'd-2',
-          orderId: 'B7D2E4F6',
-          from: 'Jl. Contoh Asal No. 21',
-          to: 'Jl. Contoh Tujuan No. 7',
-          receiver: 'Raka Contoh',
-          pickupDate: TODAY,
-          pickupTime: '09:00',
-          price: '14.53',
-          handoffCode: '482913',
-        },
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/delivery-confirmation',
+      params: expect.objectContaining({
+        from: 'Jl. Contoh Asal No. 21',
+        to: 'Jl. Contoh Tujuan No. 7',
+        receiver: 'Raka Contoh',
+        pickupDate: '', // not its own time, which is over
+        pickupTime: '',
       }),
-    );
+    });
   });
 
   it('confirms the handoff with the typed code while the drone waits for the recipient', async () => {

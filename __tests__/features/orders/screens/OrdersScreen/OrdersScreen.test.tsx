@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { OrdersScreen } from '@/features/orders/screens/OrdersScreen/OrdersScreen';
 import { useDeliveries } from '@/features/orders/hooks/useDeliveries';
-import { toWireDate } from '@/features/delivery/utils/pickupDateTime';
+import { jakartaTime } from '@/features/delivery/utils/jakartaTime';
 
 jest.mock('@/features/orders/hooks/useDeliveries', () => ({ useDeliveries: jest.fn() }));
 
@@ -15,7 +15,7 @@ const refetch = jest.fn();
 const base = {
   userId: 'user-1',
   failureReason: null,
-  pickupDate: `${toWireDate(new Date())}T00:00:00.000Z`,
+  pickupDate: `${jakartaTime().date}T00:00:00.000Z`,
   updatedAt: '2026-12-12T08:00:00.000Z',
 };
 const transit = {

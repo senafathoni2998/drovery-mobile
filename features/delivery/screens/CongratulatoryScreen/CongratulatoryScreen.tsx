@@ -1,8 +1,8 @@
 import { palette, radius, textStyles } from "@/styles/common";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback } from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
 import { BounceIn, FadeInUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -40,9 +40,20 @@ export function CongratulatoryScreen() {
   };
 
   // Not dismissAll(): an order can start in any tab, and that one would be shown.
-  const handleBackToHome = () => {
+  const handleBackToHome = useCallback(() => {
     router.dismissTo("/(tabs)");
-  };
+  }, [router]);
+
+  // Going back means Home here. Before this screen is the form of the order that was just placed.
+  useFocusEffect(
+    useCallback(() => {
+      const back = BackHandler.addEventListener("hardwareBackPress", () => {
+        handleBackToHome();
+        return true;
+      });
+      return () => back.remove();
+    }, [handleBackToHome]),
+  );
 
   return (
     <ScreenScroll
@@ -50,6 +61,7 @@ export function CongratulatoryScreen() {
       style={s.root}
       bottom={20}
     >
+      <Stack.Screen options={{ gestureEnabled: false }} />
       {/* ── HERO ── */}
       <View style={[s.hero, { paddingTop: insets.top + 28 }]}>
         <View style={s.circleTopRight} />

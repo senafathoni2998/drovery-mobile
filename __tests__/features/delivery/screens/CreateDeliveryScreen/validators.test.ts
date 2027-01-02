@@ -76,105 +76,37 @@ describe("validateWeight", () => {
   });
 });
 
-// ── validatePickupDate ────────────────────────────────────────────────────────
+// ── the pickup ───────────────────────────────────────────────────────────────
+// The clock that counts is the one of Jakarta, whatever the phone says.
 
-describe("validatePickupDate", () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
+describe("the pickup", () => {
+  // 00:30 on the 16th in Jakarta. In London, and for this test run in CI, it is still the 15th.
+  beforeEach(() => jest.useFakeTimers({ now: new Date("2024-06-15T17:30:00Z") }));
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["2024-06-16", true],
+    ["2024-06-17", true],
+    ["2024-08-15", true], // 60 days ahead, the last day the server takes
+    ["2024-08-16", "Pickup can be at most 60 days ahead"],
+    ["2024-06-15", "Pickup date cannot be in the past"],
+    ["2023-01-01", "Pickup date cannot be in the past"],
+    ["", "Choose a pickup date"],
+    ["2026-02-31", "Choose a pickup date"],
+    ["Jul 30, 2026", "Choose a pickup date"], // what the app once sent, and the drone left at once
+  ])("on %s: %s", (date, answer) => {
+    expect(validatePickupDate(date)).toBe(answer);
   });
 
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it("returns true for today's date", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupDate("2024-06-15")).toBe(true);
-  });
-
-  it("returns true for a future date", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupDate("2024-12-31")).toBe(true);
-  });
-
-  it("returns error for a past date", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupDate("2024-06-14")).toBe(
-      "Pickup date cannot be in the past",
-    );
-  });
-
-  it("returns error for a date from last year", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupDate("2023-01-01")).toBe(
-      "Pickup date cannot be in the past",
-    );
-  });
-});
-
-// ── validatePickupTime ────────────────────────────────────────────────────────
-
-describe("validatePickupTime", () => {
-  // Values are the 24-hour wire format now — the same shape the backend's HH_MM
-  // regex accepts. See features/delivery/utils/pickupDateTime.
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it("returns true when no pickupDate is provided", () => {
-    expect(validatePickupTime("10:00", "")).toBe(true);
-  });
-
-  it("returns true when the date is in the future (not today)", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("08:00", "2024-06-16")).toBe(true);
-  });
-
-  it("returns true when the time is later today", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("11:00", "2024-06-15")).toBe(true);
-  });
-
-  it("returns an error when the time has already passed today", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:30:00"));
-    expect(validatePickupTime("09:00", "2024-06-15")).toBe(
-      "Pickup time must be later than the current time",
-    );
-  });
-
-  it("returns an error when the time equals now", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:30:00"));
-    expect(validatePickupTime("10:30", "2024-06-15")).toBe(
-      "Pickup time must be later than the current time",
-    );
-  });
-
-  it("handles afternoon times", () => {
-    jest.setSystemTime(new Date("2024-06-15T13:00:00"));
-    expect(validatePickupTime("14:00", "2024-06-15")).toBe(true);
-    expect(validatePickupTime("12:30", "2024-06-15")).toBe(
-      "Pickup time must be later than the current time",
-    );
-  });
-
-  it("REJECTS the legacy 12-hour format instead of waving it through", () => {
-    // The old validator returned true for anything it could not parse, so
-    // "09:30 AM" sailed past the form and reached the backend — which could not
-    // parse it either, and read that as "dispatch a drone now".
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("09:30 AM", "2024-06-15")).toBe(
-      "Choose a pickup time",
-    );
-  });
-
-  it("rejects an unparseable value", () => {
-    jest.setSystemTime(new Date("2024-06-15T10:00:00"));
-    expect(validatePickupTime("invalid", "2024-06-15")).toBe(
-      "Choose a pickup time",
-    );
+  it.each([
+    ["00:31", "2024-06-16", true],
+    ["00:30", "2024-06-16", "Pickup time must be later than the current time"],
+    ["00:10", "2024-06-16", "Pickup time must be later than the current time"],
+    ["00:10", "2024-06-17", true],
+    ["00:10", "", true], // the date field says what is wrong with the date
+    ["09:30 AM", "2024-06-17", "Choose a pickup time"],
+    ["", "2024-06-17", "Choose a pickup time"],
+  ])("at %s on %s: %s", (time, date, answer) => {
+    expect(validatePickupTime(time, date)).toBe(answer);
   });
 });

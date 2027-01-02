@@ -18,14 +18,17 @@ beforeEach(() => jest.clearAllMocks());
 // ==================== create ====================
 
 describe('deliveryApi.create', () => {
-  it('calls api.post with /deliveries and the payload', () => {
+  it('sends the order with its key, and with time for the map and the weather', () => {
     const data = { fromAddress: 'A', toAddress: 'B', receiver: 'Bob', packages: 'Box',
       packageSize: 'Small', packageWeight: 1, packageTypes: [], pickupDate: '2024-01-01', pickupTime: '10:00 AM' };
     mockPost.mockResolvedValue(data);
 
-    deliveryApi.create(data);
+    deliveryApi.create(data, 'the key');
 
-    expect(mockPost).toHaveBeenCalledWith('/deliveries', data);
+    expect(mockPost).toHaveBeenCalledWith('/deliveries', data, {
+      headers: { 'Idempotency-Key': 'the key' },
+      timeout: 15_000,
+    });
   });
 });
 
@@ -170,10 +173,9 @@ describe('deliveryApi.confirmHandoff', () => {
 describe('the handoff code', () => {
   const created = { id: 'd-2', handoffCode: '482913' };
 
-  it.each([
-    ['a new delivery', () => deliveryApi.create({} as never)],
-    ['one that is ordered again', () => deliveryApi.reorder('d-1')],
-  ])('of %s is kept on this phone', async (_, order) => {
+  const order = () => deliveryApi.create({} as never, 'the key');
+
+  it('is kept on this phone', async () => {
     mockPost.mockResolvedValue(created);
 
     await expect(order()).resolves.toBe(created);
@@ -181,11 +183,20 @@ describe('the handoff code', () => {
     expect(mockSetItem).toHaveBeenCalledWith('drovery_handoff_d-2', '482913');
   });
 
+  it('is left as it is when the answer comes without one', async () => {
+    // The same order sent again, after the customer asked for a new code.
+    mockPost.mockResolvedValue({ id: 'd-2' });
+
+    await order();
+
+    expect(mockSetItem).not.toHaveBeenCalled();
+  });
+
   it('does not fail an order that went through when this phone cannot keep it', async () => {
     mockPost.mockResolvedValue(created);
     mockSetItem.mockRejectedValueOnce(new Error('Keystore is locked'));
 
-    await expect(deliveryApi.reorder('d-1')).resolves.toBe(created);
+    await expect(order()).resolves.toBe(created);
   });
 
   it('is replaced by a new one, which is kept as well', async () => {

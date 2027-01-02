@@ -1,20 +1,6 @@
-export interface CreateDeliveryFormData {
-  from: string;
-  to: string;
-  receiver: string;
-  packages: string;
-  packageSize: string;
-  packageWeight: string;
-  pickupDate: string;
-  pickupTime: string;
-  packageTypes: string[];
+import type { Draft } from "@/features/delivery/utils/draft";
+
+export interface CreateDeliveryFormData extends Draft {
+  /** Whether the customer chooses a time. Otherwise the drone comes as soon as possible. */
+  later: boolean;
 }
-
-export interface PackageType {
-  id: string;
-  label: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
-}
-
-
-import { MaterialIcons } from "@expo/vector-icons";

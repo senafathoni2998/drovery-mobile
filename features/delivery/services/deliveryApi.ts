@@ -14,10 +14,19 @@ function buildQuery(params: Record<string, unknown>): string {
   return '?' + entries.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
 }
 
+/** An order can take longer than other requests: the server may wait for the map and the weather. */
+const ORDER_TIMEOUT_MS = 15_000;
+
 export const deliveryApi = {
-  create(data: CreateDeliveryDto) {
+  /** `key` makes it one order, however often it is sent: see orderOnce. */
+  create(data: CreateDeliveryDto, key: string) {
     // Response carries the one-time plaintext handoffCode (see ApiCreatedDelivery).
-    return api.post<ApiCreatedDelivery>('/deliveries', data).then(keepHandoffCode);
+    return api
+      .post<ApiCreatedDelivery>('/deliveries', data, {
+        headers: { 'Idempotency-Key': key },
+        timeout: ORDER_TIMEOUT_MS,
+      })
+      .then(keepHandoffCode);
   },
 
   // Finalize a delivery awaiting handoff by submitting the recipient's 6-digit
@@ -55,10 +64,5 @@ export const deliveryApi = {
 
   cancel(id: string) {
     return api.post<ApiDelivery>(`/deliveries/${id}/cancel`);
-  },
-
-  // Clone a past delivery into a new one. Both pickup fields omitted → immediate (now).
-  reorder(id: string, body?: { pickupDate?: string; pickupTime?: string }) {
-    return api.post<ApiCreatedDelivery>(`/deliveries/${id}/reorder`, body ?? {}).then(keepHandoffCode);
   },
 };
