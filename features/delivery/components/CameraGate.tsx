@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useCameraPermissions } from "expo-camera";
 import { Button, IconBubble, ScreenHeader, Text } from "@/components/ui";
@@ -22,12 +22,9 @@ export function CameraGate({ reason, title, children }: CameraGateProps) {
   const [permission, request, check] = useCameraPermissions();
 
   // Opening this was the customer's own doing, so the question comes at once.
-  const hasAsked = useRef(false);
   const isOpenQuestion = permission?.status === "undetermined";
   useEffect(() => {
-    if (!isOpenQuestion || hasAsked.current) return;
-    hasAsked.current = true;
-    void request();
+    if (isOpenQuestion) void request();
   }, [isOpenQuestion, request]);
 
   // Back from the settings.
