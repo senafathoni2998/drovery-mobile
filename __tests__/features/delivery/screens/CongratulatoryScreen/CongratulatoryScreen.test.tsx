@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CongratulatoryScreen } from '@/features/delivery/screens/CongratulatoryScreen/CongratulatoryScreen';
 
-const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn() };
+const router = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissAll: jest.fn(), dismissTo: jest.fn() };
 
 const PARAMS = {
   deliveryId: 'd-1',
@@ -64,11 +64,11 @@ describe('CongratulatoryScreen', () => {
   });
 
   // Behaviour that must survive
-  it('shows the one-time handoff code and who to share it with', async () => {
+  it('shows the handoff code, who to share it with and where to find it later', async () => {
     await render(<CongratulatoryScreen />);
     expect(screen.getByText('482913')).toBeOnTheScreen();
     expect(screen.getByText(/Share this with Moko Diska\./)).toBeOnTheScreen();
-    expect(screen.getByText(/can.t show this code again/)).toBeOnTheScreen();
+    expect(screen.getByText(/look it up in the delivery/)).toBeOnTheScreen();
   });
 
   it('Track delivery closes the flow, then opens the delivery', async () => {
@@ -81,10 +81,10 @@ describe('CongratulatoryScreen', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd-1' } });
   });
 
-  it('Back to home closes the flow and goes nowhere else', async () => {
+  it('Back to home closes the flow and opens Home, also when the order started in another tab', async () => {
     await render(<CongratulatoryScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to home' }));
-    expect(router.dismissAll).toHaveBeenCalledTimes(1);
+    expect(router.dismissTo).toHaveBeenCalledWith('/(tabs)');
     expect(router.push).not.toHaveBeenCalled();
   });
 

@@ -10,6 +10,7 @@ import {
   favoriteApi,
   type Favorite,
 } from "@/features/favorites/services/favoriteApi";
+import { orderPlaced } from "@/features/delivery/utils/orderPlaced";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -46,11 +47,7 @@ export function FavoritesScreen() {
     if (orderingId) return;
     try {
       setOrderingId(id);
-      const delivery = await favoriteApi.orderFromFavorite(id);
-      router.push({
-        pathname: "/delivery-detail",
-        params: { id: delivery.id },
-      });
+      router.push(orderPlaced(await favoriteApi.orderFromFavorite(id)));
     } catch (err: any) {
       Alert.alert("Error", err?.message ?? "Failed to place the order");
     } finally {

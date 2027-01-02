@@ -41,6 +41,17 @@ const bento = {
   receiver: 'Raka Contoh',
   packages: 'Small, 0.5 kg',
 };
+const ordered = {
+  id: 'd9',
+  trackingId: 'B7D2E4F6',
+  fromAddress: 'Jl. Contoh No. 10',
+  toAddress: 'Jl. Percobaan No. 88',
+  receiver: 'Raka Contoh',
+  pickupDate: '2027-01-02T00:00:00.000Z',
+  pickupTime: '09:00',
+  estimatedPrice: 14.53,
+  handoffCode: '482913',
+};
 const contract = { ...bento, id: 'f2', label: 'Signed contract (Document)', receiver: 'Sari Contoh' };
 
 function mockFavorites(state: Partial<{ data: unknown[]; loading: boolean; error: string | null }> = {}) {
@@ -58,7 +69,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (useRouter as jest.Mock).mockReturnValue(router);
   remove.mockResolvedValue(undefined);
-  orderFromFavorite.mockResolvedValue({ id: 'd9' });
+  orderFromFavorite.mockResolvedValue(ordered);
   mockFavorites();
 });
 
@@ -98,12 +109,25 @@ describe('FavoritesScreen', () => {
   });
 
   // Behaviour that must survive
-  it('orders again and opens the new delivery', async () => {
+  it('orders again and shows the new order with its handoff code', async () => {
     await render(<FavoritesScreen />);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Order again' })[1]);
     await waitFor(() => expect(orderFromFavorite).toHaveBeenCalledWith('f2'));
     await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/delivery-detail', params: { id: 'd9' } }),
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/delivery-congratulations',
+        params: {
+          deliveryId: 'd9',
+          orderId: 'B7D2E4F6',
+          from: 'Jl. Contoh No. 10',
+          to: 'Jl. Percobaan No. 88',
+          receiver: 'Raka Contoh',
+          pickupDate: '2027-01-02',
+          pickupTime: '09:00',
+          price: '14.53',
+          handoffCode: '482913',
+        },
+      }),
     );
   });
 
@@ -125,12 +149,12 @@ describe('FavoritesScreen', () => {
 
   // States the artboard omits
   it('shows the order as busy while it is being placed and blocks a second press', async () => {
-    let finish: (value: { id: string }) => void = () => undefined;
+    let finish: (value: typeof ordered) => void = () => undefined;
     orderFromFavorite.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render(<FavoritesScreen />);
     const pending = fireEvent.press(screen.getAllByRole('button', { name: 'Order again' })[0]);
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Order again' })[0]).toBeBusy());
-    await act(async () => finish({ id: 'd1' }));
+    await act(async () => finish(ordered));
     await pending;
     expect(orderFromFavorite).toHaveBeenCalledTimes(1);
   });

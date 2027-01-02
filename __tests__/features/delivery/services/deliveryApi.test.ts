@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import { deliveryApi } from '@/features/delivery/services/deliveryApi';
 import { api } from '@/services/api/apiClient';
 
@@ -10,6 +11,7 @@ jest.mock('@/services/api/apiClient', () => ({
 
 const mockGet = api.get as jest.Mock;
 const mockPost = api.post as jest.Mock;
+const mockSetItem = SecureStore.setItemAsync as jest.Mock;
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -154,15 +156,44 @@ describe('deliveryApi.cancel', () => {
 // ==================== confirmHandoff ====================
 
 describe('deliveryApi.confirmHandoff', () => {
-  it('posts the code to /confirm-handoff with noAuthRetry (a 401 is wrong-code, not logout)', () => {
+  it('posts the code like any other request, so that an expired session is renewed first', () => {
     mockPost.mockResolvedValue({});
 
     deliveryApi.confirmHandoff('uuid-123', '123456');
 
-    expect(mockPost).toHaveBeenCalledWith(
-      '/deliveries/uuid-123/confirm-handoff',
-      { code: '123456' },
-      { noAuthRetry: true },
-    );
+    expect(mockPost).toHaveBeenCalledWith('/deliveries/uuid-123/confirm-handoff', { code: '123456' });
+  });
+});
+
+// ==================== the handoff code of a new delivery ====================
+
+describe('the handoff code', () => {
+  const created = { id: 'd-2', handoffCode: '482913' };
+
+  it.each([
+    ['a new delivery', () => deliveryApi.create({} as never)],
+    ['one that is ordered again', () => deliveryApi.reorder('d-1')],
+  ])('of %s is kept on this phone', async (_, order) => {
+    mockPost.mockResolvedValue(created);
+
+    await expect(order()).resolves.toBe(created);
+
+    expect(mockSetItem).toHaveBeenCalledWith('drovery_handoff_d-2', '482913');
+  });
+
+  it('does not fail an order that went through when this phone cannot keep it', async () => {
+    mockPost.mockResolvedValue(created);
+    mockSetItem.mockRejectedValueOnce(new Error('Keystore is locked'));
+
+    await expect(deliveryApi.reorder('d-1')).resolves.toBe(created);
+  });
+
+  it('is replaced by a new one, which is kept as well', async () => {
+    mockPost.mockResolvedValue({ handoffCode: '730164' });
+
+    await expect(deliveryApi.newHandoffCode('d-2')).resolves.toBe('730164');
+
+    expect(mockPost).toHaveBeenCalledWith('/deliveries/d-2/handoff-code');
+    expect(mockSetItem).toHaveBeenCalledWith('drovery_handoff_d-2', '730164');
   });
 });

@@ -31,6 +31,7 @@ import {
 import { FooterActions } from "./components/FooterActions";
 import { StepItem } from "./components/StepItem";
 import { deliveryTime, expectedArrival, formatMoment, formatPickup } from "../../utils/deliveryTime";
+import { orderPlaced } from "../../utils/orderPlaced";
 
 // Mirrors the backend: only these statuses can be canceled.
 const CANCELABLE_STATUSES = ["SCHEDULED", "PENDING", "CONFIRMED"];
@@ -99,11 +100,7 @@ export function DeliveryDetailScreen() {
     if (!apiDelivery) return;
     try {
       setReordering(true);
-      const created = await deliveryApi.reorder(apiDelivery.id);
-      router.replace({
-        pathname: "/delivery-detail",
-        params: { id: created.id },
-      });
+      router.replace(orderPlaced(await deliveryApi.reorder(apiDelivery.id)));
     } catch (err) {
       Alert.alert(
         "Couldn't reorder",

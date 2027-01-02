@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Button, Card, Text, TextField } from "@/components/ui";
+import { Button, Card, Notice, Text, TextField } from "@/components/ui";
 import { palette, textStyles } from "@/styles/common";
 import { ApiError } from "@/services/api/apiClient";
 import { deliveryApi } from "../../../services/deliveryApi";
@@ -20,8 +20,7 @@ interface HandoffConfirmCardProps {
 /**
  * Inline card shown ONLY while a delivery is AWAITING_HANDOFF. The recipient's
  * 6-digit code finalizes the delivery (→ DELIVERED). Errors are discriminated by
- * HTTP status (never message text); a wrong-code 401 stays in the card (the API
- * call opts out of the auth-refresh/logout interceptor via noAuthRetry).
+ * HTTP status (never message text).
  */
 export function HandoffConfirmCard({
   deliveryId,
@@ -31,7 +30,12 @@ export function HandoffConfirmCard({
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState<string | null>(null);
+  // The code the customer asked for. Null when this phone does not have it.
+  const [mine, setMine] = useState<string | null>();
+  const [renewing, setRenewing] = useState(false);
+  const [renewError, setRenewError] = useState<string | null>(null);
+
+  const readMine = () => getHandoffCode(deliveryId).catch(() => null);
 
   const handleChange = (v: string) => {
     setCode(v.replace(/\D/g, "").slice(0, 6));
@@ -53,6 +57,11 @@ export function HandoffConfirmCard({
         // Wrong code, still under the attempt cap.
         setCode("");
         setError("That code isn't right. Check it with your recipient and try again.");
+        // Refused although it is the one on this phone: it was replaced on another one.
+        if (err instanceof ApiError && err.code === "HANDOFF_INVALID_CODE" && code === (await readMine())) {
+          void clearHandoffCode(deliveryId);
+          setMine(null);
+        }
       } else if (status === 423) {
         // Locked: the backend has already failed the delivery. Resync the UI.
         void clearHandoffCode(deliveryId);
@@ -83,15 +92,20 @@ export function HandoffConfirmCard({
     }
   };
 
-  const handleReveal = async () => {
-    const stored = await getHandoffCode(deliveryId).catch(() => null);
-    // The code is only ever stored on the device that created the delivery, and
-    // the server never returns it again. A cache miss means "wrong device", not a
-    // support ticket — so guide the user to the sender instead of a dead end.
-    setRevealed(
-      stored ??
-        "This code is only saved on the phone that created the delivery. Ask the sender to read it to you.",
-    );
+  const handleReveal = async () => setMine(await readMine());
+
+  const handleNewCode = async () => {
+    setRenewing(true);
+    setRenewError(null);
+    try {
+      setMine(await deliveryApi.newHandoffCode(deliveryId));
+    } catch (err) {
+      setRenewError(err instanceof Error ? err.message : "Please try again.");
+      // Settled in the meantime: show how.
+      if (err instanceof ApiError && err.status === 409) await onConfirmed();
+    } finally {
+      setRenewing(false);
+    }
   };
 
   return (
@@ -142,7 +156,25 @@ export function HandoffConfirmCard({
         onPress={handleReveal}
         style={styles.reveal}
       />
-      {revealed ? <Text style={styles.revealed}>{revealed}</Text> : null}
+      {mine ? <Text selectable style={styles.mine}>{mine}</Text> : null}
+      {mine === null ? (
+        <View style={styles.missing}>
+          <Text style={styles.missingText}>
+            The code is not on this phone. You can get a new one here. The code from before will
+            stop working.
+          </Text>
+          {renewError ? (
+            <Notice tone="error">{`Couldn't get a new code. ${renewError}`}</Notice>
+          ) : null}
+          <Button
+            label="Get a new code"
+            variant="secondary"
+            size="sm"
+            onPress={() => void handleNewCode()}
+            loading={renewing}
+          />
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -181,9 +213,21 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginTop: 4,
   },
-  revealed: {
-    ...textStyles.small,
+  mine: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: "800",
+    letterSpacing: 8,
     textAlign: "center",
     marginTop: 4,
+    color: palette.ink,
+  },
+  missing: {
+    gap: 12,
+    marginTop: 4,
+  },
+  missingText: {
+    ...textStyles.small,
+    textAlign: "center",
   },
 });
