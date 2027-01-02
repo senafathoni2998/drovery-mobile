@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { colors, radius } from '@/styles/common';
@@ -22,12 +22,14 @@ jest.mock('expo-location', () => ({
 }));
 
 const mockTakePicture = jest.fn();
+const mockCamera = jest.fn();
 jest.mock('expo-camera', () => {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const React = require('react');
   const { View } = require('react-native');
   const CameraView = React.forwardRef((props: object, ref: React.Ref<unknown>) => {
     React.useImperativeHandle(ref, () => ({ takePictureAsync: mockTakePicture }));
+    mockCamera(props);
     return React.createElement(View, props);
   });
   CameraView.displayName = 'CameraView';
@@ -96,11 +98,23 @@ describe('ProofCaptureScreen', () => {
   it('takes the picture, submits it for the delivery and leaves', async () => {
     await render(<ProofCaptureScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
-    expect(mockTakePicture).toHaveBeenCalledWith({ base64: true, quality: 0.4 });
     await waitFor(() =>
       expect(submit).toHaveBeenCalledWith('D-1', { photoBase64: 'abc', lat: undefined, lng: undefined }),
     );
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+
+  // The server takes 1 MB, and a photo in full size is several times that.
+  it.each([
+    ['ios', '1280x720'],
+    ['android', '1280x960'],
+  ] as const)('takes a photo that is small enough to send (%s)', async (os, pictureSize) => {
+    const platform = jest.replaceProperty(Platform, 'OS', os);
+    await render(<ProofCaptureScreen />);
+    platform.restore();
+    expect(mockCamera).toHaveBeenCalledWith(expect.objectContaining({ pictureSize }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }));
+    expect(mockTakePicture).toHaveBeenCalledWith({ base64: true, quality: 0.6 });
   });
 
   it('reports a failed upload and stays on the screen', async () => {
