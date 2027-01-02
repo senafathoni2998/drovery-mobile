@@ -22,7 +22,7 @@ import { parseWireDate, WIRE_TIME_RE } from "@/features/delivery/utils/pickupDat
 import { recurringApi, type RecurrenceFreq } from "@/features/recurring/services/recurringApi";
 import { DAYS } from "@/features/recurring/utils/cadence";
 import { reasonOf } from "@/hooks/useLoaded";
-import { ApiError } from "@/services/api/apiClient";
+import { isUnanswered } from "@/services/api/apiClient";
 import { commonStyles, radius, selectionColors, textStyles } from "@/styles/common";
 
 const FREQUENCIES = [
@@ -83,7 +83,7 @@ export function RepeatDeliveryScreen() {
       });
       router.replace("/recurring-deliveries");
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 0) {
+      if (isUnanswered(failure)) {
         // It may be there already, and a second one orders everything twice.
         Alert.alert(
           "We did not get an answer",

@@ -1,5 +1,5 @@
 import { uuid } from 'expo';
-import { ApiError } from '@/services/api/apiClient';
+import { isUnanswered } from '@/services/api/apiClient';
 import type { ApiCreatedDelivery } from '@/services/api/types';
 
 const SECOND_TRY_MS = 1_500;
@@ -7,8 +7,6 @@ const REMEMBER_MS = 10 * 60_000;
 
 /** The keys of orders that are on their way, or whose answer never came. */
 const open = new Map<string, { key: string; since: number }>();
-
-const isUnanswered = (error: unknown) => error instanceof ApiError && error.status === 0;
 
 /**
  * Places an order once, however often it has to be sent. The server knows it by its key: the same

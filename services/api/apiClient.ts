@@ -11,6 +11,13 @@ interface RequestOptions {
   noAuthRetry?: boolean;
 }
 
+/** For an answer that did not come from our server, but from what stands in front of it. */
+function withoutWords(status: number): string {
+  if (status >= 500) return 'Drovery has a problem at the moment. Please try again in a few minutes.';
+  if (status === 413) return 'This is too large to send.';
+  return `Request failed with status ${status}`;
+}
+
 export class ApiError extends Error {
   /** Names the reason where the status alone does not tell, like HANDOFF_INVALID_CODE. */
   readonly code?: string;
@@ -21,11 +28,18 @@ export class ApiError extends Error {
   ) {
     // Several things can be wrong with a request, and then it is a list.
     const message = (body as { message?: string | string[] } | null)?.message;
-    super([message ?? `Request failed with status ${status}`].flat().join('\n'));
+    super([message ?? withoutWords(status)].flat().join('\n'));
     this.name = 'ApiError';
     this.code = (body as { code?: string } | null)?.code;
   }
 }
+
+/**
+ * Whether it is not known what became of a request. Nobody answered, or only what stands in front
+ * of the server did: that can give up on a request which the server goes on with.
+ */
+export const isUnanswered = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 0 || (error.status >= 500 && error.body === null));
 
 /** The refresh that is running. Every request that is refused meanwhile waits for the same one. */
 let refreshing: Promise<boolean> | null = null;
@@ -122,11 +136,11 @@ async function request<T>(
     // Handle no-content responses
     if (res.status === 204) return undefined as T;
 
-    const json = await res.json();
-
     if (!res.ok) {
-      throw new ApiError(res.status, json);
+      // A page of HTML, when it does not come from our server.
+      throw new ApiError(res.status, await res.json().catch(() => null));
     }
+    const json = await res.json();
 
     // Unwrap TransformInterceptor wrapper: { success, data, timestamp }
     return (json.data !== undefined ? json.data : json) as T;
