@@ -36,7 +36,7 @@ const bento = {
   packageWeight: 0.5,
   packageTypes: ['food'],
 };
-const contract = { ...bento, id: 'f2', label: 'Signed contract (Document)', receiver: 'Sari Contoh' };
+const contract = { ...bento, id: 'f2', label: 'Signed contract (Document)', receiver: 'Sari Contoh', receiverPhone: '081234567890' };
 
 function mockFavorites(state: Partial<{ data: unknown[]; loading: boolean; error: string | null }> = {}) {
   (useFavorites as jest.Mock).mockReturnValue({
@@ -103,6 +103,7 @@ describe('FavoritesScreen', () => {
         from: 'Jl. Contoh No. 10',
         to: 'Jl. Percobaan No. 88',
         receiver: 'Sari Contoh',
+        receiverPhone: '081234567890',
         packages: 'Small, 0.5 kg',
         packageSize: 'Small',
         packageWeight: '0.5',

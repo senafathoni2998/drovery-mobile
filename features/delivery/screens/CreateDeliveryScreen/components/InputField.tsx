@@ -14,7 +14,9 @@ export interface InputFieldProps {
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   editable?: boolean;
-  keyboardType?: "default" | "email-address" | "decimal-pad";
+  keyboardType?: "default" | "email-address" | "decimal-pad" | "phone-pad";
+  /** Under the box, as long as there is no error. */
+  hint?: string;
   /** A unit shown at the right end of the box, such as "kg". */
   suffix?: string;
 }
@@ -29,6 +31,7 @@ export function InputField({
   editable = true,
   keyboardType = "default",
   suffix,
+  hint,
 }: InputFieldProps) {
   return (
     <TextField
@@ -37,6 +40,7 @@ export function InputField({
       placeholderTextColor={colors.text.placeholder}
       value={value}
       error={error}
+      hint={hint}
       onChangeText={onChangeText}
       onBlur={onBlur}
       editable={editable}

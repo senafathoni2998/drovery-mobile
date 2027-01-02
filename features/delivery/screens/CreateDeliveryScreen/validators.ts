@@ -30,6 +30,12 @@ export function validateWeight(value: string, packageSize: string): true | strin
   return true;
 }
 
+/** As the server takes it: it can be left out, and what people put between the digits is fine. */
+export function validatePhone(value: string): true | string {
+  const digits = value.replace(/[\s().-]/g, "");
+  return !digits || /^\+?\d{7,15}$/.test(digits) || "Check this phone number";
+}
+
 /** The server takes a pickup at most this far ahead. */
 const MAX_DAYS_AHEAD = 60;
 

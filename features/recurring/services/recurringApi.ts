@@ -28,6 +28,7 @@ export interface RecurringDelivery {
   toLat: number | null;
   toLng: number | null;
   receiver: string;
+  receiverPhone?: string | null;
   packages: string;
   packageSize: string;
   packageWeight: number;
@@ -56,6 +57,7 @@ export interface CreateRecurringDeliveryInput {
   fromAddress: string;
   toAddress: string;
   receiver: string;
+  receiverPhone?: string;
   packages: string;
   packageSize: string;
   packageWeight: number;

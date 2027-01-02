@@ -54,6 +54,7 @@ const FILLED = {
   from: HOME,
   to: OFFICE,
   receiver: 'Rina Tester',
+  receiverPhone: '',
   packages: 'Aspirin',
   packageSize: 'Small',
   packageWeight: '0.4',
@@ -69,6 +70,23 @@ describe('CreateDeliveryScreen', () => {
       expect(screen.getByRole('header', { name: name })).toBeOnTheScreen();
     }
     expect(screen.getByRole('button', { name: 'Continue' })).toBeOnTheScreen();
+  });
+
+  it('takes the phone number of the receiver, and does not insist on it', async () => {
+    await render(<CreateDeliveryScreen />);
+    await fillTheForm();
+    const phone = screen.getByLabelText('Phone number (optional)');
+    await fireEvent.changeText(phone, 'call me');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Check this phone number')).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(phone, '+62 812-3456-7890');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/delivery-confirmation',
+      params: expect.objectContaining({ receiver: 'Rina Tester', receiverPhone: '+62 812-3456-7890' }),
+    });
   });
 
   it('joins the pickup to the drop-off with the shared dotted line', async () => {

@@ -9,7 +9,7 @@ permissions the app actually requests and the data the backend actually stores.
 | --- | --- | --- | --- | --- |
 | Name | Yes | No | Account management, delivery handoff | Required |
 | Email address | Yes | No | Account management, transactional email | Required |
-| Phone number | Yes | No | Delivery coordination | Optional |
+| Phone number | Yes | No | Delivery coordination: of the customer, and of the receiver | Optional |
 | Physical address | Yes | No | Pickup and delivery points | Required |
 | Approximate location | Yes | No | "Use my current location" for an address | Optional |
 | Precise location | Yes | No | "Use my current location" for an address | Optional |

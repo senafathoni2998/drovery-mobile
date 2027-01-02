@@ -110,6 +110,7 @@ export function ConfirmationDeliveryScreen() {
             fromAddress: draft.from,
             toAddress: draft.to,
             receiver: draft.receiver,
+            receiverPhone: draft.receiverPhone || undefined,
             packages: draft.packages,
             packageSize: draft.packageSize,
             packageWeight: parseWeight(draft.packageWeight) ?? 0,
@@ -234,6 +235,9 @@ export function ConfirmationDeliveryScreen() {
           <View style={s.rows}>
             <DetailRow label="Sender" value="You" />
             <DetailRow label="Receiver" value={draft.receiver} />
+            {draft.receiverPhone ? (
+              <DetailRow label="Receiver's phone" value={draft.receiverPhone} />
+            ) : null}
             <DetailRow
               label="Pickup"
               value={

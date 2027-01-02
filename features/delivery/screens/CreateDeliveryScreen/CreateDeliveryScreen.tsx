@@ -14,6 +14,7 @@ import { draftParams, readDraft } from "@/features/delivery/utils/draft";
 import { isOnAnotherClock, suggestedPickup } from "@/features/delivery/utils/jakartaTime";
 import type { CreateDeliveryFormData } from "./CreateDeliveryScreen.types";
 import {
+  validatePhone,
   validateWeight,
   validatePickupDate,
   validatePickupTime,
@@ -34,7 +35,7 @@ import {
 /** The sections of the form, top to bottom, with the fields in each of them. */
 const SECTIONS = {
   location: ["from", "to"],
-  receiver: ["receiver"],
+  receiver: ["receiver", "receiverPhone"],
   package: ["packages", "packageSize", "packageWeight", "packageTypes"],
   pickup: ["pickupDate", "pickupTime"],
 } as const;
@@ -71,7 +72,9 @@ export function CreateDeliveryScreen() {
   useEffect(() => {
     const values = getValues();
     const first = (Object.keys(SECTIONS) as Section[]).find(
-      (section) => section !== "pickup" && SECTIONS[section].some((field) => !values[field].length),
+      (section) =>
+        section !== "pickup" &&
+        SECTIONS[section].some((field) => field !== "receiverPhone" && !values[field].length),
     );
     if (!first || first === "location") return;
     const timer = setTimeout(() => scrollTo(first), 400);
@@ -186,6 +189,23 @@ export function CreateDeliveryScreen() {
                   error={errors.receiver?.message}
                   onChangeText={onChange}
                   onBlur={onBlur}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="receiverPhone"
+              rules={{ validate: validatePhone }}
+              render={({ field: { onChange, onBlur, value } }) => (
+                <InputField
+                  label="Phone number (optional)"
+                  placeholder="0812 3456 7890"
+                  hint="To send them the link, and for support when the drone waits"
+                  value={value}
+                  error={errors.receiverPhone?.message}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  keyboardType="phone-pad"
                 />
               )}
             />

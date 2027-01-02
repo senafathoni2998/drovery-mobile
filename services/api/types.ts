@@ -67,6 +67,8 @@ export interface ApiDelivery {
   toLat: number | null;
   toLng: number | null;
   receiver: string;
+  /** A server from before it was asked for leaves it out. */
+  receiverPhone?: string | null;
   packages: string;
   packageSize: string;
   packageWeight: number;
@@ -82,6 +84,8 @@ export interface ApiDelivery {
   payment?: ApiPayment | null;
   /** What is not in the price and the payment. Only with a single delivery. */
   money?: { creditsUsed: number; returned: number };
+  /** The page for the receiver. Only with a single delivery, and null when the server has none. */
+  shareUrl?: string | null;
   proofOfDelivery?: ApiProofOfDelivery | null;
 }
 
@@ -122,6 +126,7 @@ export interface CreateDeliveryDto {
   fromAddress: string;
   toAddress: string;
   receiver: string;
+  receiverPhone?: string;
   packages: string;
   packageSize: string;
   packageWeight: number;

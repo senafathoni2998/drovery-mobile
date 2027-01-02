@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -151,6 +151,46 @@ describe('DeliveryDetailScreen', () => {
   });
 
   // Behaviour that must survive
+  describe('what the receiver should know', () => {
+    const shareUrl = 'https://drovery.example.com/api/v1/t/abc';
+    const share = jest.spyOn(Share, 'share');
+    beforeEach(() => share.mockReset().mockResolvedValue({ action: 'sharedAction' }));
+    const shared = async () => {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Share with Raka Contoh' }));
+      return (share.mock.calls[0][0] as { message: string }).message;
+    };
+
+    it('can be shared while it is under way, with the code that is kept on this phone', async () => {
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      mockDelivery({ shareUrl });
+      await render(<DeliveryDetailScreen />);
+      const message = await shared();
+      expect(getHandoffCode).toHaveBeenCalledWith('d-1');
+      expect(message).toContain(shareUrl);
+      expect(message).toContain('482913');
+    });
+
+    it('is the link alone on a phone without the code', async () => {
+      (getHandoffCode as jest.Mock).mockResolvedValue(null);
+      mockDelivery({ shareUrl });
+      await render(<DeliveryDetailScreen />);
+      expect(await shared()).not.toMatch(/code/i);
+    });
+
+    it.each(['DELIVERED', 'CANCELED', 'DELIVERY_FAILED', 'RETURNING'])('is not offered any more when it is %s', async (status) => {
+      (getHandoffCode as jest.Mock).mockResolvedValue('482913');
+      mockDelivery({ shareUrl, status });
+      await render(<DeliveryDetailScreen />);
+      expect(screen.queryByText('For Raka Contoh')).toBeNull();
+    });
+
+    it('has the phone number with the other details', async () => {
+      mockDelivery({ receiverPhone: '081234567890' });
+      await render(<DeliveryDetailScreen />);
+      expect(screen.getByText('081234567890')).toBeOnTheScreen();
+    });
+  });
+
   it('starts a conversation about this delivery', async () => {
     await render(<DeliveryDetailScreen />);
     await fireEvent.press(screen.getByRole('button', { name: /Contact support/ }));
