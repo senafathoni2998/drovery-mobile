@@ -14,7 +14,7 @@ interface HandoffConfirmCardProps {
   deliveryId: string;
   toAddress: string;
   /** Re-fetch the delivery (the server is the source of truth for the new state). */
-  onConfirmed: () => void;
+  onConfirmed: () => Promise<void>;
 }
 
 /**
@@ -46,7 +46,7 @@ export function HandoffConfirmCard({
       await deliveryApi.confirmHandoff(deliveryId, code);
       void clearHandoffCode(deliveryId); // code is spent
       Alert.alert("Delivery confirmed", "Your package has been handed off.");
-      onConfirmed();
+      await onConfirmed(); // busy until then, so that it is not confirmed twice
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       if (status === 401) {
@@ -60,7 +60,7 @@ export function HandoffConfirmCard({
           "Handoff locked",
           "Too many incorrect codes — this delivery has been marked as failed. Please contact support.",
         );
-        onConfirmed();
+        await onConfirmed();
       } else if (status === 409 || status === 404) {
         // Raced (already completed / no longer awaiting / gone) — resync.
         Alert.alert(
@@ -69,7 +69,7 @@ export function HandoffConfirmCard({
             ? err.message
             : "This delivery is no longer awaiting handoff.",
         );
-        onConfirmed();
+        await onConfirmed();
       } else {
         // Network / 5xx — keep the entered code so the user can retry.
         setError(
@@ -129,7 +129,7 @@ export function HandoffConfirmCard({
 
       <Button
         label="Confirm handoff"
-        onPress={handleConfirm}
+        onPress={() => void handleConfirm()}
         disabled={code.length !== 6}
         loading={submitting}
         style={styles.confirm}

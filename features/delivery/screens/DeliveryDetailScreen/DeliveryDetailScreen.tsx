@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import {
   Button,
@@ -50,6 +50,9 @@ export function DeliveryDetailScreen() {
   const { data: apiDelivery, loading, error, refetch } = useDelivery(params.id);
   const [canceling, setCanceling] = useState(false);
   const [reordering, setReordering] = useState(false);
+
+  // The photo is taken on a screen of its own, and a delivery moves on while the map is open.
+  useFocusEffect(useCallback(() => { refetch(); }, [refetch]));
 
   // Once the delivery settles, drop the cached handoff code (spent or moot) so a
   // stale secret doesn't linger on the device.
@@ -184,7 +187,8 @@ export function DeliveryDetailScreen() {
 
   const proof = apiDelivery?.proofOfDelivery ?? null;
 
-  if (loading) {
+  // Not while it is loaded again: that would also lose the place on the page.
+  if (loading && apiDelivery?.id !== params.id) {
     return (
       <View style={commonStyles.container}>
         <ScreenHeader title="Delivery detail" />
