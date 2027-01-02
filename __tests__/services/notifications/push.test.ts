@@ -58,7 +58,7 @@ describe('push notifications service', () => {
       );
     });
 
-    it('returns null and does not register when permission is denied', async () => {
+    it('registers nothing when permission is denied, and asks once while the app runs', async () => {
       (mockedNotif.getPermissionsAsync as jest.Mock).mockResolvedValue({
         status: 'denied',
       });
@@ -70,6 +70,10 @@ describe('push notifications service', () => {
 
       expect(token).toBeNull();
       expect(notificationApi.registerDevice).not.toHaveBeenCalled();
+
+      // Choosing another language draws the app from the start. Android lets an app ask twice ever.
+      await registerForPushNotifications();
+      expect(mockedNotif.requestPermissionsAsync).toHaveBeenCalledTimes(1);
     });
 
     it('degrades gracefully (returns null) if the native call throws', async () => {
