@@ -17,7 +17,8 @@ const SHOW_TRYING_MS = 600;
 export type UnreachableViewProps = {
   /** Resolves when the try is over. This view has been replaced by then if it worked. */
   onRetry: () => Promise<void>;
-  onLogout: () => void;
+  /** Resolves when the session is gone. The server is told first, and may be slow to answer. */
+  onLogout: () => Promise<void>;
 };
 
 /**
@@ -26,27 +27,34 @@ export type UnreachableViewProps = {
  */
 export function UnreachableView({ onRetry, onLogout }: UnreachableViewProps) {
   const insets = useSafeAreaInsets();
-  const [trying, setTrying] = useState(false);
+  // One at a time: a try could bring the session back while it is being ended.
+  const [busy, setBusy] = useState<'retry' | 'logout' | null>(null);
 
   const retry = useCallback(async () => {
-    setTrying(true);
+    setBusy('retry');
     await Promise.all([onRetry(), new Promise((resolve) => setTimeout(resolve, SHOW_TRYING_MS))]);
-    setTrying(false);
+    setBusy(null);
   }, [onRetry]);
 
+  const logOut = async () => {
+    setBusy('logout');
+    await onLogout();
+    setBusy(null);
+  };
+
   useEffect(() => {
-    if (trying) return;
+    if (busy) return;
     const timer = setTimeout(retry, RETRY_EVERY_MS);
     return () => clearTimeout(timer);
-  }, [trying, retry]);
+  }, [busy, retry]);
 
   // Read out when this appears and when a try that was asked for fails, not after every try.
   const readOut = useRef(true);
   useEffect(() => {
-    if (trying || !readOut.current) return;
+    if (busy || !readOut.current) return;
     readOut.current = false;
     announce(`${TITLE}. ${MESSAGE}`);
-  }, [trying]);
+  }, [busy]);
 
   return (
     <View style={styles.root}>
@@ -60,14 +68,21 @@ export function UnreachableView({ onRetry, onLogout }: UnreachableViewProps) {
       <View style={[styles.bottom, { paddingBottom: 16 + insets.bottom }]}>
         <Button
           label="Try again"
-          loading={trying}
+          loading={busy === 'retry'}
+          disabled={busy === 'logout'}
           onPress={() => {
             readOut.current = true;
             void retry();
           }}
         />
-        {/* Not during a try: that one could bring the session back while it is being ended. */}
-        <Button label="Log out" variant="text" size="md" disabled={trying} onPress={onLogout} />
+        <Button
+          label="Log out"
+          variant="text"
+          size="md"
+          loading={busy === 'logout'}
+          disabled={busy === 'retry'}
+          onPress={() => void logOut()}
+        />
       </View>
     </View>
   );

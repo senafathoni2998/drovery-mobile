@@ -393,6 +393,34 @@ describe('401 token refresh flow', () => {
     expect(onLogout).not.toHaveBeenCalled();
   });
 
+  it('does not bring back a session that was signed out during the refresh', async () => {
+    mockGetRefreshToken.mockResolvedValueOnce('refresh-token').mockResolvedValue(null);
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({ accessToken: 'new-access', refreshToken: 'new-refresh' }));
+
+    await expect(api.get('/protected')).rejects.toMatchObject({ status: 401 });
+
+    expect(mockSaveTokens).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 401])('leaves whoever signed in during the refresh alone when it is answered with %i', async (status) => {
+    mockGetRefreshToken.mockResolvedValueOnce('refresh-token').mockResolvedValue('of-somebody-else');
+    const onLogout = jest.fn();
+    setOnLogout(onLogout);
+    (fetch as jest.Mock)
+      .mockResolvedValueOnce(mockResponse({}, 401, false))
+      .mockResolvedValueOnce(mockResponse({ accessToken: 'new-access', refreshToken: 'new-refresh' }, status));
+
+    await expect(api.post('/deliveries', {})).rejects.toMatchObject({ status: 401 });
+
+    expect(mockSaveTokens).not.toHaveBeenCalled();
+    expect(mockClearTokens).not.toHaveBeenCalled();
+    expect(onLogout).not.toHaveBeenCalled();
+    // Nor is the old request repeated in their name.
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('does not wait for a refresh longer than for any other request', async () => {
     mockGetRefreshToken.mockResolvedValue('refresh-token');
     (fetch as jest.Mock)
