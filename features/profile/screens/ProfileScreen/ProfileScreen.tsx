@@ -23,6 +23,7 @@ export function ProfileScreen() {
       title: "Account settings",
       items: [
         { icon: "person-outline", title: "Edit profile", onPress: () => router.push("/edit-profile") },
+        { icon: "key-outline", title: "Change password", onPress: () => router.push("/change-password") },
         { icon: "card-outline", title: "Payment methods", onPress: () => router.push("/payment-methods") },
         { icon: "location-outline", title: "Saved addresses", onPress: () => router.push("/addresses") },
         { icon: "notifications-outline", title: "Notification settings", onPress: () => router.push("/notification-settings") },
