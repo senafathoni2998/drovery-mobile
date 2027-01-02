@@ -30,7 +30,15 @@ describe('ShareWithReceiver', () => {
     const { message } = share.mock.calls[0][0] as { message: string };
     expect(message).toContain('Siti');
     expect(message).toContain(URL);
-    expect(message).toMatch(/code.*482913/);
+    expect(message).toMatch(/code.*482913.*Type it on that page/);
+  });
+
+  it('does not speak of a page when there is none', async () => {
+    await open({ shareUrl: null });
+    await press('Share with Siti');
+    const { message } = share.mock.calls[0][0] as { message: string };
+    expect(message).toContain('482913');
+    expect(message).not.toMatch(/page|null/);
   });
 
   it.each([

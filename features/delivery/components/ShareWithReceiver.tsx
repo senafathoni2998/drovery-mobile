@@ -31,7 +31,8 @@ export function ShareWithReceiver({ receiver, receiverPhone, shareUrl, code }: S
   const message = [
     t("Hi {receiver}, a Drovery drone is bringing you a package.", { receiver }),
     shareUrl ? t("Follow it here: {link}", { link: shareUrl }) : null,
-    code ? t("Your code is {code}. The drone asks for it when it hands over the package.", { code }) : null,
+    code && shareUrl ? t("Your code is {code}. Type it on that page when the drone is there.", { code }) : null,
+    code && !shareUrl ? t("Your code is {code}. Keep it ready for when the drone is there.", { code }) : null,
   ]
     .filter(Boolean)
     .join("\n");

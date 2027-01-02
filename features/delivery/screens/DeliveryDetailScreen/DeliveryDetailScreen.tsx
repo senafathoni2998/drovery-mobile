@@ -249,6 +249,8 @@ export function DeliveryDetailScreen() {
           <HandoffConfirmCard
             deliveryId={apiDelivery.id}
             toAddress={apiDelivery.toAddress}
+            receiver={apiDelivery.receiver}
+            hasReceiverPage={!!apiDelivery.shareUrl}
             onConfirmed={refetch}
           />
         )}
@@ -371,6 +373,16 @@ export function DeliveryDetailScreen() {
                 </Text>
               </View>
             )}
+            {proof.confirmedBy ? (
+              <View style={styles.proofMetaRow}>
+                <MaterialIcons name="pin" size={16} color={palette.inkMuted} />
+                <Text style={styles.proofMetaText}>
+                  {proof.confirmedBy === "RECEIVER"
+                    ? t("{name} entered the code", { name: proof.recipientName ?? apiDelivery.receiver })
+                    : t("You entered the code")}
+                </Text>
+              </View>
+            ) : null}
             {proof.lat != null && proof.lng != null && (
               <View style={styles.proofMetaRow}>
                 <MaterialIcons name="location-on" size={16} color={palette.inkMuted} />

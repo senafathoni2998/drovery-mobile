@@ -97,6 +97,8 @@ export interface ApiProofOfDelivery {
   /** Null until the customer takes one. */
   photoUrl: string | null;
   recipientName: string | null;
+  /** Who gave the code. Null for an older delivery, and left out by an older server. */
+  confirmedBy?: 'SENDER' | 'RECEIVER' | null;
   lat: number | null;
   lng: number | null;
   notes: string | null;

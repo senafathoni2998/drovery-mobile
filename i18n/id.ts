@@ -159,8 +159,9 @@ export const id: Record<string, string> = {
   'Hi {receiver}, a Drovery drone is bringing you a package.':
     'Halo {receiver}, ada paket untuk Anda yang diantar drone Drovery.',
   'Follow it here: {link}': 'Ikuti di sini: {link}',
-  'Your code is {code}. The drone asks for it when it hands over the package.':
-    'Kode Anda {code}. Drone memintanya saat menyerahkan paket.',
+  'Your code is {code}. Type it on that page when the drone is there.':
+    'Kode Anda {code}. Ketik di halaman itu saat drone tiba.',
+  'Your code is {code}. Keep it ready for when the drone is there.': 'Kode Anda {code}. Siapkan untuk saat drone tiba.',
   'Send to {receiver} on WhatsApp': 'Kirim ke WhatsApp {receiver}',
   'Share another way': 'Bagikan dengan cara lain',
   'Share with {receiver}': 'Bagikan ke {receiver}',
@@ -331,6 +332,8 @@ export const id: Record<string, string> = {
   'Delivery photo': 'Foto kiriman',
   'Delivered {date}': 'Sampai {date}',
   'Received by {name}': 'Diterima oleh {name}',
+  '{name} entered the code': '{name} memasukkan kodenya',
+  'You entered the code': 'Anda memasukkan kodenya',
   'No photo yet': 'Belum ada foto',
   'Take delivery photo': 'Ambil foto kiriman',
   'Pickup Scheduled': 'Penjemputan dijadwalkan',
@@ -356,9 +359,11 @@ export const id: Record<string, string> = {
   'Your package has been handed off.': 'Paket Anda sudah diserahkan.',
   'That code isn\'t right. Check it with your recipient and try again.':
     'Kodenya salah. Periksa lagi dengan penerima, lalu coba lagi.',
-  'Handoff locked': 'Serah terima terkunci',
-  'Too many incorrect codes — this delivery has been marked as failed. Please contact support.':
-    'Terlalu banyak kode salah. Kiriman ini dinyatakan gagal. Silakan hubungi tim bantuan.',
+  'Too many wrong codes': 'Terlalu banyak kode yang salah',
+  'The drone takes the package back to its base. Write to support about what happens next.':
+    'Drone membawa paketnya kembali ke pangkalan. Tulis ke tim bantuan untuk langkah berikutnya.',
+  '{receiver} can also type it on the page of the link that you sent.':
+    '{receiver} juga bisa mengetiknya di halaman tautan yang Anda kirim.',
   'Couldn\'t confirm': 'Tidak bisa mengonfirmasi',
   'This delivery is no longer awaiting handoff.': 'Kiriman ini tidak lagi menunggu serah terima.',
   'Network problem — check your connection and try again.':
@@ -369,8 +374,7 @@ export const id: Record<string, string> = {
   '6-digit handoff code': 'Kode serah terima 6 angka',
   'Enter the code shared with your recipient to release the package':
     'Masukkan kode yang diberikan kepada penerima untuk melepas paket',
-  'After several incorrect tries this delivery is locked and marked failed.':
-    'Setelah beberapa kali salah, kiriman ini terkunci dan dinyatakan gagal.',
+  'After 5 wrong codes the drone takes the package back.': 'Setelah 5 kode yang salah, drone membawa paketnya kembali.',
   'Forgot the code? Show mine': 'Lupa kodenya? Tampilkan',
   'The code is not on this phone. You can get a new one here. The code from before will stop working.':
     'Kodenya tidak ada di HP ini. Anda bisa meminta yang baru di sini. Kode yang lama tidak berlaku lagi.',

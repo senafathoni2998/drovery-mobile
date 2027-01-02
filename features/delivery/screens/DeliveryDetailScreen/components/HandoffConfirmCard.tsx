@@ -14,6 +14,9 @@ import {
 interface HandoffConfirmCardProps {
   deliveryId: string;
   toAddress: string;
+  receiver: string;
+  /** The receiver has a page where they can type the code too. */
+  hasReceiverPage: boolean;
   /** Re-fetch the delivery (the server is the source of truth for the new state). */
   onConfirmed: () => Promise<void>;
 }
@@ -26,6 +29,8 @@ interface HandoffConfirmCardProps {
 export function HandoffConfirmCard({
   deliveryId,
   toAddress,
+  receiver,
+  hasReceiverPage,
   onConfirmed,
 }: HandoffConfirmCardProps) {
   const [code, setCode] = useState("");
@@ -64,11 +69,11 @@ export function HandoffConfirmCard({
           setMine(null);
         }
       } else if (status === 423) {
-        // Locked: the backend has already failed the delivery. Resync the UI.
+        // Locked: the package goes home. Resync the UI.
         void clearHandoffCode(deliveryId);
         Alert.alert(
-          t("Handoff locked"),
-          t("Too many incorrect codes — this delivery has been marked as failed. Please contact support."),
+          t("Too many wrong codes"),
+          t("The drone takes the package back to its base. Write to support about what happens next."),
         );
         await onConfirmed();
       } else if (status === 409 || status === 404) {
@@ -119,6 +124,11 @@ export function HandoffConfirmCard({
           address: toAddress,
         })}
       </Text>
+      {hasReceiverPage ? (
+        <Text style={styles.helper}>
+          {t("{receiver} can also type it on the page of the link that you sent.", { receiver })}
+        </Text>
+      ) : null}
 
       <TextField
         containerStyle={styles.field}
@@ -139,7 +149,7 @@ export function HandoffConfirmCard({
       <View style={styles.caution}>
         <Ionicons name="information-circle-outline" size={18} color={palette.inkMuted} />
         <Text style={styles.cautionText}>
-          {t("After several incorrect tries this delivery is locked and marked failed.")}
+          {t("After 5 wrong codes the drone takes the package back.")}
         </Text>
       </View>
 
