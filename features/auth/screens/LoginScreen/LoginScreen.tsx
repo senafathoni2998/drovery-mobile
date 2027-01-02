@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { AuthHero, ScreenScroll, Button, Text } from "@/components/ui";
+import { BackHandler, StyleSheet, View } from "react-native";
+import { AuthHero, Button, KeyboardSpace, ScreenScroll, Text } from "@/components/ui";
 import { colors } from "@/styles/common";
 import { useAuth } from "@/contexts/AuthContext";
 import { authStyles } from "./LoginScreen.styles";
@@ -40,7 +40,6 @@ export function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
 
   // Sign-in is the root of the signed-out stack — there is genuinely nothing behind
@@ -68,9 +67,11 @@ export function LoginScreen() {
   const validate = (): boolean => {
     const next: FormErrors = {};
 
-    if (!formData.email) {
+    // A keyboard likes to add a space after an address that it fills in.
+    const email = formData.email.trim();
+    if (!email) {
       next.email = validationRules.emailRequired;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = validationRules.emailInvalid;
     }
 
@@ -101,10 +102,7 @@ export function LoginScreen() {
 
   // Render
   return (
-    <KeyboardAvoidingView
-      style={authStyles.page}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <KeyboardSpace style={authStyles.page}>
       <ScreenScroll testID="auth-scroll" bottom={20}>
         <AuthHero scene="login" brand />
 
@@ -119,10 +117,8 @@ export function LoginScreen() {
             errors={errors}
             loading={loading}
             showPassword={showPassword}
-            remember={remember}
             onUpdateField={updateField}
             onTogglePassword={() => setShowPassword(!showPassword)}
-            onToggleRemember={() => setRemember(!remember)}
             onSubmit={handleSubmit}
             onForgotPassword={() => router.push("/forgot-password")}
           />
@@ -133,7 +129,7 @@ export function LoginScreen() {
           </View>
         </View>
       </ScreenScroll>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 

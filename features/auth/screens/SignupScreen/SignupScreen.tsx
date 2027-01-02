@@ -1,11 +1,18 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { AuthHero, ScreenScroll, Button, PasswordField, Text, TextField } from "@/components/ui";
+import { Alert, StyleSheet, View } from "react-native";
+import {
+  AuthHero,
+  Button,
+  KeyboardSpace,
+  PasswordField,
+  ScreenScroll,
+  Text,
+  TextField,
+} from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { colors } from "@/styles/common";
 import { authStyles } from "../LoginScreen/LoginScreen.styles";
-import { SocialButtons } from "../LoginScreen/components/SocialButtons";
 
 // Types
 type FormErrors = {
@@ -13,6 +20,7 @@ type FormErrors = {
   email?: string;
   password?: string;
   confirmPassword?: string;
+  referralCode?: string;
 };
 
 type FormData = {
@@ -20,6 +28,7 @@ type FormData = {
   email: string;
   password: string;
   confirmPassword: string;
+  referralCode: string;
 };
 
 // Initial State
@@ -28,6 +37,7 @@ const initialFormData: FormData = {
   email: "",
   password: "",
   confirmPassword: "",
+  referralCode: "",
 };
 
 // Validation Rules
@@ -65,15 +75,17 @@ export function SignupScreen() {
   const validate = (): boolean => {
     const next: FormErrors = {};
 
-    if (!formData.name) {
+    const name = formData.name.trim();
+    if (!name) {
       next.name = validationRules.nameRequired;
-    } else if (formData.name.length < 2) {
+    } else if (name.length < 2) {
       next.name = validationRules.nameMinLength;
     }
 
-    if (!formData.email) {
+    const email = formData.email.trim();
+    if (!email) {
       next.email = validationRules.emailRequired;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       next.email = validationRules.emailInvalid;
     }
 
@@ -97,25 +109,24 @@ export function SignupScreen() {
     if (!validate()) return;
 
     setLoading(true);
-    const result = await signup(formData.name.trim(), formData.email.trim(), formData.password);
+    const result = await signup(
+      formData.name.trim(),
+      formData.email.trim(),
+      formData.password,
+      formData.referralCode.trim().toUpperCase() || undefined,
+    );
     setLoading(false);
-    if (result.success) {
-      Alert.alert("Success", "Account created successfully!", [
-        { text: "OK", onPress: () => router.replace("/(tabs)") },
-      ]);
-    } else {
-      Alert.alert("Signup Failed", result.error || "Please try again");
-    }
+    // Signed in, and the app moves on to Home by itself (see AuthGate).
+    if (result.success) return;
+    if (result.code === "REFERRAL_UNKNOWN") setErrors({ referralCode: result.error });
+    else Alert.alert("Couldn't create your account", result.error);
   };
 
   const goToLogin = () => router.replace("/login");
 
   // Render
   return (
-    <KeyboardAvoidingView
-      style={authStyles.page}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <KeyboardSpace style={authStyles.page}>
       <ScreenScroll testID="auth-scroll" bottom={20}>
         <AuthHero height={176} drone={{ x: 296, y: 50, scale: 0.7 }} brand />
 
@@ -167,6 +178,17 @@ export function SignupScreen() {
               onChangeText={(v) => updateField("confirmPassword", v)}
               editable={!loading}
             />
+            <TextField
+              label="Referral code (optional)"
+              placeholder="From the friend who invited you"
+              hint="You both get credit once your first paid delivery has arrived."
+              value={formData.referralCode}
+              error={errors.referralCode}
+              onChangeText={(v) => updateField("referralCode", v)}
+              editable={!loading}
+              autoCapitalize="characters"
+              autoCorrect={false}
+            />
           </View>
 
           <Button
@@ -176,20 +198,25 @@ export function SignupScreen() {
             style={authStyles.action}
           />
 
-          <SocialButtons />
-
           <View style={styles.signin}>
             <Text style={styles.signinText}>Already have an account?</Text>
             <Button variant="text" size="sm" label="Log in" onPress={goToLogin} />
           </View>
 
           <Text style={styles.terms}>
-            By continuing, you agree to our <Text style={styles.termsLink}>Terms</Text> and{" "}
-            <Text style={styles.termsLink}>Privacy Policy</Text>.
+            By continuing, you agree to our{" "}
+            <Text
+              accessibilityRole="link"
+              style={styles.termsLink}
+              onPress={() => router.push("/terms-privacy")}
+            >
+              Terms and Privacy Policy
+            </Text>
+            .
           </Text>
         </View>
       </ScreenScroll>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }
 

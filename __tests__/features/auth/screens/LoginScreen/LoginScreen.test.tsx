@@ -38,17 +38,19 @@ describe('LoginScreen', () => {
     expect(screen.getByRole('button', { name: 'Create an account' })).toBeOnTheScreen();
   });
 
-  it('draws Google and Apple as plain decoration, hidden from screen readers, because they do nothing', async () => {
+  // Google, Apple and "Remember me" were drawn, and did nothing.
+  it('offers nothing that does not work', async () => {
     await render(<LoginScreen />);
-    expect(screen.queryByRole('button', { name: 'Google' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Apple' })).toBeNull();
-    expect(screen.queryByText('or')).toBeNull();
-    expect(screen.queryByText('Google')).toBeNull();
-    expect(screen.queryByText('Apple')).toBeNull();
-    // Still drawn, as before.
-    expect(screen.getByText('or', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('Google', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('Apple', { includeHiddenElements: true })).toBeOnTheScreen();
+    for (const name of ['or', 'Google', 'Apple', 'Remember me']) {
+      expect(screen.queryByText(name, { includeHiddenElements: true })).toBeNull();
+    }
+  });
+
+  it('takes an address with a space after it', async () => {
+    await render(<LoginScreen />);
+    await fillIn('mika@example.com ', 'secret1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
+    expect(login).toHaveBeenCalledWith('mika@example.com', 'secret1');
   });
 
   it('names the password eye and flips it with the state the screen holds', async () => {
@@ -57,14 +59,6 @@ describe('LoginScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
     expect(screen.getByLabelText('Password')).toHaveProp('secureTextEntry', false);
     expect(screen.getByRole('button', { name: 'Hide password' })).toBeOnTheScreen();
-  });
-
-  it('has remember me as a checkbox that starts checked and toggles', async () => {
-    await render(<LoginScreen />);
-    const box = screen.getByRole('checkbox', { name: 'Remember me' });
-    expect(box).toBeChecked();
-    await fireEvent.press(box);
-    expect(screen.getByRole('checkbox', { name: 'Remember me' })).not.toBeChecked();
   });
 
   // Behaviour that must survive
