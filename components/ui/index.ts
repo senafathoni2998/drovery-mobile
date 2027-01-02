@@ -46,3 +46,4 @@ export type { UnreachableViewProps } from './UnreachableView';
 export { Sheet } from './Sheet';
 export type { SheetProps } from './Sheet';
 export { useFieldInView } from './useFieldInView';
+export { AppMap } from './AppMap';

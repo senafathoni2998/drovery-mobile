@@ -3,20 +3,22 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import React, { useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import {
+  AppMap,
   Button,
   Chip,
   HeaderIconButton,
   InfoCell,
   LoadProblem,
-  Text,
   StatusChip,
+  Text,
 } from "@/components/ui";
-import MapView, {
+import {
   Marker,
   Polyline,
   PROVIDER_DEFAULT,
   type LatLng,
   type Region,
+  type default as MapView,
 } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -110,7 +112,7 @@ export function TrackOnMapScreen() {
       {/* The map looks at one place from the start, so it waits for the delivery. It used to open
           on another city. */}
       {apiDelivery ? (
-        <MapView
+        <AppMap
           ref={mapRef}
           style={StyleSheet.absoluteFill}
           provider={PROVIDER_DEFAULT}
@@ -149,7 +151,7 @@ export function TrackOnMapScreen() {
             </Marker>
           ) : null}
           {drone ? <DroneMarker position={drone} isLive={isLive} /> : null}
-        </MapView>
+        </AppMap>
       ) : null}
 
       {/* Buttons floating over the map */}

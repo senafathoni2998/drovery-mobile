@@ -8,8 +8,16 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Button, HeaderIconButton, IconBubble, Notice, Text, TextInput } from "@/components/ui";
-import MapView, { Marker, type LatLng } from "react-native-maps";
+import {
+  AppMap,
+  Button,
+  HeaderIconButton,
+  IconBubble,
+  Notice,
+  Text,
+  TextInput,
+} from "@/components/ui";
+import { Marker, type LatLng, type default as MapView } from "react-native-maps";
 import * as Location from "expo-location";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -118,7 +126,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
     <Modal visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onCancel}>
       <View style={s.container}>
         {/* Map */}
-        <MapView
+        <AppMap
           ref={mapRef}
           style={StyleSheet.absoluteFill}
           initialRegion={SERVICE_REGION}
@@ -129,7 +137,7 @@ export function LocationPickerModal({ visible, title, label, onConfirm, onCancel
           {marker && (
             <Marker coordinate={marker} pinColor={colors.primary.DEFAULT} />
           )}
-        </MapView>
+        </AppMap>
 
         {/* Floating header, search and results */}
         <View style={[s.top, { paddingTop: insets.top + 16 }]} pointerEvents="box-none">

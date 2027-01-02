@@ -17,9 +17,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *     googleServicesFile is absent, so the build succeeds without Firebase.
  */
 
-/** Parse a positive integer from the environment, or fall back. */
-function positiveIntFromEnv(name: string, fallback: number): number {
-  const raw = process.env[name];
+/** A positive number from the environment, or the fallback. */
+function positiveInt(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -37,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   const android: NonNullable<ExpoConfig['android']> = {
     ...androidRest,
-    versionCode: positiveIntFromEnv('ANDROID_VERSION_CODE', 1),
+    versionCode: positiveInt(process.env.ANDROID_VERSION_CODE, 1),
   };
 
   const androidConfig = mapsApiKey
@@ -59,6 +58,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android,
     extra: {
       ...config.extra,
+      // Android closes an app that draws a map without a key, so the app has to know.
+      hasMapsKey: !!mapsApiKey,
       ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
     },
   } as ExpoConfig;
