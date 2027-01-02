@@ -136,4 +136,16 @@ describe('PaymentMethodsScreen', () => {
     expect(screen.getByLabelText('Loading cards')).toBeOnTheScreen();
     expect(screen.queryByText('No cards added')).toBeNull();
   });
+
+  it('says so when a card has expired, and not in its last month', async () => {
+    const now = new Date();
+    const month = (by: number) => {
+      const date = new Date(now.getFullYear(), now.getMonth() + by, 1);
+      return `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getFullYear()).slice(2)}`;
+    };
+    mockMethods({ data: [{ ...visa, expiry: month(-1) }, { ...master, expiry: month(0) }] });
+    await render(<PaymentMethodsScreen />);
+    expect(screen.getByText(`${month(-1)}, expired`)).toBeOnTheScreen();
+    expect(screen.getByText(month(0))).toBeOnTheScreen();
+  });
 });

@@ -13,10 +13,10 @@ interface RateDeliverySheetProps {
 }
 
 const STARS = [1, 2, 3, 4, 5] as const;
-// Graphics, not text: the green of progress marks for a chosen star, the grey of
-// steps still to come for an empty one.
+// Graphics, not text: the green of progress marks for a chosen star, and for an empty one the
+// grey of every other control. Anything lighter can hardly be seen on white.
 const STAR_COLOR = palette.greenGraphic;
-const STAR_EMPTY = palette.handle;
+const STAR_EMPTY = palette.outline;
 const MAX_COMMENT = 1000;
 
 const RATING_LABEL: Record<number, string> = {
