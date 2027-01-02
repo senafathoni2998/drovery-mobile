@@ -54,6 +54,18 @@ describe('orderOnce', () => {
     expect(keys).toEqual([`${what}, key 1`, `${what}, key 1`]);
   });
 
+  it('does the same when something in front of the server gave up on it', async () => {
+    const { keys, send } = server(new ApiError(504, null), DELIVERY);
+    expect(await settle(orderOnce(what, send))).toEqual({ delivery: DELIVERY });
+    expect(keys).toEqual([`${what}, key 1`, `${what}, key 1`]);
+  });
+
+  it('does not ask again when our own server says no', async () => {
+    const { keys, send } = server(new ApiError(503, { message: 'The weather is too bad to fly' }));
+    await settle(orderOnce(what, send));
+    expect(keys).toHaveLength(1);
+  });
+
   it('keeps the key for when the customer tries again, also from another screen', async () => {
     const { keys, send } = server(noAnswer(), noAnswer(), DELIVERY);
     expect(await settle(orderOnce(what, send))).toEqual({ error: noAnswer() });

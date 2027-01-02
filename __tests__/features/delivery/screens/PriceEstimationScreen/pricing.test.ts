@@ -4,15 +4,6 @@ import {
   WEIGHT_RATE,
   BASE_FEE,
 } from "@/features/delivery/screens/PriceEstimationScreen/pricing";
-import type { PriceEstimationFormData } from "@/features/delivery/screens/PriceEstimationScreen/pricing";
-
-const baseData: PriceEstimationFormData = {
-  from: "Jakarta",
-  to: "Bandung",
-  packageSize: "Small",
-  packageWeight: "0",
-  packageTypes: [],
-};
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 

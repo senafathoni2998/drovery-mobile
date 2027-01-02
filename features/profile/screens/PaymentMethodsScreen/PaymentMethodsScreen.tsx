@@ -45,6 +45,13 @@ const NETWORK_LABEL: Record<CardNetwork, string> = {
   other: "Card",
 };
 
+/** Whether a card is past its last month. `expiry` is "MM/YY". */
+function hasExpired(expiry: string): boolean {
+  const [month, year] = expiry.split("/").map(Number);
+  // The first moment after that month. Not for something that is no date.
+  return new Date(2000 + year, month, 1).getTime() <= Date.now();
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function PaymentMethodsScreen() {
@@ -186,7 +193,9 @@ function CardTile({
           </View>
           <View>
             <Text style={s.cardMeta}>Expires</Text>
-            <Text style={s.cardMetaValue}>{method.expiry}</Text>
+            <Text style={s.cardMetaValue}>
+              {hasExpired(method.expiry) ? `${method.expiry}, expired` : method.expiry}
+            </Text>
           </View>
         </View>
       </View>

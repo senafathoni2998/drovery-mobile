@@ -1,24 +1,22 @@
 Drovery delivers your package by drone and lets you watch the whole flight.
 
-Request a delivery in under a minute: enter pickup and drop-off, get an instant
-price, pay, and hand your package over. From there you follow the drone on a live
-map until it arrives.
+Order a delivery in a minute: enter pickup and drop-off, see the price, and hand
+your package over. From there you follow the drone on a live map until it arrives.
 
 WHAT YOU CAN DO
 
-• Request a delivery — enter addresses, see the price before you confirm, and pay
-  in the app.
+• Order a delivery — now or at a time of your choice, with the price before you
+  confirm.
 • Track the flight live — a real-time map shows exactly where your package is.
-• Confirm handoff with QR — a code proves the package reached the right person.
-• Get proof of delivery — a photo, location, and notes captured on arrival.
+• Hand over with a code — six digits prove that it is the right person.
+• Get proof of delivery — when, where and to whom, and your own photo of it.
 • Review your orders — current, scheduled, completed, and canceled, all filterable.
-• Save addresses and favourites — your regular pickup and drop-off points, one tap away.
-• Schedule recurring deliveries — set it once for a delivery that repeats.
-• Manage payments — saved payment methods and secure card entry.
-• Use wallet credit — apply your balance to any charge.
+• Save addresses and favorites — order the same again without filling in the form.
+• Repeat a delivery — every day, or on the days of the week that you choose.
+• Use wallet credit — taken off your next delivery, and where refunds go.
 • Apply promo codes — discounts validated before you pay.
-• Refer friends — invite people and track your bonuses.
-• Get support — open a ticket with threaded replies, or check the FAQ.
+• Invite friends — you both get credit.
+• Get support — write to us in the app, or look in the FAQ.
 • Stay notified — push updates as your delivery changes status.
 
 HOW A DELIVERY MOVES
@@ -33,7 +31,7 @@ PERMISSIONS AND WHY
 
 • Location — to set accurate pickup and delivery points and to show the drone on
   the map. Foreground only; Drovery never tracks your location in the background.
-• Camera — to scan handoff QR codes and take the proof-of-delivery photo.
+• Camera — to scan QR codes and to photograph a delivered package.
 • Notifications — to tell you when your delivery status changes.
 
 Privacy Policy: https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html

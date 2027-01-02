@@ -23,7 +23,6 @@ jest.mock('expo-splash-screen', () => ({
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-router', () => ({
   Stack: () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { View: V } = require('react-native');
     return <V testID="stack" />;
   },

@@ -8,10 +8,8 @@ import { ProofCaptureScreen } from '@/features/delivery/screens/ProofCaptureScre
 import { proofApi } from '@/features/delivery/services/proofApi';
 
 jest.mock('expo-status-bar', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const React = require('react');
   const { View } = require('react-native');
-  /* eslint-enable @typescript-eslint/no-require-imports */
   return { StatusBar: (props: object) => React.createElement(View, { testID: 'status-bar', ...props }) };
 });
 
@@ -20,7 +18,6 @@ jest.mock('@/features/delivery/services/proofApi', () => ({ proofApi: { submit: 
 const mockTakePicture = jest.fn();
 const mockCamera = jest.fn();
 jest.mock('expo-camera', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const React = require('react');
   const { View } = require('react-native');
   const CameraView = React.forwardRef((props: object, ref: React.Ref<unknown>) => {

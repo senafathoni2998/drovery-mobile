@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import React from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Animated, Text } from "@/components/ui";
@@ -100,7 +101,7 @@ export function ProfileScreen() {
         </Animated.View>
 
         {/* App Version */}
-        <Text style={styles.versionText}>Drovery v1.0.0</Text>
+        <Text style={styles.versionText}>{`Drovery v${Constants.expoConfig?.version ?? ""}`}</Text>
       </ScrollView>
     </View>
   );

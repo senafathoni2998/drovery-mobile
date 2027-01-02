@@ -11,10 +11,8 @@ jest.mock('@/features/addresses/hooks/useAddresses', () => ({ useAddresses: jest
 
 // Icons render as a text carrying their family and name, so a test can tell the outline pin from the filled one.
 jest.mock('@expo/vector-icons', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const { Text } = require('react-native');
   const React = require('react');
-  /* eslint-enable @typescript-eslint/no-require-imports */
   const icon = (family: string) => {
     const Icon = ({ name }: { name: string }) => React.createElement(Text, { testID: `${family}:${name}` });
     Icon.displayName = family;

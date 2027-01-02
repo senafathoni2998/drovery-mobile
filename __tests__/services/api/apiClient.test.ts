@@ -1,4 +1,4 @@
-import { api, ApiError, setOnLogout } from '@/services/api/apiClient';
+import { api, ApiError, isUnanswered, setOnLogout } from '@/services/api/apiClient';
 import * as tokenStorage from '@/services/api/tokenStorage';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
@@ -48,8 +48,8 @@ describe('ApiError', () => {
   });
 
   it('falls back to generic message when body has no message', () => {
-    const err = new ApiError(500, { code: 'ERR' });
-    expect(err.message).toBe('Request failed with status 500');
+    const err = new ApiError(418, { code: 'ERR' });
+    expect(err.message).toBe('Request failed with status 418');
   });
 
   it('falls back to generic message when body is a string', () => {
@@ -57,9 +57,20 @@ describe('ApiError', () => {
     expect(err.message).toBe('Request failed with status 404');
   });
 
-  it('falls back to generic message when body is null', () => {
-    const err = new ApiError(503, null);
-    expect(err.message).toBe('Request failed with status 503');
+  it.each([
+    [404, 'Request failed with status 404', false],
+    [413, 'This is too large to send.', false],
+    [502, 'Drovery has a problem at the moment. Please try again in a few minutes.', true],
+    [0, 'Request failed with status 0', true],
+  ])('has words for a %i without any, and knows whether the request can have gone through', (status, words, unanswered) => {
+    const err = new ApiError(status, null);
+    expect(err.message).toBe(words);
+    expect(isUnanswered(err)).toBe(unanswered);
+  });
+
+  it('takes an answer of our own server for one, whatever it says', () => {
+    expect(isUnanswered(new ApiError(503, { message: 'The weather is too bad to fly' }))).toBe(false);
+    expect(isUnanswered(new Error('something else'))).toBe(false);
   });
 
   it('sets name to ApiError', () => {
@@ -282,6 +293,18 @@ describe('error handling', () => {
       name: 'ApiError',
       status: 0,
       message: 'Request timed out',
+    });
+  });
+
+  it('does not blame the connection for a page of HTML from what stands in front of the server', async () => {
+    (fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 502,
+      json: () => Promise.reject(new SyntaxError('Unexpected token <')),
+    });
+    await expect(api.get('/any')).rejects.toMatchObject({
+      status: 502,
+      message: 'Drovery has a problem at the moment. Please try again in a few minutes.',
     });
   });
 

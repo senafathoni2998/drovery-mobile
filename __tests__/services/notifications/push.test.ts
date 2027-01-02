@@ -53,6 +53,7 @@ describe('push notifications service', () => {
       // The server sends the arrival to the channel with this id.
       expect(mockedNotif.setNotificationChannelAsync).toHaveBeenCalledWith(
         'arrival',
+        // eslint-disable-next-line import/namespace -- it is there, see push.ts
         expect.objectContaining({ importance: Notifications.AndroidImportance.HIGH }),
       );
     });

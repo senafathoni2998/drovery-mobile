@@ -7,6 +7,7 @@ import { ProfileScreen } from '@/features/profile/screens/ProfileScreen/ProfileS
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserStats } from '@/features/profile/hooks/useUserStats';
 
+jest.mock('expo-constants', () => ({ expoConfig: { version: '9.8.7' } }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('@/features/profile/hooks/useUserStats', () => ({ useUserStats: jest.fn() }));
 
@@ -111,7 +112,8 @@ describe('ProfileScreen', () => {
 
   it('shows the app version', async () => {
     await render(<ProfileScreen />);
-    expect(screen.getByText('Drovery v1.0.0')).toBeOnTheScreen();
+    // Of this build, and not a number that somebody has to remember to change.
+    expect(screen.getByText('Drovery v9.8.7')).toBeOnTheScreen();
   });
 
   // States the artboard omits

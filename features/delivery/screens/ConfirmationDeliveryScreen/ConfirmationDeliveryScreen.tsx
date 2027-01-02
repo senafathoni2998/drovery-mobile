@@ -1,9 +1,10 @@
 import { floatingShadow, palette, radius, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import {
+  AppMap,
   BottomBar,
   Button,
   Card,
@@ -17,7 +18,7 @@ import {
   Toggle,
   useFieldInView,
 } from "@/components/ui";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import { Marker, Polyline, type default as MapView } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deliveryApi } from "../../services/deliveryApi";
 import { RouteBlock } from "@/features/delivery/components/RouteBlock";
@@ -69,14 +70,14 @@ export function ConfirmationDeliveryScreen() {
   // What a code takes off depends on the price, so with another price it has to be tried again.
   useEffect(() => setPromo(null), [price]);
 
-  const fitMap = () => {
+  const fitMap = useCallback(() => {
     if (!mapReady.current || !route) return;
     mapRef.current?.fitToCoordinates([route.from, route.to], {
       edgePadding: { top: insets.top + 16, right: 60, bottom: 60, left: 60 },
       animated: true,
     });
-  };
-  useEffect(fitMap, [route]);
+  }, [route, insets.top]);
+  useEffect(fitMap, [fitMap]);
 
   const edit = () =>
     router.dismissTo({ pathname: "/create-delivery", params: draftParams(draft) });
@@ -151,7 +152,7 @@ export function ConfirmationDeliveryScreen() {
     <KeyboardSpace style={s.root}>
       {/* ── MAP — explicit height so fitToCoordinates works reliably ── */}
       <View style={[s.mapContainer, { height: mapHeight }]}>
-        <MapView
+        <AppMap
           ref={mapRef}
           style={StyleSheet.absoluteFill}
           initialRegion={SERVICE_REGION}
@@ -176,7 +177,7 @@ export function ConfirmationDeliveryScreen() {
               />
             </>
           )}
-        </MapView>
+        </AppMap>
 
         {/* Back button and title, floating over the map */}
         <View style={[s.mapBar, { top: insets.top + 16 }]}>

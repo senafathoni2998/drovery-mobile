@@ -2,7 +2,7 @@
 
 > Consumer drone-delivery mobile app (React Native + Expo Router) for requesting package flights, real-time tracking, and delivery workflow management.
 
-Drovery Mobile is the customer-facing app of the Drovery platform: request a drone delivery, pay, then watch the drone fly your package to its destination in real time and confirm handoff with a QR code. Built with Expo SDK 54 and `expo-router`, it talks to the Drovery backend over REST + WebSocket and ships with a fully offline **mock** mode so you can explore the flows without standing up the API.
+Drovery Mobile is the customer-facing app of the Drovery platform: request a drone delivery, watch the drone fly your package to its destination in real time, and hand it over with a six-digit code. Built with Expo SDK 58 and `expo-router`, it talks to the Drovery backend over REST + WebSocket.
 
 ### Part of the Drovery system
 
@@ -19,48 +19,45 @@ Live demo: API `https://droverybackend.senafathoni.dev` · Admin `https://drover
 ## Features
 
 - **Auth** — login / signup / password reset / email verification, with token refresh and secure token storage (`expo-secure-store`).
-- **Delivery request workflow** — address input → price estimation → payment → handoff-code generation.
+- **Ordering** — addresses typed, picked on a map or taken from the last ones, the price before you confirm, now or at a time of your choice. An order is placed once, also when its answer gets lost on the way.
 - **Real-time tracking** — live map visualization (`react-native-maps`) driven by a WebSocket location feed.
-- **QR handoffs** — generate and scan QR codes to confirm pickup/delivery.
+- **Handoff** — a six-digit code for the receiver, and guided steps with QR codes to load and unload the drone.
 - **Proof of delivery** — when, where and to whom, and a photo that the customer can add.
 - **Status lifecycle** — `SCHEDULED → PENDING → CONFIRMED → DRONE_ASSIGNED → PICKUP_IN_PROGRESS → IN_TRANSIT → AWAITING_HANDOFF → DELIVERED`, plus exception states (`RETURNING`, `DELIVERY_FAILED`, `RETURNED_TO_BASE`).
 - **Orders** — history and filtering (current / scheduled / completed / canceled).
-- **Saved addresses** and **favorite delivery locations**.
-- **Recurring deliveries** scheduling.
-- **Payments** — payment-method management + native Stripe card entry (PaymentSheet).
-- **Wallet / credits** — apply wallet balance to charges.
+- **Saved addresses**, **favorites** to order again without the form, and **recurring deliveries**.
+- **Payments** — cards through the sheet of Stripe, once there is a key for it. The app never sees a card number.
+- **Wallet / credits** — taken off the next delivery, and where refunds go.
 - **Promo codes** — validation and application.
 - **Referrals** — invite friends and track bonuses.
-- **Support** — create tickets with threaded messages and an FAQ fallback.
+- **Support** — a live conversation with the people behind it, and a FAQ.
 - **Push notifications** with opt-in settings.
-- **Profile** — edit name, email, phone, bio, and avatar.
-- **Home dashboard** — quick stats and upcoming deliveries.
+- **Profile** — name, phone number, address and bio.
+- **Home** — what is on its way, what is planned, and what arrived last.
 
 ## Tech stack
 
 | Area | Library / version |
 | --- | --- |
-| Runtime | Expo SDK 54, React Native 0.81.5, React 19.1.0 |
-| Routing | expo-router 6.0.23, @react-navigation/bottom-tabs 7.4.0 |
-| Language | TypeScript 5.9.2 |
-| Maps | react-native-maps 1.20.1 |
-| Payments | @stripe/stripe-react-native 0.50.3 |
-| QR | react-native-qrcode-svg 6.3.21 |
-| Animation | react-native-reanimated 4.1.1 |
-| Forms | react-hook-form 7.71.2 |
+| Runtime | Expo SDK 58, React Native 0.88.1, React 19.3.0 |
+| Routing | expo-router 58.0.33 |
+| Language | TypeScript 6.0.3 |
+| Maps | react-native-maps 1.29.11 |
+| Payments | @stripe/stripe-react-native 0.81.0 |
+| QR | react-native-qrcode-svg 6.3.56 |
+| Animation | react-native-reanimated 4.7.1 |
+| Forms | react-hook-form 7.92.0 |
 | Storage | expo-secure-store |
-| Testing | Jest 29.7.0 (jest-expo), @testing-library/react-native 13.3.3 |
-
-The [New Architecture](https://reactnative.dev/architecture/landing-page) is enabled (`newArchEnabled: true` in `app.json`).
+| Testing | Jest 30.5.2 (jest-expo), @testing-library/react-native 14.1.0 |
 
 ## Quick start
 
 ### Prerequisites
 
-- Node.js 20+ and npm 10+ (Expo SDK 54; the Drovery backend pins 22.12)
+- Node.js 22 and npm 10+
 - The **Expo Go** app (iOS/Android) or an Android/iOS emulator
 - Expo CLI (global, or just use `npx expo@latest`)
-- A Drovery backend reachable at your configured `EXPO_PUBLIC_API_URL` — only needed for `api` auth mode (see the backend README for setup)
+- A Drovery backend reachable at your configured `EXPO_PUBLIC_API_URL` (see the backend README for setup)
 
 ### Install & configure
 
@@ -76,8 +73,8 @@ Edit `.env` (only `EXPO_PUBLIC_*` vars are inlined into the bundle):
   - Android emulator: `http://10.0.2.2:3000/api/v1`
   - Physical device (Expo Go): `http://<your-LAN-IP>:3000/api/v1`
   - Hosted demo: `https://droverybackend.senafathoni.dev/api/v1`
-- **`EXPO_PUBLIC_AUTH_MODE`** — `mock` for an offline demo (hardcoded `demo@drovery.com` / `demo123`), or `api` to integrate with a running backend.
-- **`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`** — optional `pk_test_...` to enable the native PaymentSheet. Leave empty for the manual card form.
+- **`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`** — optional `pk_test_...` to take cards. Without it the app says that paying by card is not switched on yet.
+- **`EXPO_PUBLIC_SUPPORT_EMAIL`** and **`EXPO_PUBLIC_SUPPORT_WHATSAPP`** — how customers reach you, on the help page.
 
 ### Run
 
@@ -98,10 +95,12 @@ Log in with the seeded demo account **`demo@drovery.com` / `demo123`** (shared a
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `EXPO_PUBLIC_AUTH_MODE` | `mock` (offline demo, hardcoded creds) or `api` (backend integration). | `mock` |
-| `EXPO_PUBLIC_API_URL` | Backend base URL incl. `/api/v1`. Varies by platform (see Quick start). | `http://localhost:3000/api/v1` |
+| `EXPO_PUBLIC_API_URL` | Backend base URL incl. `/api/v1`. Varies by platform (see Quick start). | The hosted API in a release build. In development a LAN address in `config/env.ts`, so set your own. |
 | `EXPO_PUBLIC_API_TIMEOUT` | HTTP request timeout in milliseconds. | `10000` |
-| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional `pk_test_...`; enables native PaymentSheet (requires a dev build). Empty → manual card form. | _(empty)_ |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Optional `pk_test_...`; takes cards (requires a dev build). | _(empty)_ |
+| `EXPO_PUBLIC_SUPPORT_EMAIL` | The address on the help page. | `support@drovery.com` |
+| `EXPO_PUBLIC_SUPPORT_WHATSAPP` | Like `+62 812 …`. Without it WhatsApp is not offered. | _(empty)_ |
+| `GOOGLE_MAPS_API_KEY` | When building the Android app, see [`docs/RELEASE.md`](./docs/RELEASE.md). Without it there is a plain surface where the map would be, and a release stops. | _(empty)_ |
 | _(release builds)_ | `.github/workflows/android-release.yml` sets `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_API_TIMEOUT` for you — the local defaults above don't apply to a release `.aab`. | `EXPO_PUBLIC_API_URL=https://droverybackend.senafathoni.dev/api/v1`, `EXPO_PUBLIC_API_TIMEOUT=15000` |
 
 > Only `EXPO_PUBLIC_*`-prefixed variables are visible to React Native at build time. Plain `.env` vars (e.g. `API_URL`) are ignored.
@@ -159,13 +158,11 @@ Where every credential lives and how to replace it: **[`docs/CREDENTIALS.md`](./
 
 > **Before any device/release build:** there is no placeholder to edit in `app.json`
 > anymore. Follow the Google Maps setup in [`docs/RELEASE.md`](./docs/RELEASE.md) if
-> you want live map rendering — otherwise the app runs fine with maps rendering grey.
+> you want live map rendering — otherwise there is a plain surface where the map would be.
 
 ## Caveats
 
-- **Google Maps** requires the `GOOGLE_MAPS_API_KEY` environment variable — see [`docs/RELEASE.md`](./docs/RELEASE.md). Absent, map screens render grey; the rest of the app is unaffected.
-- **Stripe PaymentSheet** (native card entry) needs a native build (`npx expo run:android`/`run:ios` locally, or the `.aab` from a release build — see [`docs/RELEASE.md`](./docs/RELEASE.md)), not Expo Go. The manual card form works in Expo Go when `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` is empty.
-- **`api` auth mode** requires a running backend; `mock` mode uses the hardcoded demo credentials above.
+- **Stripe PaymentSheet** (native card entry) needs a native build (`npx expo run:android`/`run:ios` locally, or the `.aab` from a release build — see [`docs/RELEASE.md`](./docs/RELEASE.md)), not Expo Go.
 - Remember: changing `EXPO_PUBLIC_*` values requires restarting the Expo dev server (they are inlined at bundle time).
 
 ## Scripts
@@ -179,8 +176,7 @@ Where every credential lives and how to replace it: **[`docs/CREDENTIALS.md`](./
 | `npm test` | Run Jest tests |
 | `npm run test:watch` | Run Jest in watch mode |
 | `npm run test:coverage` | Generate a coverage report |
-| `npm run lint` | Run Expo lint (ESLint) |
+| `npm run lint` | Run ESLint over the whole repository, without any warning |
 | `npm run typecheck` | Run `tsc --noEmit` |
 | `npm run assets` | Regenerate every Drovery brand asset from `scripts/generate-assets.py` |
 | `npm run legal:build` | Render the Terms/Privacy pages to `site/` via `scripts/build-legal-html.mjs` |
-| `npm run reset-project` | Reset the project to a clean state (`./scripts/reset-project.js`) |

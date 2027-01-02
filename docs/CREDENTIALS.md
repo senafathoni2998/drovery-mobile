@@ -53,10 +53,10 @@ invisible to it and the build would fail with a confusing "not set" error.
 | `ANDROID_KEYSTORE_PASSWORD` | chosen when the keystore was generated | same |
 | `ANDROID_KEY_ALIAS` | `drovery-upload` | same |
 | `ANDROID_KEY_PASSWORD` | same value as the keystore password (PKCS12) | same |
-| `GOOGLE_MAPS_API_KEY` | Cloud Console → Credentials | map screens render grey |
+| `GOOGLE_MAPS_API_KEY` | Cloud Console → Credentials | release build fails on purpose |
 | `GOOGLE_SERVICES_JSON` | full contents of `google-services.json`, plain JSON | remote push inert |
 | `PLAY_SERVICE_ACCOUNT_JSON` | full contents of `play-publisher-service-account.json` | build-only; upload by hand |
-| `STRIPE_PUBLISHABLE_KEY` | not set | manual card form instead of the native sheet |
+| `STRIPE_PUBLISHABLE_KEY` | not set | the app takes no cards |
 
 `EAS_PROJECT_ID` is deliberately **not** a secret. It lives in `app.json` under
 `extra.eas.projectId`, because it is not sensitive — it ships inside every APK —

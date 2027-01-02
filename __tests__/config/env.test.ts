@@ -14,7 +14,6 @@ const ORIGINAL_DEV = (globalThis as any).__DEV__;
 
 beforeEach(() => {
   jest.resetModules();
-  delete process.env.EXPO_PUBLIC_AUTH_MODE;
   delete process.env.EXPO_PUBLIC_API_URL;
   delete process.env.EXPO_PUBLIC_API_TIMEOUT;
 });
@@ -84,31 +83,12 @@ describe('ENV.API_TIMEOUT', () => {
   });
 });
 
-// ==================== AUTH_MODE ====================
+// ==================== Support ====================
 
-describe('ENV.AUTH_MODE', () => {
-  it('defaults to "api" when EXPO_PUBLIC_AUTH_MODE is not set', () => {
+describe('how customers reach us', () => {
+  it('has an address, and no WhatsApp number of somebody else', () => {
     const ENV = loadEnv();
-    expect(ENV.AUTH_MODE).toBe('api');
-  });
-
-  it('uses EXPO_PUBLIC_AUTH_MODE when set', () => {
-    process.env.EXPO_PUBLIC_AUTH_MODE = 'mock';
-    const ENV = loadEnv();
-    expect(ENV.AUTH_MODE).toBe('mock');
-  });
-});
-
-// ==================== Static constants ====================
-
-describe('ENV static constants', () => {
-  it('MOCK_EMAIL is demo@drovery.com', () => {
-    const ENV = loadEnv();
-    expect(ENV.MOCK_EMAIL).toBe('demo@drovery.com');
-  });
-
-  it('MOCK_PASSWORD is demo123', () => {
-    const ENV = loadEnv();
-    expect(ENV.MOCK_PASSWORD).toBe('demo123');
+    expect(ENV.SUPPORT_EMAIL).toMatch(/@/);
+    expect(ENV.SUPPORT_WHATSAPP).toBe('');
   });
 });

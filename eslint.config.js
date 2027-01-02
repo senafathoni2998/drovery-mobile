@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'android/*', 'ios/*', '.expo/*'],
   },
   {
     // eslint-config-expo 56 moved to eslint-plugin-react-hooks 7, whose
@@ -19,6 +19,19 @@ module.exports = defineConfig([
       'react-hooks/purity': 'off',
       'react-hooks/incompatible-library': 'off',
     },
+  },
+  {
+    files: ['__tests__/**', '__mocks__/**'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'describe', 'it', 'expect', 'jest', 'beforeAll', 'beforeEach', 'afterEach', 'afterAll',
+          'require', 'module', '__dirname',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+    // Some modules have to be loaded again, or only once something is mocked.
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     // Reanimated's own Animated can leave a view invisible on Android when the phone has

@@ -66,13 +66,13 @@ for is:
 https://senafathoni2998.github.io/drovery-mobile/privacy-policy.html
 ```
 
-### 3. GitHub secrets — optional, each unlocks one feature
+### 3. GitHub secrets — each unlocks one feature
 
 | Secret | Unlocks | Consequence if absent |
 | --- | --- | --- |
-| `GOOGLE_MAPS_API_KEY` | Map rendering | **Map screens render grey.** Tracking still works; you just cannot see it. |
+| `GOOGLE_MAPS_API_KEY` | Map rendering | **The release stops.** Android closes an app that draws a map without a key. A build of your own shows a plain surface instead. |
 | `GOOGLE_SERVICES_JSON` | Remote push | No FCM token; remote push inert. Local notifications still work. |
-| `STRIPE_PUBLISHABLE_KEY` | Native card sheet | Falls back to the manual card form. |
+| `STRIPE_PUBLISHABLE_KEY` | Native card sheet | The app takes no cards, and says so. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Automated Play upload | Build-only; download the artifact and upload by hand. |
 
 ---
