@@ -1,12 +1,9 @@
-import { colors, commonStyles, palette, spacing, textStyles } from "@/styles/common";
+import { colors, palette, spacing, textStyles } from "@/styles/common";
 import { MaterialIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -22,12 +19,12 @@ import {
   InlineError,
   LoadProblem,
   ScreenHeader,
+  Sheet,
   Text,
   TextField,
   useBottomPadding,
 } from "@/components/ui";
 import { FadeInDown, FadeInRight } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAddresses } from "@/features/addresses/hooks/useAddresses";
 import type { SavedAddress } from "@/features/addresses/services/addressApi";
 import { reasonOf } from "@/hooks/useLoaded";
@@ -35,7 +32,6 @@ import { reasonOf } from "@/hooks/useLoaded";
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function AddressesScreen() {
-  const insets = useSafeAreaInsets();
   const { data, loading, error, refetch, create, update, setDefault, remove } =
     useAddresses();
 
@@ -173,63 +169,55 @@ export function AddressesScreen() {
       )}
 
       {/* ── Add / edit modal ── */}
-      <Modal visible={showModal} animationType="slide" transparent>
-        <KeyboardAvoidingView
-          style={commonStyles.scrim}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <View style={[commonStyles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}>
-            <View style={commonStyles.sheetHandle} />
-            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-              {editing ? "Edit address" : "Add new address"}
-            </Text>
+      <Sheet
+        visible={showModal}
+        onClose={closeModal}
+        title={editing ? "Edit address" : "Add new address"}
+      >
+        <View style={s.sheetFields}>
+          <TextField
+            label="Label"
+            placeholder="For example Home or Office"
+            value={label}
+            onChangeText={(v) => {
+              setLabel(v);
+              setFormError(false);
+            }}
+            maxLength={50}
+          />
+          <TextField
+            label="Address"
+            placeholder="Street, city, postal code"
+            value={address}
+            onChangeText={(v) => {
+              setAddress(v);
+              setFormError(false);
+            }}
+            maxLength={500}
+            multiline
+          />
+        </View>
 
-            <View style={s.sheetFields}>
-              <TextField
-                label="Label"
-                placeholder="For example Home or Office"
-                value={label}
-                onChangeText={(v) => {
-                  setLabel(v);
-                  setFormError(false);
-                }}
-                maxLength={50}
-              />
-              <TextField
-                label="Address"
-                placeholder="Street, city, postal code"
-                value={address}
-                onChangeText={(v) => {
-                  setAddress(v);
-                  setFormError(false);
-                }}
-                maxLength={500}
-                multiline
-              />
-            </View>
+        {formError && (
+          <InlineError style={s.formError} message="Enter both a label and an address." />
+        )}
 
-            {formError && (
-              <InlineError style={s.formError} message="Enter both a label and an address." />
-            )}
-
-            <View style={s.modalActions}>
-              <Button
-                label="Cancel"
-                variant="secondary"
-                onPress={closeModal}
-                disabled={saving}
-                style={s.actionButton}
-              />
-              <Button
-                label={editing ? "Save changes" : "Add address"}
-                onPress={handleSave}
-                loading={saving}
-                style={s.actionButton}
-              />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        <View style={s.modalActions}>
+          <Button
+            label="Cancel"
+            variant="secondary"
+            onPress={closeModal}
+            disabled={saving}
+            style={s.actionButton}
+          />
+          <Button
+            label={editing ? "Save changes" : "Add address"}
+            onPress={handleSave}
+            loading={saving}
+            style={s.actionButton}
+          />
+        </View>
+      </Sheet>
     </View>
   );
 }

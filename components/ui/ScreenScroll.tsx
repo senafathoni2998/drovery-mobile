@@ -1,6 +1,7 @@
-import React, { type Ref } from 'react';
+import React, { useImperativeHandle, useRef, type Ref } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFieldInView } from './useFieldInView';
 
 /**
  * The bottom padding for scrollable content that runs down to the screen edge: the
@@ -28,15 +29,30 @@ export type ScreenScrollProps = ScrollViewProps & {
  * Set the space under the content with `bottom`, not with `paddingBottom` in
  * `contentContainerStyle`: the inset is applied last so it cannot be lost.
  */
-export function ScreenScroll({ bottom = 24, contentContainerStyle, children, ref, ...rest }: ScreenScrollProps) {
+export function ScreenScroll({
+  bottom = 24,
+  contentContainerStyle,
+  children,
+  ref,
+  onScroll,
+  ...rest
+}: ScreenScrollProps) {
   const paddingBottom = useBottomPadding(bottom);
+  const scroll = useRef<ScrollView>(null);
+  useImperativeHandle(ref, () => scroll.current as ScrollView);
+  const field = useFieldInView(scroll);
 
   return (
     <ScrollView
-      ref={ref}
+      ref={scroll}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      scrollEventThrottle={field.scrollEventThrottle}
       {...rest}
+      onScroll={(event) => {
+        field.onScroll(event);
+        onScroll?.(event);
+      }}
       contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle, { paddingBottom }]}
     >
       {children}

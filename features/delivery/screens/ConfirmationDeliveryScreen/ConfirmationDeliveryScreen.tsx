@@ -10,10 +10,12 @@ import {
   DetailRow,
   EmptyState,
   HeaderIconButton,
+  KeyboardSpace,
   Notice,
   ScreenHeader,
   Text,
   Toggle,
+  useFieldInView,
 } from "@/components/ui";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,6 +33,7 @@ import { orderPlaced } from "@/features/delivery/utils/orderPlaced";
 import { SERVICE_REGION } from "@/features/delivery/utils/serviceRegion";
 import { parseWeight } from "@/features/delivery/utils/weight";
 import { formatCurrency } from "@/utils/currency";
+import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { useQuote } from "./useQuote";
 
 const cents = (amount: number) => Math.round(amount * 100) / 100;
@@ -40,11 +43,14 @@ const cents = (amount: number) => Math.round(amount * 100) / 100;
  * one as well as one that is ordered again, so nobody pays a price that they have not seen.
  */
 export function ConfirmationDeliveryScreen() {
+  const scroll = useRef<ScrollView>(null);
+  const field = useFieldInView(scroll);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
   const mapReady = useRef(false);
-  const mapHeight = insets.top + 236;
+  // Only its bar stays while a promo code is typed: the field would hardly fit under the map.
+  const mapHeight = insets.top + (useKeyboardOpen() ? 76 : 236);
 
   const draft = readDraft(useLocalSearchParams());
   const { quote, route, retry } = useQuote(draft);
@@ -142,7 +148,7 @@ export function ConfirmationDeliveryScreen() {
   ].join(", ");
 
   return (
-    <View style={s.root}>
+    <KeyboardSpace style={s.root}>
       {/* ── MAP — explicit height so fitToCoordinates works reliably ── */}
       <View style={[s.mapContainer, { height: mapHeight }]}>
         <MapView
@@ -192,11 +198,12 @@ export function ConfirmationDeliveryScreen() {
 
       {/* ── CARDS ── */}
       <ScrollView
+        ref={scroll}
+        {...field}
         style={s.scroll}
         contentContainerStyle={s.cards}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         <Card style={s.detailsCard}>
           <View style={s.cardHeader}>
@@ -317,7 +324,7 @@ export function ConfirmationDeliveryScreen() {
           onPress={order}
         />
       </BottomBar>
-    </View>
+    </KeyboardSpace>
   );
 }
 

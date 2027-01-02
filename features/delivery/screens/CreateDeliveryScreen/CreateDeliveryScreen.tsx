@@ -2,13 +2,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef } from "react";
 import { Controller, useForm, type FieldErrors } from "react-hook-form";
 import {
-  KeyboardAvoidingView,
   type LayoutChangeEvent,
-  Platform,
   ScrollView,
   View,
 } from "react-native";
-import { BottomBar, Button, Text } from "@/components/ui";
+import { BottomBar, Button, KeyboardSpace, Text, useFieldInView } from "@/components/ui";
 import { styles } from "./CreateDeliveryScreen.styles";
 import { useAddressShortcuts } from "@/features/addresses/hooks/useAddressShortcuts";
 import { PACKAGE_SIZES, PACKAGE_TYPES } from "@/features/delivery/packageTypes";
@@ -61,6 +59,7 @@ export function CreateDeliveryScreen() {
   });
 
   const scrollViewRef = useRef<ScrollView>(null);
+  const field = useFieldInView(scrollViewRef);
   const sectionY = useRef<Record<Section, number>>({ location: 0, receiver: 0, package: 0, pickup: 0 });
   const measure = (section: Section) => (e: LayoutChangeEvent) => {
     sectionY.current[section] = e.nativeEvent.layout.y;
@@ -115,14 +114,12 @@ export function CreateDeliveryScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <KeyboardSpace style={styles.screen}>
       <FormHeader title="New delivery" onBack={() => router.back()} />
 
       <ScrollView
         ref={scrollViewRef}
+        {...field}
         contentContainerStyle={[styles.formCard, styles.scrollContent]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -355,6 +352,6 @@ export function CreateDeliveryScreen() {
           onPress={handleSubmit(onSubmit, onInvalid)}
         />
       </BottomBar>
-    </KeyboardAvoidingView>
+    </KeyboardSpace>
   );
 }

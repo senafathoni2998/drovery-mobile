@@ -1,9 +1,7 @@
 import React, { useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { Animated, Button, Text } from "@/components/ui";
-import { SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Button, Sheet, Text } from "@/components/ui";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, commonStyles, radius, selectionColors, textStyles } from "@/styles/common";
 
 const MONTH_NAMES = [
@@ -20,7 +18,6 @@ interface Props {
 }
 
 export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Props) {
-  const insets = useSafeAreaInsets();
   const [viewDate, setViewDate] = useState(() => {
     const d = initialDate ?? new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -61,109 +58,99 @@ export function CustomCalendar({ visible, initialDate, onConfirm, onCancel }: Pr
     year === today.getFullYear();
 
   return (
-    <Modal visible={visible} transparent animationType="none">
-      <View style={commonStyles.scrim}>
-        <Animated.View
-          entering={SlideInDown}
-          exiting={SlideOutDown}
-          style={[commonStyles.sheet, { paddingBottom: 20 + insets.bottom }]}
-        >
-          <View style={commonStyles.sheetHandle} />
-
-          {/* Header */}
-          <View style={s.headerBar}>
-            <Button
-              label="Cancel"
-              variant="text"
-              size="sm"
-              flush
-              color={colors.text.muted}
-              onPress={onCancel}
-            />
-            <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
-              Select date
-            </Text>
-            <Button label="Done" variant="text" size="sm" flush onPress={() => onConfirm(selected)} />
-          </View>
-
-          {/* Month navigation */}
-          <View style={s.monthNav}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous month"
-              style={s.navBtn}
-              onPress={() => setViewDate(new Date(year, month - 1, 1))}
-            >
-              <MaterialIcons name="chevron-left" size={24} color={colors.text.primary} />
-            </Pressable>
-            <Text style={s.monthLabel}>
-              {MONTH_NAMES[month]} {year}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next month"
-              style={s.navBtn}
-              onPress={() => setViewDate(new Date(year, month + 1, 1))}
-            >
-              <MaterialIcons name="chevron-right" size={24} color={colors.text.primary} />
-            </Pressable>
-          </View>
-
-          {/* Day name labels */}
-          <View style={s.dayLabels}>
-            {DAY_LABELS.map((d) => (
-              <Text key={d} style={s.dayLabel}>
-                {d}
-              </Text>
-            ))}
-          </View>
-
-          {/* Calendar grid */}
-          <View style={s.grid}>
-            {weeks.map((week, wi) => (
-              <View key={wi} style={s.week}>
-                {week.map((cell, ci) => {
-                  const sel = isSelected(cell);
-                  const tod = isToday(cell);
-                  const paint = selectionColors(true);
-                  return (
-                    <Pressable
-                      key={ci}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${cell.day}`}
-                      accessibilityState={{ selected: sel, disabled: !cell.thisMonth }}
-                      style={[
-                        s.cell,
-                        sel && {
-                          backgroundColor: paint.backgroundColor,
-                          borderColor: paint.borderColor,
-                          borderWidth: 1.5,
-                        },
-                      ]}
-                      onPress={() => {
-                        if (!cell.thisMonth) return;
-                        setSelected(new Date(year, month, cell.day));
-                      }}
-                    >
-                      <Text
-                        style={[
-                          s.cellText,
-                          !cell.thisMonth && s.cellTextOther,
-                          !sel && tod && s.cellTextToday,
-                          sel && { color: paint.color, fontWeight: "700" },
-                        ]}
-                      >
-                        {cell.day}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </Animated.View>
+    <Sheet visible={visible} onClose={onCancel}>
+      {/* Header */}
+      <View style={s.headerBar}>
+        <Button
+          label="Cancel"
+          variant="text"
+          size="sm"
+          flush
+          color={colors.text.muted}
+          onPress={onCancel}
+        />
+        <Text accessibilityRole="header" style={commonStyles.sheetTitle}>
+          Select date
+        </Text>
+        <Button label="Done" variant="text" size="sm" flush onPress={() => onConfirm(selected)} />
       </View>
-    </Modal>
+
+      {/* Month navigation */}
+      <View style={s.monthNav}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+          style={s.navBtn}
+          onPress={() => setViewDate(new Date(year, month - 1, 1))}
+        >
+          <MaterialIcons name="chevron-left" size={24} color={colors.text.primary} />
+        </Pressable>
+        <Text style={s.monthLabel}>
+          {MONTH_NAMES[month]} {year}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Next month"
+          style={s.navBtn}
+          onPress={() => setViewDate(new Date(year, month + 1, 1))}
+        >
+          <MaterialIcons name="chevron-right" size={24} color={colors.text.primary} />
+        </Pressable>
+      </View>
+
+      {/* Day name labels */}
+      <View style={s.dayLabels}>
+        {DAY_LABELS.map((d) => (
+          <Text key={d} style={s.dayLabel}>
+            {d}
+          </Text>
+        ))}
+      </View>
+
+      {/* Calendar grid */}
+      <View style={s.grid}>
+        {weeks.map((week, wi) => (
+          <View key={wi} style={s.week}>
+            {week.map((cell, ci) => {
+              const sel = isSelected(cell);
+              const tod = isToday(cell);
+              const paint = selectionColors(true);
+              return (
+                <Pressable
+                  key={ci}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${cell.day}`}
+                  accessibilityState={{ selected: sel, disabled: !cell.thisMonth }}
+                  style={[
+                    s.cell,
+                    sel && {
+                      backgroundColor: paint.backgroundColor,
+                      borderColor: paint.borderColor,
+                      borderWidth: 1.5,
+                    },
+                  ]}
+                  onPress={() => {
+                    if (!cell.thisMonth) return;
+                    setSelected(new Date(year, month, cell.day));
+                  }}
+                >
+                  <Text
+                    style={[
+                      s.cellText,
+                      !cell.thisMonth && s.cellTextOther,
+                      !sel && tod && s.cellTextToday,
+                      sel && { color: paint.color, fontWeight: "700" },
+                    ]}
+                  >
+                    {cell.day}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
