@@ -1,1 +1,1 @@
-Send packages by drone. Track the flight live and confirm handoff with QR.
+Send packages by drone. Track the flight live and hand over with a code.

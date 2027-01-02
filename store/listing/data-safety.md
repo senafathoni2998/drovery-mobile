@@ -9,13 +9,14 @@ permissions the app actually requests and the data the backend actually stores.
 | --- | --- | --- | --- | --- |
 | Name | Yes | No | Account management, delivery handoff | Required |
 | Email address | Yes | No | Account management, transactional email | Required |
-| Phone number | Yes | No | Delivery coordination | Required |
+| Phone number | Yes | No | Delivery coordination | Optional |
 | Physical address | Yes | No | Pickup and delivery points | Required |
-| Approximate location | Yes | No | Address entry and price estimation | Required |
-| Precise location | Yes | No | Pickup/drop-off pinning, live tracking map | Required |
-| Payment info | Yes | Yes — payment processor (Stripe) | Processing delivery charges | Required |
+| Approximate location | Yes | No | "Use my current location" for an address | Optional |
+| Precise location | Yes | No | "Use my current location" for an address | Optional |
+| Payment info | No, until the Stripe key ships | — | — | — |
 | Purchase history | Yes | No | Order history, support, disputes | Required |
-| Photos | Yes | No | Proof of delivery | Required for the handoff step |
+| Photos | Yes | No | A photo of a delivered package, that the customer can add | Optional |
+| Messages to support | Yes | No | Answering them | Optional |
 | App interactions | Yes | No | Delivery status and app functionality | Required |
 | Device or other IDs | Yes | No | Delivering push notifications | Required for the notifications feature |
 | Crash logs / diagnostics | No | No | — | — |
@@ -41,10 +42,12 @@ form.
 
 ## Notes to check before submitting
 
-- Payment card data is handled by Stripe's SDK; card numbers do not reach the
-  Drovery backend. Declare payment info as shared with a processor.
-- If the Stripe key ships empty, the app falls back to a manual card form.
-  Confirm what that form transmits before declaring anything different.
+- Cards are entered in the sheet of Stripe, or not at all: the app has no form for them
+  any more. With `STRIPE_PUBLISHABLE_KEY` in the release, declare "Payment info" as
+  collected and as shared with a processor.
+- An address that is typed or tapped on the map goes to our own server, which asks
+  OpenStreetMap (Nominatim) for its place. That is the address and nothing about the
+  customer.
 - The "Device or other IDs" row is the Expo push token registered in
   `services/notifications/push.ts` (`notificationApi.registerDevice`) — it
   identifies the device for delivering push notifications, not for
